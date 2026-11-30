@@ -1,7 +1,7 @@
-# Vlot — persoonlijke budgetplanner
+# Volt — persoonlijke budgetplanner
 
 Vul je maandelijks netto-inkomen en je terugkerende kosten in (op om het even
-welke frequentie). Vlot toont wat je elke maand overhoudt en hoeveel je opzij
+welke frequentie). Volt toont wat je elke maand overhoudt en hoeveel je opzij
 moet zetten voor de niet-maandelijkse rekeningen.
 
 Built on a small Next.js + Drizzle + Postgres slice: password-only login →
@@ -295,7 +295,7 @@ pure, in `src/lib/year.ts`.
 
 ## Install as an app
 
-Vlot can be put on a phone's home screen and then opens full-screen, without
+Volt can be put on a phone's home screen and then opens full-screen, without
 the browser bars:
 
 - **Android (Chrome):** menu ⋮ → *App installeren* / *Toevoegen aan

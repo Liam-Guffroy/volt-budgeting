@@ -31,7 +31,7 @@ import { BarList } from "../statistieken/bar-list";
 import { Empty, Heading, Tile } from "../statistieken/parts";
 import { YearColumns } from "./year-columns";
 
-export const metadata = { title: "Jaaroverzicht — Vlot" };
+export const metadata = { title: "Jaaroverzicht — Volt" };
 
 const longMonth = new Intl.DateTimeFormat("nl-BE", { month: "long", timeZone: "UTC" });
 const shortMonth = new Intl.DateTimeFormat("nl-BE", { month: "short", timeZone: "UTC" });

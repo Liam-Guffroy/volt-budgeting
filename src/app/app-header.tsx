@@ -36,7 +36,7 @@ export async function AppHeader({ active }: { active: PageKey }) {
   return (
     <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-primary">Vlot</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-primary">Volt</h1>
         <p className="text-sm text-muted-foreground">
           Wat houd je over, en hoeveel zet je opzij?
         </p>

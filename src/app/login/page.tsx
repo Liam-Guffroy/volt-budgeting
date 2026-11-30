@@ -13,7 +13,7 @@ export default async function LoginPage() {
         <ThemeToggle />
       </div>
       <div className="mb-6 text-center">
-        <h1 className="text-2xl font-semibold tracking-tight text-primary">Vlot</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-primary">Volt</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           Je persoonlijke budgetplanner
         </p>

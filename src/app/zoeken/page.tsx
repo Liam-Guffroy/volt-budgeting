@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 import { AppHeader } from "../app-header";
 import { ENTRY_KINDS, searchEntries, toEntryKind, type EntryKind } from "./search";
 
-export const metadata = { title: "Zoeken — Vlot" };
+export const metadata = { title: "Zoeken — Volt" };
 
 /** More than this and the page shows the newest ones; the export still has all. */
 const LIMIT = 300;

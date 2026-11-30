@@ -3,15 +3,15 @@ import { THEME_COLORS } from "@/lib/theme";
 
 /**
  * Web app manifest (served at /manifest.webmanifest): lets a phone install
- * Vlot to the home screen and open it full-screen, without the browser bars.
+ * Volt to the home screen and open it full-screen, without the browser bars.
  *
  * There is deliberately no service worker: every page is rendered per request
  * from the database behind a login, so there is nothing useful to show offline.
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Vlot — budgetplanner",
-    short_name: "Vlot",
+    name: "Volt — budgetplanner",
+    short_name: "Volt",
     description: "Wat houd ik over, en hoeveel moet ik reserveren?",
     lang: "nl-BE",
     id: "/",

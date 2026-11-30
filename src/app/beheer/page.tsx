@@ -24,7 +24,7 @@ import {
   ResetPasswordForm,
 } from "./forms";
 
-export const metadata = { title: "Beheer — Vlot" };
+export const metadata = { title: "Beheer — Volt" };
 
 const toId = (value: string | undefined) =>
   value && /^\d+$/.test(value) ? Number(value) : null;

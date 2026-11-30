@@ -3,13 +3,13 @@ import { THEME_COLORS } from "@/lib/theme";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Vlot — budgetplanner",
+  title: "Volt — budgetplanner",
   description: "Wat houd ik over, en hoeveel moet ik reserveren?",
-  applicationName: "Vlot",
-  // iOS: open full-screen from the home screen, under the name "Vlot". The
+  applicationName: "Volt",
+  // iOS: open full-screen from the home screen, under the name "Volt". The
   // manifest (manifest.ts) and the touch icon (apple-icon.png) are linked by
   // Next from their file names.
-  appleWebApp: { capable: true, title: "Vlot", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "Volt", statusBarStyle: "default" },
 };
 
 // Runs before first paint so the saved theme is applied with no light-mode

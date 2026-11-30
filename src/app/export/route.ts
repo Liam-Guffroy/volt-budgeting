@@ -31,7 +31,7 @@ export async function GET(request: Request): Promise<Response> {
       .orderBy(asc(expenses.position), asc(expenses.id));
 
     return csvResponse(
-      `vlot-vaste-kosten-${today}.csv`,
+      `volt-vaste-kosten-${today}.csv`,
       toCsv(
         ["Naam", "Bedrag", "Frequentie", "Per maand"],
         rows.map((r) => [
@@ -51,7 +51,7 @@ export async function GET(request: Request): Promise<Response> {
   );
 
   return csvResponse(
-    `vlot-eenmalig-${today}.csv`,
+    `volt-eenmalig-${today}.csv`,
     toCsv(
       ["Datum", "Soort", "Naam", "Bedrag"],
       found.map((e) => [

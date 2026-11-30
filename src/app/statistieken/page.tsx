@@ -44,7 +44,7 @@ import { MonthColumns } from "./month-columns";
 import { Empty, Heading, Tile } from "./parts";
 import { SpendingChart } from "./spending-chart";
 
-export const metadata = { title: "Statistieken — Vlot" };
+export const metadata = { title: "Statistieken — Volt" };
 
 const longMonth = new Intl.DateTimeFormat("nl-BE", { month: "long", timeZone: "UTC" });
 const shortMonth = new Intl.DateTimeFormat("nl-BE", { month: "short", timeZone: "UTC" });

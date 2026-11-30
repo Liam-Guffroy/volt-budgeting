@@ -20,7 +20,7 @@ import { MonthNav } from "../month-nav";
 import { BarList } from "../statistieken/bar-list";
 import { MoneyBar, type MoneyPart } from "../statistieken/money-bar";
 
-export const metadata = { title: "Samen — Vlot" };
+export const metadata = { title: "Samen — Volt" };
 
 interface MemberMonth {
   id: number;

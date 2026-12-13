@@ -213,7 +213,7 @@ export default async function StatisticsPage({
           </p>
           <p
             className={cn(
-              "mt-1 text-5xl font-semibold tracking-tight",
+              "mt-1 font-display text-5xl font-bold tracking-tight",
               shortfall > 0 ? "text-[var(--color-negative)]" : "text-primary",
             )}
           >

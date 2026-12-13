@@ -60,7 +60,7 @@ import { MonthNav } from "./month-nav";
 import { MonthRecap } from "./month-recap";
 import type { DatedOneTimeEntry } from "./one-time-row";
 import { OneTimeSection } from "./one-time-section";
-import { ResultsPanel } from "./results-panel";
+import { ResultsPanel, SummaryHero } from "./results-panel";
 
 /** The planner URL for a month, with or without the layout editor open. */
 function plannerHref(month: MonthKey, editing: boolean): string {
@@ -354,7 +354,7 @@ export default async function PlannerPage({
     <div className="mx-auto max-w-5xl px-4 py-8">
       <AppHeader active="planner" where={monthWhere(month, "/")} />
 
-      <div className="mb-8 flex flex-wrap items-center justify-center gap-3 sm:justify-between">
+      <div className="mb-6 flex flex-wrap items-center justify-center gap-3 sm:justify-between">
         <MonthNav month={month} />
         <Link
           href={editing ? plannerHref(month, false) : plannerHref(month, true)}
@@ -384,9 +384,9 @@ export default async function PlannerPage({
       {budgetAlerts.length > 0 && !editing ? (
         <div
           role="status"
-          className="mb-8 flex items-start gap-3 rounded-xl border border-[var(--color-warning)]/40 bg-[var(--color-warning)]/10 px-4 py-3 text-sm"
+          className="mb-6 flex items-start gap-3 rounded-3xl bg-warning-soft px-5 py-4 text-sm"
         >
-          <AlertTriangle className="mt-0.5 size-4 shrink-0 text-[var(--color-warning)]" aria-hidden />
+          <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning-ink" aria-hidden />
           <div className="min-w-0 flex-1">
             <ul className="space-y-0.5">
               {budgetAlerts.map((b) => (
@@ -397,7 +397,7 @@ export default async function PlannerPage({
                       {formatEUR(-b.remaining)} over budget
                     </span>
                   ) : (
-                    <span className="text-muted-foreground">
+                    <span className="text-warning-ink">
                       bijna op, nog {formatEUR(b.remaining)} van {formatEUR(b.amount)}
                     </span>
                   )}
@@ -408,13 +408,19 @@ export default async function PlannerPage({
           {shown.includes("budgetten") ? (
             <a
               href="#budgetten"
-              className="shrink-0 font-medium text-primary underline-offset-4 hover:underline"
+              className="shrink-0 font-semibold text-warning-ink underline underline-offset-4"
             >
               Budgetten
             </a>
           ) : null}
         </div>
       ) : null}
+
+      {/* Phones and tablets: the green summary first, above the lists (from lg
+          it heads the right-hand column). */}
+      <div className="mb-8 lg:hidden">
+        <SummaryHero summary={summary} monthLabel={monthLabel} />
+      </div>
 
       <div className="grid gap-8 lg:grid-cols-[1fr_22rem]">
         {/* Left: inputs, in this account's own order (default: the month-

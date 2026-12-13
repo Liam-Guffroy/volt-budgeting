@@ -1,26 +1,41 @@
 @import "tailwindcss";
 
-/* Single accent color (teal) on a clean, near-neutral surface.
-   Tailwind v4 reads these tokens to generate bg-*, text-*, border-*, ring-* utilities. */
+/* "Zacht": white rounded cards on a soft sage ground, one deep green, a
+   dark pill for the menu. Tailwind v4 reads these tokens to generate bg-*,
+   text-*, border-*, ring-* utilities. */
 @theme {
-  --color-background: #f6f7f9;
-  --color-foreground: #0f172a;
+  --color-background: #eef1ea;
+  --color-foreground: #1b2a23;
 
   --color-card: #ffffff;
-  --color-border: #e6e8ec;
+  --color-border: #dde4d9;
 
-  --color-muted: #f1f3f6;
-  --color-muted-foreground: #64748b;
+  --color-muted: #eef2ec;
+  --color-muted-foreground: #56655d;
 
-  --color-primary: #0d9488;
-  --color-primary-foreground: #ffffff;
+  --color-primary: #1f5e45;
+  --color-primary-foreground: #f2f7f3;
 
-  --color-ring: #0d9488;
+  --color-ring: #1f5e45;
 
-  --color-positive: #0d9488;
-  --color-negative: #dc2626;
+  --color-positive: #1d7a50;
+  --color-negative: #c2412d;
   /* "Nearly used up" on budget meters; always paired with a text label. */
-  --color-warning: #d97706;
+  --color-warning: #d9822b;
+  /* Text on a warning tint (the "bijna op" pill). */
+  --color-warning-ink: #8a4a0f;
+  --color-warning-soft: #fde7cf;
+
+  /* The big green card at the top of a page, and the floating menu. */
+  --color-hero: #1f5e45;
+  --color-hero-negative: #9a3b23;
+  --color-hero-foreground: #f2f7f3;
+  --color-hero-muted: #cfe3d7;
+  --color-nav: #1b2a23;
+  --color-nav-foreground: #b9c8bf;
+  --color-nav-active: #f2f7f3;
+  --color-nav-active-foreground: #1b2a23;
+  --color-mint: #b8e0c6;
 
   /* Chart fills (statistieken). Separate from the text tokens above: marks need
      their own steps per theme. Validated with the dataviz palette checks
@@ -37,31 +52,46 @@
   --color-chart-3: #6250d6;
   --color-chart-4: #0d9488;
 
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
-    Helvetica, Arial, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  /* Headings and the big numbers. */
+  --font-display: var(--font-bricolage), var(--font-inter), ui-sans-serif,
+    system-ui, sans-serif;
 }
 
 /* Dark theme: same tokens, re-pointed. Toggling the `dark` class on <html>
    (see ThemeToggle + the no-flash script in layout.tsx) swaps every bg-*,
    text-*, border-*, ring-* utility because they all read these variables. */
 .dark {
-  --color-background: #0b1220;
-  --color-foreground: #e6edf6;
+  --color-background: #0f1713;
+  --color-foreground: #e7efe9;
 
-  --color-card: #121b2c;
-  --color-border: #243149;
+  --color-card: #18231d;
+  --color-border: #2a3a31;
 
-  --color-muted: #1b2638;
-  --color-muted-foreground: #94a3b8;
+  --color-muted: #213029;
+  --color-muted-foreground: #a3b6aa;
 
-  --color-primary: #14b8a6;
-  --color-primary-foreground: #04221f;
+  --color-primary: #8fd4ae;
+  --color-primary-foreground: #0f2a1e;
 
-  --color-ring: #14b8a6;
+  --color-ring: #8fd4ae;
 
-  --color-positive: #2dd4bf;
-  --color-negative: #f87171;
-  --color-warning: #f59e0b;
+  --color-positive: #7ed3a2;
+  --color-negative: #f58b76;
+  --color-warning: #f0a54a;
+  --color-warning-ink: #f6c48a;
+  --color-warning-soft: #3d2c19;
+
+  --color-hero: #1f5e45;
+  --color-hero-negative: #8a3520;
+  --color-hero-foreground: #f2f7f3;
+  --color-hero-muted: #cfe3d7;
+  --color-nav: #26362d;
+  --color-nav-foreground: #a3b6aa;
+  --color-nav-active: #e7efe9;
+  --color-nav-active-foreground: #0f1713;
+  --color-mint: #8fd4ae;
 
   /* Dark chart steps are chosen, not flipped: the text tokens above are too
      light to pass the dark-mode lightness band as fills. */
@@ -129,7 +159,8 @@ body {
    shown. */
 @media (max-width: 1023.98px) {
   body:has(.bottom-nav) #app-root {
-    padding-bottom: calc(4rem + env(safe-area-inset-bottom));
+    /* The floating menu: 4rem tall, 1rem above the edge, plus breathing room. */
+    padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
   }
 }
 

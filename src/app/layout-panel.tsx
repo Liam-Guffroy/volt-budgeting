@@ -64,7 +64,7 @@ export function LayoutPanel({
     <Card className="p-4">
       <div className="mb-3 flex items-start justify-between gap-3">
         <div>
-          <h2 className="font-medium">Indeling</h2>
+          <h2 className="font-display text-lg font-bold">Indeling</h2>
           <p className="text-sm text-muted-foreground">
             Zet de onderdelen in je eigen volgorde, of verberg wat je niet gebruikt.
           </p>

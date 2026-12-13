@@ -8,7 +8,9 @@ export function Card({
   return (
     <div
       className={cn(
-        "rounded-xl border border-border bg-card shadow-sm",
+        // White on the sage ground needs no outline; the dark theme keeps a
+        // faint one, where the step between ground and card is smaller.
+        "rounded-3xl border border-transparent bg-card dark:border-border",
         className
       )}
       {...props}

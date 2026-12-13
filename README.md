@@ -350,19 +350,39 @@ or on the next page load (`offline-queue.tsx`); a chip says how many are
 waiting. Each queued entry remembers its account and is only sent by that
 account.
 
+## Look
+
+Soft and calm on purpose: white, well-rounded cards on a sage ground
+(`#eef1ea`), one deep green (`#1f5e45`) for what matters, and a dark menu
+pill. Text is set in Inter, headings and big amounts in Bricolage Grotesque
+(both through `next/font`, self-hosted). All colours are tokens in
+`globals.css`, with a dark green-black version under `.dark`; the chart
+colours are separate and unchanged.
+
+- **The green card** (`SummaryHero` in `results-panel.tsx`) says what's
+  left in the month, with tiles for income, fixed costs, reserve and one-offs.
+  It turns red-brown when the month comes up short. On phones it sits above
+  the lists; on desktop it heads the right-hand column.
+- **Letter tiles** (`letter-tile.tsx`): each expense row starts with its
+  first letter on a pastel square. The colour comes from the name, so
+  "Boodschappen" is the same colour everywhere.
+
 ## Navigation
 
-- **Header.** Under the title it names the page and what it shows
-  ("Statistieken · Oktober 2026"). When that isn't the current month or year
+- **Header.** A small line names the month or year on screen ("Volt ·
+  Oktober 2026"), with the page name big below it. When that isn't the current month or year
   a "Naar deze maand" / "Naar dit jaar" button sits next to it
   (`src/lib/where.ts`). Below `lg` the header sticks to the top of the
   screen, so this stays in view while scrolling.
-- **Bottom tab bar** (phones and tablets, `bottom-nav.tsx`): Planner,
-  Statistieken, Jaar and Zoeken, plus *Meer*, which opens the side drawer with
-  everything else (Samen, Beheer, theme, logout). It sits in the root layout,
-  so it stays while a page loads.
+- **Bottom menu** (phones and tablets, `bottom-nav.tsx`): a dark pill
+  floating above the bottom edge. Planner, Statistieken and Jaar are icons,
+  with the current page in a light pill with its name; *Meer* opens the side
+  drawer with everything else (Zoeken, Samen, Beheer, theme, logout). The round
+  mint **+** jumps to the one-off cost form and puts the cursor in the name
+  field, from any page. It sits in the root layout, so it stays while a page
+  loads.
 - **Desktop menu** (`lg` and up): the pages as one segmented control with the
-  current one lifted out in teal, and a round button with your initial
+  current one in the dark pill, and a round button with your initial
   (`account-menu.tsx`) for your name, the theme switch and logout.
 - **Month picker.** The month between the arrows is a button that opens a grid
   of months with its own year arrows (`month-picker.tsx`); tapping the year
@@ -436,10 +456,11 @@ src/
     toaster.tsx             # client: toasts + showToast()
     undo-delete-form.tsx    # client: delete form that offers "Ongedaan maken"
     month-recap.tsx         # planner card looking back at last month (first days of a month)
+    letter-tile.tsx         # coloured first-letter square at the start of an expense row
     offline-queue.tsx       # client: entries saved offline, sent when back online
     service-worker.tsx      # client: registers public/sw.js, clears saved pages on login
     account-menu.tsx        # client: desktop initial button with theme and logout
-    bottom-nav.tsx          # client: tab bar along the bottom below lg
+    bottom-nav.tsx          # client: floating menu pill with "+" below lg
     month-picker.tsx        # client: month grid behind the month in the month switcher
     nav-drawer.tsx          # client: the same menu as a side drawer from the left below lg (modal <dialog>)
     theme-toggle.tsx        # client light/dark toggle

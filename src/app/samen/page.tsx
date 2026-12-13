@@ -96,7 +96,7 @@ export default async function HouseholdPage({
       <div className="mx-auto max-w-5xl px-4 py-8">
         <AppHeader active="samen" />
         <Card className="p-6">
-          <h2 className="font-medium">Nog geen gezamenlijk overzicht</h2>
+          <h2 className="font-display text-lg font-bold">Nog geen gezamenlijk overzicht</h2>
           <p className="mt-2 text-sm text-muted-foreground">
             Dit account zit niet in een huishouden met iemand anders. Wie de app beheert,
             kan accounts koppelen met{" "}
@@ -148,7 +148,7 @@ export default async function HouseholdPage({
           </p>
           <p
             className={cn(
-              "mt-1 text-5xl font-semibold tracking-tight",
+              "mt-1 font-display text-5xl font-bold tracking-tight",
               shortfall > 0 ? "text-[var(--color-negative)]" : "text-primary",
             )}
           >
@@ -174,7 +174,7 @@ export default async function HouseholdPage({
         </Card>
 
         <Card className="p-6">
-          <h2 className="font-medium">Per persoon</h2>
+          <h2 className="font-display text-lg font-bold">Per persoon</h2>
           <p className="mb-4 text-sm text-muted-foreground">
             Ieders eigen maand, zoals op de eigen planner.
           </p>
@@ -238,7 +238,7 @@ export default async function HouseholdPage({
         </Card>
 
         <Card className="p-6">
-          <h2 className="font-medium">Samen uitgegeven per categorie</h2>
+          <h2 className="font-display text-lg font-bold">Samen uitgegeven per categorie</h2>
           <p className="mb-5 text-sm text-muted-foreground">
             Ieders eenmalige kosten in {monthLabel}, opgeteld per naam.
           </p>

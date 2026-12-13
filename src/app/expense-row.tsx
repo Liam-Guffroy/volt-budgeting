@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { frequencyLabel, type NormalizedExpense } from "@/lib/budget";
 import { formatEUR } from "@/lib/format";
+import { LetterTile } from "./letter-tile";
 import { UndoDeleteForm } from "./undo-delete-form";
 import {
   deleteExpense,
@@ -133,6 +134,7 @@ export function ExpenseRow({
         <MoveButton id={expense.id} direction="up" disabled={isFirst} />
         <MoveButton id={expense.id} direction="down" disabled={isLast} />
       </div>
+      <LetterTile name={expense.name} />
 
       <div className="min-w-0 flex-1">
         <p className="truncate font-medium">{expense.name}</p>

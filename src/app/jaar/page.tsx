@@ -174,7 +174,7 @@ export default async function YearPage({
           </p>
           <p
             className={cn(
-              "mt-1 text-5xl font-semibold tracking-tight",
+              "mt-1 font-display text-5xl font-bold tracking-tight",
               shortfall ? "text-[var(--color-negative)]" : "text-primary",
             )}
           >

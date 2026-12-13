@@ -5,7 +5,7 @@ import { Card } from "@/components/ui/card";
 export function Heading({ title, description }: { title: string; description: string }) {
   return (
     <div className="mb-5">
-      <h2 className="font-medium">{title}</h2>
+      <h2 className="font-display text-lg font-bold">{title}</h2>
       <p className="text-sm text-muted-foreground">{description}</p>
     </div>
   );
@@ -28,7 +28,7 @@ export function Tile({
   return (
     <Card className="p-4">
       <p className="text-sm text-muted-foreground">{label}</p>
-      <p className="mt-1 truncate text-2xl font-semibold" title={value}>
+      <p className="mt-1 truncate font-display text-2xl font-bold" title={value}>
         {value}
       </p>
       <p className="mt-1 text-xs text-muted-foreground">{children}</p>

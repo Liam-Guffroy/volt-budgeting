@@ -132,7 +132,7 @@ export default async function SearchPage({
           months.map(({ month, entries }) => (
             <section key={month}>
               <div className="mb-2 flex items-baseline justify-between gap-3">
-                <h2 className="font-medium">{formatMonth(month)}</h2>
+                <h2 className="font-display text-lg font-bold">{formatMonth(month)}</h2>
                 <Link
                   href={`/?month=${month}`}
                   className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"

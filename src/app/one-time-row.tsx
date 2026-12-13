@@ -8,6 +8,7 @@ import type { OneTimeEntry } from "@/lib/budget";
 import { formatDay, formatEUR } from "@/lib/format";
 import type { DayKey } from "@/lib/month";
 import { cn } from "@/lib/utils";
+import { LetterTile } from "./letter-tile";
 import type { FormState } from "./actions";
 import { UndoDeleteForm } from "./undo-delete-form";
 
@@ -97,6 +98,7 @@ export function OneTimeRow({
 
   return (
     <li className="flex items-center gap-3 px-4 py-3">
+      <LetterTile name={entry.name} />
       <div className="min-w-0 flex-1">
         <p className="truncate font-medium">{entry.name}</p>
         <p className="text-xs text-muted-foreground">

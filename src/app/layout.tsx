@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Bricolage_Grotesque, Inter } from "next/font/google";
 import { THEME_COLORS } from "@/lib/theme";
 import { getAccount } from "@/lib/session";
 import { BottomNav } from "./bottom-nav";
@@ -7,6 +8,15 @@ import { RubberBand } from "./rubber-band";
 import { ServiceWorker } from "./service-worker";
 import { Toaster } from "./toaster";
 import "./globals.css";
+
+// Inter for text, Bricolage Grotesque for headings and the big numbers
+// (globals.css maps them to font-sans and font-display). Self-hosted by Next.
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
+const bricolage = Bricolage_Grotesque({
+  subsets: ["latin"],
+  variable: "--font-bricolage",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "Volt — budgetplanner",
@@ -39,13 +49,17 @@ export default async function RootLayout({
 }) {
   const account = await getAccount();
   return (
-    <html lang="nl-BE" suppressHydrationWarning>
+    <html
+      lang="nl-BE"
+      className={`${inter.variable} ${bricolage.variable}`}
+      suppressHydrationWarning
+    >
       <head>
         {/* The script below may re-point this before hydration. */}
         <meta name="theme-color" content={THEME_COLORS.light} suppressHydrationWarning />
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
-      <body>
+      <body className="font-sans antialiased">
         {/* RubberBand moves this wrapper when a page is dragged past its edge. */}
         <div id="app-root">{children}</div>
         <BottomNav />

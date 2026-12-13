@@ -41,7 +41,7 @@ export function BudgetMeter({
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={Math.min(percent, 100)}
-        className="mt-1.5 h-2 overflow-hidden rounded-full bg-muted"
+        className="mt-2 h-2.5 overflow-hidden rounded-full bg-muted"
       >
         <div
           className={cn("h-full rounded-full", FILL[budget.state])}

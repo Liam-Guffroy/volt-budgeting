@@ -48,8 +48,8 @@ export function AccountMenu({ name }: { name: string }) {
         aria-haspopup="menu"
         aria-label={`Account van ${name}`}
         className={cn(
-          "flex size-9 items-center justify-center rounded-full border border-primary/40 bg-primary/15 text-sm font-semibold text-primary transition-colors hover:bg-primary/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-          open && "bg-primary/25",
+          "flex size-11 items-center justify-center rounded-full bg-card text-sm font-semibold text-primary transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:border dark:border-border",
+          open && "bg-muted",
         )}
       >
         {initial}
@@ -58,7 +58,7 @@ export function AccountMenu({ name }: { name: string }) {
       {open ? (
         <div
           role="menu"
-          className="absolute right-0 top-full z-40 mt-2 w-56 rounded-xl border border-border bg-card p-1.5 shadow-lg"
+          className="absolute right-0 top-full z-40 mt-2 w-60 rounded-3xl border border-border bg-card p-2 shadow-xl"
         >
           <div className="flex items-center gap-3 px-3 py-2">
             <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/15 text-sm font-semibold text-primary">

@@ -67,36 +67,14 @@ export function ResultsPanel({
   const gap = Math.round((reserveBalance - shouldHave) * 100) / 100;
   const undated = current.length - dated.length;
 
-  // Month-specific stats, shown only when that month has any. A lone one spans
-  // the full row; two sit side by side.
-  const oneOffStats = [
-    summary.oneTimeIncomeTotal > 0 && {
-      label: "Eenmalig inkomen",
-      value: `+ ${formatEUR(summary.oneTimeIncomeTotal)}`,
-      positive: true,
-    },
-    summary.oneTimeTotal > 0 && {
-      label: "Eenmalige kosten",
-      value: formatEUR(summary.oneTimeTotal),
-      positive: false,
-    },
-  ].filter((s) => s !== false);
 
   return (
     <div className="space-y-4">
-      {/* Headline: what's left in the month being viewed */}
-      <Card className="p-6">
-        <p className="text-sm text-muted-foreground">Over in {monthLabel}</p>
-        <p
-          className={cn(
-            "mt-1 text-4xl font-semibold tabular-nums",
-            negative ? "text-[var(--color-negative)]" : "text-primary",
-          )}
-        >
-          {formatEUR(summary.remaining)}
-        </p>
-        <p className="mt-1 text-sm text-muted-foreground">{formula(summary)}</p>
-      </Card>
+      {/* The green summary card; on phones the page shows it above the lists
+          instead (see page.tsx). */}
+      <div className="hidden lg:block">
+        <SummaryHero summary={summary} monthLabel={monthLabel} />
+      </div>
 
       {frozen ? (
         <Card className="space-y-3 p-4">
@@ -117,19 +95,6 @@ export function ResultsPanel({
         </Card>
       ) : null}
 
-      <div className="grid grid-cols-2 gap-4">
-        <Stat label="Vaste kosten / maand" value={formatEUR(summary.regularTotal)} />
-        <Stat label="Reserveren / maand" value={formatEUR(summary.reserveTotal)} />
-        {oneOffStats.map((s) => (
-          <Stat
-            key={s.label}
-            className={oneOffStats.length === 1 ? "col-span-2" : undefined}
-            label={s.label}
-            value={s.value}
-            positive={s.positive}
-          />
-        ))}
-      </div>
 
       {/* Reserve breakdown — what to set aside, per irregular bill */}
       <Collapsible
@@ -228,28 +193,55 @@ export function ResultsPanel({
   );
 }
 
-function Stat({
-  label,
-  value,
-  className,
-  positive = false,
+
+/**
+ * What's left in the month, on the green card (warm red-brown when the month
+ * comes up short), with small tiles for where the money comes from and goes.
+ */
+export function SummaryHero({
+  summary,
+  monthLabel,
 }: {
-  label: string;
-  value: string;
-  className?: string;
-  positive?: boolean;
+  summary: BudgetSummary;
+  monthLabel: string;
 }) {
+  const negative = summary.remaining < 0;
+  // The hero card's small tiles: where the month's money comes from and goes.
+  // One-offs only appear when the month has any.
+  const tiles = [
+    { label: "Inkomen", value: summary.income },
+    summary.oneTimeIncomeTotal > 0 && {
+      label: "Extra inkomen",
+      value: summary.oneTimeIncomeTotal,
+    },
+    { label: "Vaste kosten", value: summary.regularTotal },
+    { label: "Reserveren", value: summary.reserveTotal },
+    summary.oneTimeTotal > 0 && { label: "Eenmalig", value: summary.oneTimeTotal },
+  ].filter((t) => t !== false);
+
   return (
-    <Card className={cn("p-4", className)}>
-      <p className="text-sm text-muted-foreground">{label}</p>
-      <p
-        className={cn(
-          "mt-1 text-xl font-semibold tabular-nums",
-          positive && "text-[var(--color-positive)]",
-        )}
-      >
-        {value}
+    <section
+      aria-label={`Over in ${monthLabel}`}
+      className={cn(
+        "rounded-[1.75rem] p-6 text-hero-foreground",
+        negative ? "bg-hero-negative" : "bg-hero",
+      )}
+    >
+      <p className="text-sm text-hero-muted">
+        {negative ? `Je komt tekort in ${monthLabel}` : `Je houdt over in ${monthLabel}`}
       </p>
-    </Card>
+      <p className="mt-1 font-display text-5xl font-bold tracking-tight tabular-nums sm:text-6xl">
+        {formatEUR(summary.remaining)}
+      </p>
+      <p className="mt-2 text-xs text-hero-muted">{formula(summary)}</p>
+      <dl className="mt-5 grid grid-cols-2 gap-2">
+        {tiles.map((t) => (
+          <div key={t.label} className="rounded-2xl bg-white/12 px-3 py-2.5">
+            <dt className="text-xs text-hero-muted">{t.label}</dt>
+            <dd className="mt-0.5 font-semibold tabular-nums">{formatEUR(t.value)}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
   );
 }

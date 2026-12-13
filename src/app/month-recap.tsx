@@ -87,7 +87,7 @@ export async function MonthRecap({
   const short = recap.remaining < 0;
 
   return (
-    <Card className="relative mb-8 overflow-hidden border-primary/30 p-5">
+    <Card className="relative mb-6 overflow-hidden p-6">
       <form action={dismissRecap} className="absolute right-2 top-2">
         <input type="hidden" name="month" value={last} />
         <button

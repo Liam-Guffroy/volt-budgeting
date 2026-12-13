@@ -23,7 +23,7 @@ export function useJustSaved(state: { ok?: boolean }, ms = 1600): boolean {
 }
 
 /**
- * After a refused submit, shake the field that was wrong (the amount when the
+ * After a refused submit, mark the field that was wrong red and shake it (the amount when the
  * message is about "bedrag", else the first field given) and put the cursor
  * in it. Each new failed result shakes again, even with the same message.
  */
@@ -45,6 +45,10 @@ export function useShakeOnError(
       name?.current ??
       amount?.current;
     if (!el) return;
+    // Red until you change it, so the field stays marked even with reduced
+    // motion, where the shake is switched off.
+    el.setAttribute("aria-invalid", "true");
+    el.addEventListener("input", () => el.removeAttribute("aria-invalid"), { once: true });
     el.classList.remove("shake");
     void el.offsetWidth; // restart the animation
     el.classList.add("shake");

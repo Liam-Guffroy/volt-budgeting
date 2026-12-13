@@ -327,8 +327,8 @@ behind a login, so there is nothing useful to show offline.
   everything else (Samen, Beheer, theme, logout). It sits in the root layout,
   so it stays while a page loads; from `lg` up the header has the menu.
 - **Month picker.** The month between the arrows is a button that opens a grid
-  of months with its own year arrows (`month-picker.tsx`), for jumping far
-  back or ahead.
+  of months with its own year arrows (`month-picker.tsx`); tapping the year
+  there opens a grid of years, for jumping far back or ahead.
 
 ## Loading and touch feel
 

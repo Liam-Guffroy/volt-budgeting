@@ -82,6 +82,16 @@
 
 html {
   color-scheme: light;
+  /* Also behind the page, so an overscroll bounce shows the page colour,
+     not white. */
+  background-color: var(--color-background);
+}
+
+/* Set by rubber-band.tsx on touch devices that get its overscroll effect:
+   switch off the browser's own edge effect so the two don't stack. */
+html.rubber-band,
+html.rubber-band body {
+  overscroll-behavior-y: none;
 }
 
 body {

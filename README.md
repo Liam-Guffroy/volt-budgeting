@@ -315,6 +315,20 @@ light/dark toggle (`src/lib/theme.ts`) so the status bar matches the page.
 There is no service worker on purpose: every page is rendered per request
 behind a login, so there is nothing useful to show offline.
 
+## Loading and touch feel
+
+- **Skeletons.** Every page has a `loading.tsx` that shows grey placeholders
+  in the page's own layout (`src/app/skeletons.tsx`). Next prefetches them, so
+  a tap on a link shows the next page's shape immediately instead of waiting
+  on the database — well inside the ~400 ms (the Doherty threshold) after
+  which a wait starts to feel slow.
+- **Rubber-band overscroll.** Dragging past the top or bottom of a page pulls
+  it along with growing resistance and springs it back (`rubber-band.tsx`,
+  moving `#app-root`). iPhones do this natively, so it only runs on other
+  touch devices, where it replaces the browser's own edge effect; that also
+  turns off pull-to-refresh in an Android browser tab (the installed app has
+  none anyway). It stays off for "reduce motion" and for mouse/trackpad.
+
 ## Planner layout
 
 The **Indeling** button next to the month switcher opens an editor
@@ -364,6 +378,8 @@ src/
     page.tsx                # planner: requireUser(), reads this user's data, composes UI
     actions.ts             # setIncome / addExpense / updateExpense / deleteExpense / logout (Zod, userId-scoped)
     app-header.tsx          # title + page nav (Planner / Statistieken / Jaar / …) + theme + logout
+    skeletons.tsx           # loading placeholders used by every loading.tsx
+    rubber-band.tsx         # client: rubber-band overscroll on non-iOS touch devices
     nav-drawer.tsx          # client: the same menu as a side drawer from the left below lg (modal <dialog>)
     theme-toggle.tsx        # client light/dark toggle
     month-nav.tsx           # prev/next month links (?month=YYYY-MM)

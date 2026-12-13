@@ -70,7 +70,7 @@ export function NavDrawer({ pages, active }: { pages: NavPage[]; active: string 
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls="nav-drawer"
-        className="h-10 w-10 shrink-0 border-primary/40 bg-primary/15 text-primary hover:bg-primary/25 lg:hidden [&_svg]:size-5"
+        className="h-10 w-10 shrink-0 lg:hidden [&_svg]:size-5"
       >
         <Menu />
       </Button>

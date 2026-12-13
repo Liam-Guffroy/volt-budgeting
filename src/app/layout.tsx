@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { THEME_COLORS } from "@/lib/theme";
+import { RubberBand } from "./rubber-band";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -30,7 +31,11 @@ export default function RootLayout({
         <meta name="theme-color" content={THEME_COLORS.light} suppressHydrationWarning />
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
-      <body>{children}</body>
+      <body>
+        {/* RubberBand moves this wrapper when a page is dragged past its edge. */}
+        <div id="app-root">{children}</div>
+        <RubberBand />
+      </body>
     </html>
   );
 }

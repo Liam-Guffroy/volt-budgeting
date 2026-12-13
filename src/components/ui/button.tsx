@@ -8,8 +8,12 @@ export const buttonVariants = cva(
     variants: {
       variant: {
         default: "bg-primary text-primary-foreground hover:opacity-90",
-        outline: "border border-border bg-card hover:bg-muted",
-        ghost: "hover:bg-muted",
+        // Every button has a fill, so it reads as something to press: a light
+        // teal tint for the secondary actions (icons in teal), a light grey for
+        // the quiet ones. Labels stay in the text colour for contrast.
+        outline:
+          "border border-primary/40 bg-primary/15 text-foreground hover:bg-primary/25 [&_svg]:text-primary",
+        ghost: "bg-muted hover:bg-primary/15",
       },
       size: {
         default: "h-10 px-4",

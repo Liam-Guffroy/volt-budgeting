@@ -36,8 +36,14 @@ export async function AppHeader({ active }: { active: PageKey }) {
   );
 
   return (
-    <header className="mb-8 flex items-center justify-between gap-4">
-      <div className="min-w-0">
+    <header className="mb-8 flex items-center gap-3 lg:gap-4">
+      {/* Phones and tablets: the menu button, left of the title. */}
+      <NavDrawer
+        pages={pages.map(({ key, href, label }) => ({ key, href, label }))}
+        active={active}
+      />
+
+      <div className="min-w-0 flex-1">
         <h1 className="text-2xl font-semibold tracking-tight text-primary">Volt</h1>
         <p className="text-sm text-muted-foreground">
           Wat houd je over, en hoeveel zet je opzij?
@@ -69,11 +75,6 @@ export async function AppHeader({ active }: { active: PageKey }) {
           </Button>
         </form>
       </div>
-
-      <NavDrawer
-        pages={pages.map(({ key, href, label }) => ({ key, href, label }))}
-        active={active}
-      />
     </header>
   );
 }

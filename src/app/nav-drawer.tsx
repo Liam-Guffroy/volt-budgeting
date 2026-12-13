@@ -35,7 +35,7 @@ const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
 
 /**
  * The page menu on narrow screens: a button that opens a drawer from the
- * right. Built on a modal <dialog>, which brings the focus trap, Escape to
+ * left. Built on a modal <dialog>, which brings the focus trap, Escape to
  * close and an inert page behind it for free; a tap on the dimmed backdrop
  * closes it too. Hidden from `lg` up, where the header has room for the links.
  */
@@ -63,14 +63,14 @@ export function NavDrawer({ pages, active }: { pages: NavPage[]; active: string 
     <>
       <Button
         type="button"
-        variant="ghost"
+        variant="outline"
         size="icon"
         onClick={show}
         aria-label="Menu openen"
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls="nav-drawer"
-        className="shrink-0 lg:hidden [&_svg]:size-5"
+        className="h-10 w-10 shrink-0 border-primary/40 bg-primary/15 text-primary hover:bg-primary/25 lg:hidden [&_svg]:size-5"
       >
         <Menu />
       </Button>
@@ -84,7 +84,7 @@ export function NavDrawer({ pages, active }: { pages: NavPage[]; active: string 
         onClick={(e) => {
           if (e.target === e.currentTarget) close();
         }}
-        className="nav-drawer fixed inset-y-0 left-auto right-0 m-0 h-dvh max-h-none w-72 max-w-[85vw] border-0 border-l border-border bg-card p-0 text-foreground shadow-xl backdrop:bg-black/50 lg:hidden"
+        className="nav-drawer fixed inset-y-0 left-0 right-auto m-0 h-dvh max-h-none w-72 max-w-[85vw] border-0 border-r border-border bg-card p-0 text-foreground shadow-xl backdrop:bg-black/50 lg:hidden"
       >
         <div className="flex h-full flex-col">
           <div className="flex items-center justify-between border-b border-border py-3 pl-5 pr-3">

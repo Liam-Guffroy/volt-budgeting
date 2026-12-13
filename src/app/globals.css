@@ -136,3 +136,20 @@ body {
 html:has(.nav-drawer[open]) {
   overflow: hidden;
 }
+
+/* Pull-to-refresh arrow (rubber-band.tsx): flips and turns teal once a
+   release would reload, spins while it does. */
+.ptr-indicator[data-armed="true"] {
+  color: var(--color-primary);
+}
+.ptr-indicator[data-armed="true"] .ptr-arrow {
+  transform: rotate(180deg);
+}
+.ptr-indicator[data-loading="true"] .ptr-arrow {
+  animation: ptr-spin 0.8s linear infinite;
+}
+@keyframes ptr-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

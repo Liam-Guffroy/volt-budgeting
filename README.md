@@ -341,8 +341,8 @@ behind a login, so there is nothing useful to show offline.
   it along with growing resistance and springs it back (`rubber-band.tsx`,
   moving `#app-root`). iPhones do this natively, so it only runs on other
   touch devices, where it replaces the browser's own edge effect; that also
-  turns off pull-to-refresh in an Android browser tab (the installed app has
-  none anyway). It stays off for "reduce motion" and for mouse/trackpad.
+  turns off the browser's pull-to-refresh, so it has its own: pull down at the
+  top until the arrow says "Loslaten om te vernieuwen" and let go to reload. It stays off for "reduce motion" and for mouse/trackpad.
 
 ## Planner layout
 

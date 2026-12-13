@@ -15,6 +15,7 @@ import {
   type FormState,
 } from "./actions";
 import { FrequencySelect } from "./frequency-select";
+import { DatePicker } from "./date-picker";
 
 const initial: FormState = {};
 
@@ -108,12 +109,13 @@ export function ExpenseRow({
             >
               Volgende vervaldag
             </label>
-            <Input
+            <DatePicker
               id={`next-due-${expense.id}`}
               name="nextDue"
-              type="date"
               defaultValue={expense.nextDue ?? ""}
-              className="w-auto"
+              optional
+              placeholder="Geen"
+              className="w-48"
             />
             <span className="text-xs text-muted-foreground">
               optioneel — alleen voor kosten die niet elke maand komen

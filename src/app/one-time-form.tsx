@@ -11,6 +11,7 @@ import { isOffline, queueEntry, type QueuedKind } from "./offline-queue";
 import { QuickAddBar } from "./quick-add-bar";
 import { showToast } from "./toaster";
 import { SubmitLabel, useJustSaved, useShakeOnError } from "./form-feedback";
+import { DatePicker } from "./date-picker";
 
 /**
  * Adds a one-off entry (cost or income) on a chosen day of the month currently
@@ -124,14 +125,12 @@ export function OneTimeForm({
 
         <div className="space-y-2">
           <Label htmlFor={dateId}>Datum</Label>
-          {/* `key` remounts the input when the default changes (another
+          {/* `key` remounts the picker when the default changes (another
               month viewed), since defaultValue only applies on mount. */}
-          <Input
+          <DatePicker
             key={dates.default}
             id={dateId}
             name="date"
-            type="date"
-            required
             defaultValue={dates.default}
             min={dates.min}
             max={dates.max}

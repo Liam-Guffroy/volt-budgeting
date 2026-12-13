@@ -78,7 +78,7 @@ export function MonthPicker({ month, basePath }: { month: MonthKey; basePath: st
         <div
           role="dialog"
           aria-label="Maand kiezen"
-          className="absolute left-1/2 top-full z-40 mt-2 w-72 -translate-x-1/2 rounded-xl border border-border bg-card p-3 shadow-lg"
+          className="popover-in absolute left-1/2 top-full z-40 mt-2 w-72 -translate-x-1/2 rounded-3xl border border-border bg-card p-3 shadow-xl"
         >
           {view === "months" ? (
             <>
@@ -166,7 +166,7 @@ export function MonthPicker({ month, basePath }: { month: MonthKey; basePath: st
 }
 
 const CELL =
-  "relative flex h-10 items-center justify-center rounded-lg text-sm font-medium capitalize transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  "relative flex h-10 items-center justify-center rounded-xl text-sm font-medium capitalize transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 /**
  * Twelve years at a time, starting on a multiple of 12 so a page stays put

@@ -399,6 +399,11 @@ Small touches, following a set of design rules:
 - **Desktop menu** (`lg` and up): the pages as one segmented control with the
   current one in the dark pill, and a round button with your initial
   (`account-menu.tsx`) for your name, the theme switch and logout.
+- **Date picker** (`date-picker.tsx`): every date field uses the same
+  calendar in Volt's style instead of the browser's own: weeks start on
+  Monday, the title opens a grid of months, days outside the allowed range
+  are greyed out, "Vandaag" and (for optional dates) "Wissen". It floats
+  above the page, so a card can't cut it off, and works with the arrow keys.
 - **Month picker.** The month between the arrows is a button that opens a grid
   of months with its own year arrows (`month-picker.tsx`); tapping the year
   there opens a grid of years, for jumping far back or ahead.
@@ -472,6 +477,7 @@ src/
     undo-delete-form.tsx    # client: delete form that offers "Ongedaan maken"
     month-recap.tsx         # planner card looking back at last month (first days of a month)
     letter-tile.tsx         # coloured first-letter square at the start of an expense row
+    date-picker.tsx         # client: Volt's own date field and calendar
     rolling-amount.tsx      # client: euro amount whose digits roll when it changes
     form-feedback.tsx       # client: saved label, shake on error, for the forms
     offline-queue.tsx       # client: entries saved offline, sent when back online

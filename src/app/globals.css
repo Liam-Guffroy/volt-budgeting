@@ -325,3 +325,24 @@ html:has(.nav-drawer[open]) {
     scale: none;
   }
 }
+
+/* Popovers (date and month pickers) grow out of their button: from 95%,
+   never from nothing, quick and easing out. */
+.popover-in {
+  animation: popover-in 160ms ease-out;
+  transform-origin: top left;
+}
+.popover-in.-translate-x-1\/2 {
+  transform-origin: top center;
+}
+@keyframes popover-in {
+  from {
+    opacity: 0;
+    scale: 0.95;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .popover-in {
+    animation: none;
+  }
+}

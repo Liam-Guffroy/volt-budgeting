@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { LetterTile } from "./letter-tile";
 import type { FormState } from "./actions";
 import { UndoDeleteForm } from "./undo-delete-form";
+import { DatePicker } from "./date-picker";
 
 /** A one-off entry plus its day — the date is display-only for the math. */
 export type DatedOneTimeEntry = OneTimeEntry & { date: DayKey };
@@ -64,10 +65,8 @@ export function OneTimeRow({
             defaultValue={toInput(entry.amount)}
             aria-label="Bedrag"
           />
-          <Input
+          <DatePicker
             name="date"
-            type="date"
-            required
             defaultValue={entry.date}
             min={dates.min}
             max={dates.max}

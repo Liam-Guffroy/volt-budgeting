@@ -7,7 +7,6 @@ import { Label } from "@/components/ui/label";
 import type { DayKey } from "@/lib/month";
 import type { QuickAdd, QuickAddSet } from "@/lib/quick-adds";
 import type { FormState } from "./actions";
-import { ADD_TARGET, FOCUS_ADD_EVENT } from "./bottom-nav";
 import { isOffline, queueEntry, type QueuedKind } from "./offline-queue";
 import { QuickAddBar } from "./quick-add-bar";
 import { showToast } from "./toaster";
@@ -69,21 +68,6 @@ export function OneTimeForm({
   useEffect(() => {
     if (state.ok) formRef.current?.reset();
   }, [state]);
-
-  // The menu's "+" lands here: on this page through an event, from another
-  // page through the #eenmalige-kosten address. Only the cost form answers.
-  useEffect(() => {
-    if (kind !== "expense") return;
-    // A frame later, so the section has unfolded (collapsible.tsx opens it).
-    const focus = () =>
-      requestAnimationFrame(() => {
-        formRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-        nameRef.current?.focus({ preventScroll: true });
-      });
-    if (window.location.hash === `#${ADD_TARGET}`) focus();
-    window.addEventListener(FOCUS_ADD_EVENT, focus);
-    return () => window.removeEventListener(FOCUS_ADD_EVENT, focus);
-  }, [kind]);
 
   function keepForLater(formData: FormData): FormState {
     if (!queueEntry(kind, formData)) {

@@ -353,10 +353,10 @@ account.
 ## Look
 
 Soft and calm on purpose: white, well-rounded cards on a sage ground
-(`#eef1ea`), one deep green (`#1f5e45`) for what matters, and a dark menu
+(`#f3f4f1`), one deep green (`#1f5e45`) for what matters, and a dark menu
 pill. Text is set in Inter, headings and big amounts in Bricolage Grotesque
 (both through `next/font`, self-hosted). All colours are tokens in
-`globals.css`, with a dark green-black version under `.dark`; the chart
+`globals.css`, with a neutral graphite version under `.dark` (only the green carries colour); the chart
 colours are separate and unchanged.
 
 - **The green card** (`SummaryHero` in `results-panel.tsx`) says what's
@@ -377,9 +377,7 @@ colours are separate and unchanged.
 - **Bottom menu** (phones and tablets, `bottom-nav.tsx`): a dark pill
   floating above the bottom edge. Planner, Statistieken and Jaar are icons,
   with the current page in a light pill with its name; *Meer* opens the side
-  drawer with everything else (Zoeken, Samen, Beheer, theme, logout). The round
-  mint **+** jumps to the one-off cost form and puts the cursor in the name
-  field, from any page. It sits in the root layout, so it stays while a page
+  drawer with everything else (Zoeken, Samen, Beheer, theme, logout). It sits in the root layout, so it stays while a page
   loads.
 - **Desktop menu** (`lg` and up): the pages as one segmented control with the
   current one in the dark pill, and a round button with your initial
@@ -460,7 +458,7 @@ src/
     offline-queue.tsx       # client: entries saved offline, sent when back online
     service-worker.tsx      # client: registers public/sw.js, clears saved pages on login
     account-menu.tsx        # client: desktop initial button with theme and logout
-    bottom-nav.tsx          # client: floating menu pill with "+" below lg
+    bottom-nav.tsx          # client: floating menu pill below lg
     month-picker.tsx        # client: month grid behind the month in the month switcher
     nav-drawer.tsx          # client: the same menu as a side drawer from the left below lg (modal <dialog>)
     theme-toggle.tsx        # client light/dark toggle

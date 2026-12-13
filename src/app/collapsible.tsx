@@ -2,7 +2,6 @@
 
 import { useId, useEffect, useState } from "react";
 import { ChevronRight } from "lucide-react";
-import { ADD_TARGET, FOCUS_ADD_EVENT } from "./bottom-nav";
 import {
   COLLAPSE_COOKIE,
   parseCollapsed,
@@ -69,20 +68,9 @@ export function Collapsible({
         rememberCollapsed(id, false);
       }
     };
-    // The menu's "+" on the planner itself: unfold the form it focuses.
-    const onAdd = () => {
-      if (id === ADD_TARGET) {
-        setOpen(true);
-        rememberCollapsed(id, false);
-      }
-    };
     onHash();
     window.addEventListener("hashchange", onHash);
-    window.addEventListener(FOCUS_ADD_EVENT, onAdd);
-    return () => {
-      window.removeEventListener("hashchange", onHash);
-      window.removeEventListener(FOCUS_ADD_EVENT, onAdd);
-    };
+    return () => window.removeEventListener("hashchange", onHash);
   }, [id]);
 
   return (
@@ -103,7 +91,7 @@ export function Collapsible({
               open && "rotate-90",
             )}
           />
-          <span className="font-display text-lg font-bold">{title}</span>
+          <span className="font-display text-base font-bold sm:text-lg">{title}</span>
           {summary ? (
             <span className="ml-auto pl-3 text-sm tabular-nums text-muted-foreground">
               {summary}

@@ -3,11 +3,11 @@ import { cn } from "@/lib/utils";
 
 // Soft background + dark ink pairs, each readable in both themes.
 const TONES = [
-  "bg-[#dfeaf7] text-[#2d4f7c] dark:bg-[#1f2d3d] dark:text-[#a9c6ea]",
-  "bg-[#f3e3f0] text-[#7a3a6c] dark:bg-[#352433] dark:text-[#e2b3d6]",
-  "bg-[#fde7cf] text-[#8a4a0f] dark:bg-[#3d2c19] dark:text-[#f6c48a]",
-  "bg-[#dcefe3] text-[#1f5e45] dark:bg-[#1e3329] dark:text-[#8fd4ae]",
-  "bg-[#ece8dc] text-[#5a4e2e] dark:bg-[#302c22] dark:text-[#d8cba5]",
+  "bg-[#dfeaf7] text-[#2d4f7c] dark:bg-[#22293a] dark:text-[#a9c6ea]",
+  "bg-[#f3e3f0] text-[#7a3a6c] dark:bg-[#302530] dark:text-[#e2b3d6]",
+  "bg-[#fde7cf] text-[#8a4a0f] dark:bg-[#352a1f] dark:text-[#f6c48a]",
+  "bg-[#dcefe3] text-[#1f5e45] dark:bg-[#1f2e27] dark:text-[#8fd4ae]",
+  "bg-[#ece8dc] text-[#5a4e2e] dark:bg-[#2c2a25] dark:text-[#d8cba5]",
 ] as const;
 
 /**

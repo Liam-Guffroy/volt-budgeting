@@ -3,7 +3,7 @@
  * the phone's status bar (and the title bar of the installed app) so it blends
  * into the page. Keep in step with --color-background in globals.css.
  */
-export const THEME_COLORS = { light: "#eef1ea", dark: "#0f1713" } as const;
+export const THEME_COLORS = { light: "#f3f4f1", dark: "#121313" } as const;
 
 /** Point the theme-color meta tag at the active theme. */
 export function applyThemeColor(dark: boolean): void {

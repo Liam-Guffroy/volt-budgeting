@@ -4,14 +4,14 @@
    dark pill for the menu. Tailwind v4 reads these tokens to generate bg-*,
    text-*, border-*, ring-* utilities. */
 @theme {
-  --color-background: #eef1ea;
-  --color-foreground: #1b2a23;
+  --color-background: #f3f4f1;
+  --color-foreground: #1a2420;
 
   --color-card: #ffffff;
-  --color-border: #dde4d9;
+  --color-border: #e1e4de;
 
-  --color-muted: #eef2ec;
-  --color-muted-foreground: #56655d;
+  --color-muted: #eceee9;
+  --color-muted-foreground: #5b6560;
 
   --color-primary: #1f5e45;
   --color-primary-foreground: #f2f7f3;
@@ -31,7 +31,7 @@
   --color-hero-negative: #9a3b23;
   --color-hero-foreground: #f2f7f3;
   --color-hero-muted: #cfe3d7;
-  --color-nav: #1b2a23;
+  --color-nav: #1d2421;
   --color-nav-foreground: #b9c8bf;
   --color-nav-active: #f2f7f3;
   --color-nav-active-foreground: #1b2a23;
@@ -63,35 +63,36 @@
    (see ThemeToggle + the no-flash script in layout.tsx) swaps every bg-*,
    text-*, border-*, ring-* utility because they all read these variables. */
 .dark {
-  --color-background: #0f1713;
-  --color-foreground: #e7efe9;
+  /* Neutral graphite, so only the green accent carries colour. */
+  --color-background: #121313;
+  --color-foreground: #ececea;
 
-  --color-card: #18231d;
-  --color-border: #2a3a31;
+  --color-card: #1c1d1d;
+  --color-border: #2c2e2d;
 
-  --color-muted: #213029;
-  --color-muted-foreground: #a3b6aa;
+  --color-muted: #262827;
+  --color-muted-foreground: #a3a7a5;
 
-  --color-primary: #8fd4ae;
-  --color-primary-foreground: #0f2a1e;
+  --color-primary: #7fcba1;
+  --color-primary-foreground: #0e241a;
 
-  --color-ring: #8fd4ae;
+  --color-ring: #7fcba1;
 
-  --color-positive: #7ed3a2;
+  --color-positive: #7fcba1;
   --color-negative: #f58b76;
   --color-warning: #f0a54a;
   --color-warning-ink: #f6c48a;
   --color-warning-soft: #3d2c19;
 
-  --color-hero: #1f5e45;
-  --color-hero-negative: #8a3520;
-  --color-hero-foreground: #f2f7f3;
-  --color-hero-muted: #cfe3d7;
-  --color-nav: #26362d;
-  --color-nav-foreground: #a3b6aa;
-  --color-nav-active: #e7efe9;
-  --color-nav-active-foreground: #0f1713;
-  --color-mint: #8fd4ae;
+  --color-hero: #1b4a37;
+  --color-hero-negative: #6e2c1c;
+  --color-hero-foreground: #eef5f0;
+  --color-hero-muted: #b9d3c4;
+  --color-nav: #2a2c2b;
+  --color-nav-foreground: #a3a7a5;
+  --color-nav-active: #ececea;
+  --color-nav-active-foreground: #121313;
+  --color-mint: #7fcba1;
 
   /* Dark chart steps are chosen, not flipped: the text tokens above are too
      light to pass the dark-mode lightness band as fills. */

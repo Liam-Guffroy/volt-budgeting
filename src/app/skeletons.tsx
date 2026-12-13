@@ -38,10 +38,9 @@ function HeaderSkeleton({ page }: { page: string }) {
         <h1 className="text-xl font-semibold tracking-tight text-primary lg:text-2xl">Volt</h1>
         <p className="truncate text-sm font-medium">{page}</p>
       </div>
-      <div className="hidden items-center gap-2 lg:flex">
-        {[64, 88, 40, 56, 56].map((w, i) => (
-          <Bone key={i} className="h-9 rounded-lg" style={{ width: w }} />
-        ))}
+      <div className="hidden items-center gap-3 lg:flex">
+        <Bone className="h-[42px] w-[23rem] rounded-xl" />
+        <Bone className="size-9 rounded-full" />
       </div>
     </header>
   );

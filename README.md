@@ -325,7 +325,10 @@ behind a login, so there is nothing useful to show offline.
 - **Bottom tab bar** (phones and tablets, `bottom-nav.tsx`): Planner,
   Statistieken, Jaar and Zoeken, plus *Meer*, which opens the side drawer with
   everything else (Samen, Beheer, theme, logout). It sits in the root layout,
-  so it stays while a page loads; from `lg` up the header has the menu.
+  so it stays while a page loads.
+- **Desktop menu** (`lg` and up): the pages as one segmented control with the
+  current one lifted out in teal, and a round button with your initial
+  (`account-menu.tsx`) for your name, the theme switch and logout.
 - **Month picker.** The month between the arrows is a button that opens a grid
   of months with its own year arrows (`month-picker.tsx`); tapping the year
   there opens a grid of years, for jumping far back or ahead.
@@ -395,6 +398,7 @@ src/
     app-header.tsx          # title + page nav (Planner / Statistieken / Jaar / …) + theme + logout
     skeletons.tsx           # loading placeholders used by every loading.tsx
     rubber-band.tsx         # client: rubber-band overscroll on non-iOS touch devices
+    account-menu.tsx        # client: desktop initial button with theme and logout
     bottom-nav.tsx          # client: tab bar along the bottom below lg
     month-picker.tsx        # client: month grid behind the month in the month switcher
     nav-drawer.tsx          # client: the same menu as a side drawer from the left below lg (modal <dialog>)

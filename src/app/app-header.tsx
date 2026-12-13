@@ -1,12 +1,11 @@
 import Link from "next/link";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { householdOf } from "@/lib/household";
 import { getAccount } from "@/lib/session";
 import type { Where } from "@/lib/where";
 import { cn } from "@/lib/utils";
-import { logout } from "./actions";
 import { NavDrawer } from "./nav-drawer";
-import { ThemeToggle } from "./theme-toggle";
+import { AccountMenu } from "./account-menu";
 
 const PAGES = [
   { key: "planner", href: "/", label: "Planner" },
@@ -66,30 +65,33 @@ export async function AppHeader({ active, where }: { active: PageKey; where?: Wh
         </Link>
       ) : null}
 
-      <div className="hidden shrink-0 items-center gap-1 lg:flex">
-        <nav aria-label="Pagina's" className="mr-1 flex flex-wrap items-center gap-1">
-          {pages.map((page) => (
-            <Link
-              key={page.key}
-              href={page.href}
-              aria-current={page.key === active ? "page" : undefined}
-              className={cn(
-                buttonVariants({
-                  variant: page.key === active ? "outline" : "ghost",
-                  size: "sm",
-                }),
-              )}
-            >
-              {page.label}
-            </Link>
-          ))}
+      {/* Desktop: the pages as one segmented control (the current one raised),
+          then the account menu with theme and logout. */}
+      <div className="hidden shrink-0 items-center gap-3 lg:flex">
+        <nav
+          aria-label="Pagina's"
+          className="flex items-center gap-0.5 rounded-xl border border-border bg-muted/60 p-1"
+        >
+          {pages.map((page) => {
+            const current = page.key === active;
+            return (
+              <Link
+                key={page.key}
+                href={page.href}
+                aria-current={current ? "page" : undefined}
+                className={cn(
+                  "rounded-lg px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  current
+                    ? "bg-card text-primary shadow-sm ring-1 ring-primary/40 dark:bg-primary/15"
+                    : "text-muted-foreground hover:bg-card/60 hover:text-foreground",
+                )}
+              >
+                {page.label}
+              </Link>
+            );
+          })}
         </nav>
-        <ThemeToggle />
-        <form action={logout}>
-          <Button type="submit" variant="ghost" size="sm">
-            Uitloggen
-          </Button>
-        </form>
+        {account ? <AccountMenu name={account.name} /> : null}
       </div>
     </header>
   );

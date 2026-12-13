@@ -97,8 +97,8 @@ export default async function SearchPage({
               <span className="font-medium text-foreground">
                 {found.length} {found.length === 1 ? "post" : "posten"}
               </span>
-              {costs.length > 0 ? ` · kosten ${formatEUR(sum(costs))}` : ""}
-              {incomes.length > 0 ? ` · inkomsten ${formatEUR(sum(incomes))}` : ""}
+              {costs.length > 0 ? `, kosten ${formatEUR(sum(costs))}` : ""}
+              {incomes.length > 0 ? `, inkomsten ${formatEUR(sum(incomes))}` : ""}
             </p>
             <div className="flex flex-wrap gap-2">
               {/* Plain links, not <Link>: these download a file. */}
@@ -147,9 +147,8 @@ export default async function SearchPage({
                       <div className="min-w-0 flex-1">
                         <p className="truncate font-medium">{e.name}</p>
                         <p className="text-xs text-muted-foreground">
+                          {e.kind === "kosten" ? "Eenmalige kost" : "Eenmalig inkomen"} op{" "}
                           <time dateTime={e.date}>{formatDay(e.date)}</time>
-                          {" · "}
-                          {e.kind === "kosten" ? "eenmalige kost" : "eenmalig inkomen"}
                         </p>
                       </div>
                       <p

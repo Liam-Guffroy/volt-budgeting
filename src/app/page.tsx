@@ -312,9 +312,19 @@ export default async function PlannerPage({
     
           <Card className="overflow-hidden">
             {parsed.length === 0 ? (
-              <p className="px-4 py-6 text-sm text-muted-foreground">
-                Nog geen kosten toegevoegd.
-              </p>
+              <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-5">
+                <p className="text-sm text-muted-foreground">
+                  Nog geen vaste kosten. Begin met je huur of abonnementen.
+                </p>
+                {/* A label for the form's name field: pressing it puts the
+                    cursor there, no script needed. */}
+                <label
+                  htmlFor="name"
+                  className={cn(buttonVariants({ variant: "outline", size: "sm" }), "cursor-pointer")}
+                >
+                  Eerste kost invullen
+                </label>
+              </div>
             ) : (
               <ul className="divide-y divide-border">
                 {currentSummary.all.map((e, i) => {
@@ -439,7 +449,7 @@ export default async function PlannerPage({
 
           {!editing && layout.hidden.length > 0 ? (
             <p className="text-sm text-muted-foreground">
-              Verborgen: {layout.hidden.map((id) => SECTION_LABELS[id]).join(", ")} ·{" "}
+              Verborgen: {layout.hidden.map((id) => SECTION_LABELS[id]).join(", ")}.{" "}
               <Link
                 href={plannerHref(month, true)}
                 className="underline underline-offset-4 hover:text-foreground"

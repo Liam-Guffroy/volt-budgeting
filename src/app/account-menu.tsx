@@ -48,7 +48,7 @@ export function AccountMenu({ name }: { name: string }) {
         aria-haspopup="menu"
         aria-label={`Account van ${name}`}
         className={cn(
-          "flex size-11 items-center justify-center rounded-full bg-card text-sm font-semibold text-primary transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:border dark:border-border",
+          "flex size-11 items-center justify-center press rounded-full bg-card text-sm font-semibold text-primary hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:border dark:border-border",
           open && "bg-muted",
         )}
       >

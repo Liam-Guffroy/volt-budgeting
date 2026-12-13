@@ -1,14 +1,18 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { setIncome, type FormState } from "./actions";
+import { SubmitLabel, useJustSaved, useShakeOnError } from "./form-feedback";
 
 const initial: FormState = {};
 
 export function IncomeForm({ defaultValue }: { defaultValue: string }) {
   const [state, formAction, pending] = useActionState(setIncome, initial);
+  const saved = useJustSaved(state);
+  const amountRef = useRef<HTMLInputElement>(null);
+  useShakeOnError(state, { amount: amountRef });
 
   return (
     <form action={formAction} className="flex flex-wrap items-end gap-3">
@@ -23,6 +27,7 @@ export function IncomeForm({ defaultValue }: { defaultValue: string }) {
             €
           </span>
           <Input
+            ref={amountRef}
             id="monthlyIncome"
             name="monthlyIncome"
             inputMode="decimal"
@@ -34,7 +39,7 @@ export function IncomeForm({ defaultValue }: { defaultValue: string }) {
       </div>
 
       <Button type="submit" variant="outline" disabled={pending}>
-        {pending ? "Bezig…" : "Opslaan"}
+        <SubmitLabel pending={pending} saved={saved} idle="Opslaan" done="Opgeslagen" />
       </Button>
 
       {state.error ? (

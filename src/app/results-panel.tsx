@@ -10,6 +10,7 @@ import { formatDay, formatEUR } from "@/lib/format";
 import type { DayKey, MonthKey } from "@/lib/month";
 import { reserveStatus } from "@/lib/reserve";
 import { cn } from "@/lib/utils";
+import { RollingAmount } from "./rolling-amount";
 import { refreezeMonth } from "./actions";
 import { Collapsible } from "./collapsible";
 import { ReserveBalanceForm } from "./reserve-balance-form";
@@ -117,7 +118,7 @@ export function ResultsPanel({
                     <div className="min-w-0">
                       <p className="truncate font-medium">{e.name}</p>
                       <p className="text-sm text-muted-foreground">
-                        {formatEUR(e.amount)} · {frequencyLabel(e.frequency)}
+                        {formatEUR(e.amount)} {frequencyLabel(e.frequency).toLowerCase()}
                       </p>
                     </div>
                     <p className="shrink-0 tabular-nums font-medium">
@@ -129,8 +130,8 @@ export function ResultsPanel({
                   </div>
                   {status ? (
                     <p className="mt-1 text-xs text-muted-foreground">
-                      Vervalt {formatDay(status.due, today)} ({dueIn(status.monthsLeft)}) ·
-                      nu {formatEUR(status.shouldHave)} opzij
+                      Vervalt {formatDay(status.due, today)} ({dueIn(status.monthsLeft)}), nu{" "}
+                      {formatEUR(status.shouldHave)} opzij
                     </p>
                   ) : null}
                 </li>
@@ -231,7 +232,7 @@ export function SummaryHero({
         {negative ? `Je komt tekort in ${monthLabel}` : `Je houdt over in ${monthLabel}`}
       </p>
       <p className="mt-1 font-display text-5xl font-bold tracking-tight tabular-nums sm:text-6xl">
-        {formatEUR(summary.remaining)}
+        <RollingAmount value={summary.remaining} />
       </p>
       <p className="mt-2 text-xs text-hero-muted">{formula(summary)}</p>
       <dl className="mt-5 grid grid-cols-2 gap-2">

@@ -296,7 +296,9 @@ export default async function YearPage({
               description={`Eenmalige kosten per naam, samen ${formatEUR(totals.oneTime)}.`}
             />
             {categories.length === 0 ? (
-              <Empty>Nog geen eenmalige kosten in {year}.</Empty>
+              <Empty action={{ href: "/#eenmalige-kosten", label: "Kosten toevoegen" }}>
+                Nog geen eenmalige kosten in {year}.
+              </Empty>
             ) : (
               <BarList rows={categories} showCount />
             )}
@@ -305,7 +307,9 @@ export default async function YearPage({
           <Card className="p-6">
             <Heading title="Grootste uitgaven" description={`De duurste posten van ${year}.`} />
             {biggest.length === 0 ? (
-              <Empty>Nog geen eenmalige kosten in {year}.</Empty>
+              <Empty action={{ href: "/#eenmalige-kosten", label: "Kosten toevoegen" }}>
+                Nog geen eenmalige kosten in {year}.
+              </Empty>
             ) : (
               <ol className="divide-y divide-border">
                 {biggest.map((e, i) => (

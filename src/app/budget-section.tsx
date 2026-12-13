@@ -10,6 +10,7 @@ import type { BudgetProgress } from "@/lib/budgets";
 import { deleteBudget, saveBudget, type FormState } from "./actions";
 import { BudgetMeter } from "./budget-meter";
 import { UndoDeleteForm } from "./undo-delete-form";
+import { SubmitLabel, useJustSaved, useShakeOnError } from "./form-feedback";
 
 const initial: FormState = {};
 
@@ -34,9 +35,12 @@ export function BudgetSection({
   monthLabel: string;
 }) {
   const [state, formAction, pending] = useActionState(saveBudget, initial);
+  const saved = useJustSaved(state);
+
   const formRef = useRef<HTMLFormElement>(null);
   const nameRef = useRef<HTMLInputElement>(null);
   const amountRef = useRef<HTMLInputElement>(null);
+  useShakeOnError(state, { name: nameRef, amount: amountRef });
 
   useEffect(() => {
     if (state.ok) formRef.current?.reset();
@@ -89,7 +93,7 @@ export function BudgetSection({
           </div>
 
           <Button type="submit" disabled={pending}>
-            {pending ? "Bezig…" : "Bewaren"}
+            <SubmitLabel pending={pending} saved={saved} idle="Bewaren" done="Bewaard" />
           </Button>
 
           {state.error ? (

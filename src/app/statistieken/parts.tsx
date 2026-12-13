@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 
 /** Small building blocks shared by the statistics and year pages. */
@@ -11,8 +13,24 @@ export function Heading({ title, description }: { title: string; description: st
   );
 }
 
-export function Empty({ children }: { children: React.ReactNode }) {
-  return <p className="text-sm text-muted-foreground">{children}</p>;
+export function Empty({
+  children,
+  action,
+}: {
+  children: React.ReactNode;
+  /** Where to go to fill it, e.g. the planner's cost form. */
+  action?: { href: string; label: string };
+}) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <p className="text-sm text-muted-foreground">{children}</p>
+      {action ? (
+        <Link href={action.href} className={buttonVariants({ variant: "outline", size: "sm" })}>
+          {action.label}
+        </Link>
+      ) : null}
+    </div>
+  );
 }
 
 /** Stat tile: label, value (proportional figures — it stands alone), a note. */

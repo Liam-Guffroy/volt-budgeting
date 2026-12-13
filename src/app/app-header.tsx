@@ -48,13 +48,10 @@ export async function AppHeader({ active, where }: { active: PageKey; where?: Wh
         active={active}
       />
 
-      {/* Small line: the app and the month or year on screen; big line: the
-          page. */}
+      {/* Small line: the app; big line: the page. The month or year is in the
+          picker just below. */}
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[13px] text-muted-foreground">
-          <span className="font-semibold text-primary">Volt</span>
-          {where ? ` · ${where.label}` : null}
-        </p>
+        <p className="text-[13px] font-semibold text-primary">Volt</p>
         <h1 className="truncate font-display text-2xl font-bold tracking-tight lg:text-3xl">
           {pageLabel}
         </h1>
@@ -84,7 +81,7 @@ export async function AppHeader({ active, where }: { active: PageKey; where?: Wh
                 href={page.href}
                 aria-current={current ? "page" : undefined}
                 className={cn(
-                  "rounded-full px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  "press rounded-full px-4 py-2 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   current
                     ? "bg-nav text-nav-active"
                     : "text-muted-foreground hover:bg-muted hover:text-foreground",

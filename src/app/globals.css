@@ -63,22 +63,23 @@
    (see ThemeToggle + the no-flash script in layout.tsx) swaps every bg-*,
    text-*, border-*, ring-* utility because they all read these variables. */
 .dark {
-  /* Neutral graphite, so only the green accent carries colour. */
-  --color-background: #121313;
-  --color-foreground: #ececea;
+  /* Graphite with a slight cool tint, so it looks chosen rather than default;
+     only the green accent carries real colour, and it is toned down. */
+  --color-background: #111315;
+  --color-foreground: #eceef0;
 
-  --color-card: #1c1d1d;
-  --color-border: #2c2e2d;
+  --color-card: #1b1e21;
+  --color-border: #2b2f33;
 
-  --color-muted: #262827;
-  --color-muted-foreground: #a3a7a5;
+  --color-muted: #25292d;
+  --color-muted-foreground: #a2a8ae;
 
-  --color-primary: #7fcba1;
+  --color-primary: #7fc4a0;
   --color-primary-foreground: #0e241a;
 
-  --color-ring: #7fcba1;
+  --color-ring: #7fc4a0;
 
-  --color-positive: #7fcba1;
+  --color-positive: #7fc4a0;
   --color-negative: #f58b76;
   --color-warning: #f0a54a;
   --color-warning-ink: #f6c48a;
@@ -88,11 +89,11 @@
   --color-hero-negative: #6e2c1c;
   --color-hero-foreground: #eef5f0;
   --color-hero-muted: #b9d3c4;
-  --color-nav: #2a2c2b;
-  --color-nav-foreground: #a3a7a5;
-  --color-nav-active: #ececea;
-  --color-nav-active-foreground: #121313;
-  --color-mint: #7fcba1;
+  --color-nav: #2a2e32;
+  --color-nav-foreground: #a2a8ae;
+  --color-nav-active: #eceef0;
+  --color-nav-active-foreground: #111315;
+  --color-mint: #7fc4a0;
 
   /* Dark chart steps are chosen, not flipped: the text tokens above are too
      light to pass the dark-mode lightness band as fills. */
@@ -183,5 +184,144 @@ html:has(.nav-drawer[open]) {
 @keyframes ptr-spin {
   to {
     transform: rotate(360deg);
+  }
+}
+
+/* ---- Feel (see the design rules artifact) ---- */
+
+/* Text: no lone last word in descriptions, evenly split headings. Only the
+   style, in the base layer, so `truncate` and `whitespace-nowrap` still win. */
+@layer base {
+  p,
+  li,
+  dd {
+    text-wrap-style: pretty;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap-style: balance;
+  }
+}
+
+/* Pressable things give a little when pressed. Only scale is animated here,
+   alongside the element's own colour transitions. */
+.press {
+  transition-property: color, background-color, border-color, opacity, scale;
+  transition-duration: 150ms;
+  transition-timing-function: ease-out;
+}
+.press:active:not(:disabled) {
+  scale: 0.97;
+}
+
+/* Small icon buttons keep their look but get a 44px+ hit area. */
+@layer components {
+  .hit {
+    position: relative;
+  }
+}
+.hit::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+}
+
+/* Switching theme: every colour changes at once (theme-toggle.tsx). */
+.theme-switching,
+.theme-switching * {
+  transition: none !important;
+}
+
+/* A field that was refused shakes once (use-shake.ts). */
+.shake {
+  animation: shake 360ms ease-out;
+}
+@keyframes shake {
+  0%, 100% { translate: 0; }
+  16% { translate: -10px; }
+  33% { translate: 10px; }
+  50% { translate: -6px; }
+  66% { translate: 6px; }
+  83% { translate: -3px; }
+}
+
+/* A button label changing state ("Toevoegen" → "Bezig…" → "Toegevoegd")
+   comes in with a short blur-fade instead of snapping. */
+.swap-in {
+  animation: swap-in 180ms ease-out;
+}
+@keyframes swap-in {
+  from {
+    opacity: 0;
+    filter: blur(2px);
+    scale: 0.95;
+  }
+}
+
+/* The check in "Toegevoegd" draws itself. */
+.draw-check path,
+.draw-check polyline {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  animation: draw-check 320ms cubic-bezier(0.645, 0.045, 0.355, 1) 60ms forwards;
+}
+@keyframes draw-check {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Rolling digits (rolling-amount.tsx): each digit is a column 0–9 that
+   slides to its value. */
+.roll-digit {
+  display: inline-block;
+  height: 1em;
+  overflow: hidden;
+  vertical-align: top;
+}
+.roll-digit > span {
+  display: flex;
+  flex-direction: column;
+  transition: translate 450ms cubic-bezier(0.645, 0.045, 0.355, 1);
+  will-change: translate;
+}
+.roll-digit > span > span {
+  height: 1em;
+  line-height: 1;
+}
+
+/* Folding sections (collapsible.tsx) slide open and shut. */
+.fold {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 240ms cubic-bezier(0.645, 0.045, 0.355, 1);
+}
+.fold[data-open="true"] {
+  grid-template-rows: 1fr;
+}
+.fold > div {
+  min-height: 0;
+  overflow: hidden;
+}
+/* Once fully open, let focus rings and shadows show past the edge. */
+.fold[data-open="true"][data-settled="true"] > div {
+  overflow: visible;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shake,
+  .swap-in,
+  .draw-check path,
+  .draw-check polyline {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .roll-digit > span,
+  .fold {
+    transition: none;
+  }
+  .press:active:not(:disabled) {
+    scale: none;
   }
 }

@@ -97,7 +97,7 @@ export function OneTimeRow({
   }
 
   return (
-    <li className="flex items-center gap-3 px-4 py-3">
+    <li className="flex items-center gap-2.5 px-4 py-3 sm:gap-3">
       <LetterTile name={entry.name} />
       <div className="min-w-0 flex-1">
         <p className="truncate font-medium">{entry.name}</p>
@@ -116,7 +116,8 @@ export function OneTimeRow({
         {formatEUR(entry.amount)}
       </p>
 
-      <div className="flex items-center gap-1">
+      {/* Apart enough that their 44px hit areas don't touch. */}
+      <div className="flex items-center gap-2">
         <Button
           type="button"
           size="icon"

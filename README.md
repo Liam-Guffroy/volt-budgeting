@@ -367,6 +367,23 @@ colours are separate and unchanged.
   first letter on a pastel square. The colour comes from the name, so
   "Boodschappen" is the same colour everywhere.
 
+## Feel
+
+Small touches, following a set of design rules:
+
+- Buttons give a little when pressed; icon buttons have a 44px hit area.
+- Folding sections slide open and shut (and can't be tabbed into while shut).
+- The green card's total rolls to its new value like an odometer
+  (`rolling-amount.tsx`).
+- Add and save buttons go "Bezig…" → "Toegevoegd ✓" → back
+  (`form-feedback.tsx`); a refused amount or a wrong password shakes that
+  field and puts the cursor back in it.
+- Toasts stop counting down while you touch them or the app is in the
+  background, so "Ongedaan maken" can't slip away.
+- Switching theme changes every colour at once instead of fading unevenly.
+- Empty lists offer a button to go and fill them.
+- All motion is off with the system's reduce-motion setting.
+
 ## Navigation
 
 - **Header.** A small line names the month or year on screen ("Volt ·
@@ -455,6 +472,8 @@ src/
     undo-delete-form.tsx    # client: delete form that offers "Ongedaan maken"
     month-recap.tsx         # planner card looking back at last month (first days of a month)
     letter-tile.tsx         # coloured first-letter square at the start of an expense row
+    rolling-amount.tsx      # client: euro amount whose digits roll when it changes
+    form-feedback.tsx       # client: saved label, shake on error, for the forms
     offline-queue.tsx       # client: entries saved offline, sent when back online
     service-worker.tsx      # client: registers public/sw.js, clears saved pages on login
     account-menu.tsx        # client: desktop initial button with theme and logout

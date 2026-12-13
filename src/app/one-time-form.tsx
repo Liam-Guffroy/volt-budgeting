@@ -10,6 +10,7 @@ import type { FormState } from "./actions";
 import { isOffline, queueEntry, type QueuedKind } from "./offline-queue";
 import { QuickAddBar } from "./quick-add-bar";
 import { showToast } from "./toaster";
+import { SubmitLabel, useJustSaved, useShakeOnError } from "./form-feedback";
 
 /**
  * Adds a one-off entry (cost or income) on a chosen day of the month currently
@@ -61,9 +62,12 @@ export function OneTimeForm({
     },
     {},
   );
+  const saved = useJustSaved(state);
+
   const formRef = useRef<HTMLFormElement>(null);
   const nameRef = useRef<HTMLInputElement>(null);
   const amountRef = useRef<HTMLInputElement>(null);
+  useShakeOnError(state, { name: nameRef, amount: amountRef });
 
   useEffect(() => {
     if (state.ok) formRef.current?.reset();
@@ -135,7 +139,7 @@ export function OneTimeForm({
         </div>
 
         <Button type="submit" disabled={pending}>
-          {pending ? "Bezig…" : "Toevoegen"}
+          <SubmitLabel pending={pending} saved={saved} idle="Toevoegen" done="Toegevoegd" />
         </Button>
 
         {state.error ? (

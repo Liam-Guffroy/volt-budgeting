@@ -70,7 +70,7 @@ export function MoneyBar({
               <p className="text-sm font-semibold text-foreground">{formatEUR(p.value)}</p>
               <p className="text-xs text-muted-foreground">
                 {p.label}
-                {income > 0 ? ` · ${percent.format(share(p.value))} van ${incomeLabel}` : ""}
+                {income > 0 ? `, ${percent.format(share(p.value))} van ${incomeLabel}` : ""}
               </p>
             </div>
           </div>

@@ -42,7 +42,8 @@ function MoveButton({
         type="submit"
         size="icon"
         variant="ghost"
-        className="h-6 w-6"
+        // Stacked, so they can't be 44px tall; the hit area is 44px wide.
+        className="h-7 w-6 before:inset-x-[-10px] before:inset-y-0"
         disabled={disabled}
         aria-label={up ? "Omhoog verplaatsen" : "Omlaag verplaatsen"}
       >
@@ -129,8 +130,8 @@ export function ExpenseRow({
   }
 
   return (
-    <li className="flex items-center gap-3 px-4 py-3">
-      <div className="flex flex-col gap-0.5">
+    <li className="flex items-center gap-2.5 px-4 py-3 sm:gap-3">
+      <div className="flex flex-col">
         <MoveButton id={expense.id} direction="up" disabled={isFirst} />
         <MoveButton id={expense.id} direction="down" disabled={isLast} />
       </div>
@@ -139,17 +140,24 @@ export function ExpenseRow({
       <div className="min-w-0 flex-1">
         <p className="truncate font-medium">{expense.name}</p>
         <p className="text-sm text-muted-foreground">
-          {formatEUR(expense.amount)} · {frequencyLabel(expense.frequency)}
-          {dueLabel ? ` · ${dueLabel}` : ""}
+          {formatEUR(expense.amount)} {frequencyLabel(expense.frequency).toLowerCase()}
         </p>
+        {/* Phones: no room for the per-month column, so it goes here. */}
+        {expense.frequency !== "monthly" ? (
+          <p className="text-xs text-muted-foreground sm:hidden">
+            {formatEUR(expense.monthly)} per maand
+          </p>
+        ) : null}
+        {dueLabel ? <p className="text-xs text-muted-foreground">{dueLabel}</p> : null}
       </div>
 
-      <div className="text-right">
+      <div className="hidden text-right sm:block">
         <p className="tabular-nums font-medium">{formatEUR(expense.monthly)}</p>
         <p className="text-xs text-muted-foreground">per maand</p>
       </div>
 
-      <div className="flex items-center gap-1">
+      {/* Apart enough that their 44px hit areas don't touch. */}
+      <div className="flex items-center gap-2">
         <Button
           type="button"
           size="icon"

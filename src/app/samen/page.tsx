@@ -144,7 +144,7 @@ export default async function HouseholdPage({
       <div className="space-y-6">
         <Card className="p-6">
           <p className="text-sm text-muted-foreground">
-            {household.name} · samen {shortfall > 0 ? "tekort" : "over"} in {monthLabel}
+            {household.name}: samen {shortfall > 0 ? "tekort" : "over"} in {monthLabel}
           </p>
           <p
             className={cn(
@@ -155,7 +155,7 @@ export default async function HouseholdPage({
             {formatEUR(remaining)}
           </p>
           <p className="mt-2 text-sm text-muted-foreground">
-            van {formatEUR(income)} gezamenlijk inkomen · {names.join(", ")}
+            van {formatEUR(income)} gezamenlijk inkomen van {names.join(" en ")}
           </p>
           <div className="mt-6">
             {hasMoney ? (

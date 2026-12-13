@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useRef } from "react";
+import { useShakeOnError } from "../form-feedback";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -10,12 +11,16 @@ const initial: LoginState = {};
 
 export function LoginForm() {
   const [state, formAction, pending] = useActionState(login, initial);
+  // A wrong password shakes the field and puts the cursor back in it.
+  const passwordRef = useRef<HTMLInputElement>(null);
+  useShakeOnError(state, { name: passwordRef });
 
   return (
     <form action={formAction} className="space-y-4">
       <div className="space-y-2">
         <Label htmlFor="password">Wachtwoord</Label>
         <Input
+          ref={passwordRef}
           id="password"
           name="password"
           type="password"

@@ -30,8 +30,9 @@ function rememberCollapsed(id: SectionId, collapsed: boolean) {
  * The header follows the WAI-ARIA disclosure pattern — a button inside the
  * heading, with aria-expanded/aria-controls. `summary` (e.g. the section total)
  * stays visible when collapsed, so a folded section still tells you its number.
- * Content is hidden rather than unmounted, so a half-typed entry survives a
- * fold and unfold.
+ * Content is folded away rather than unmounted, so a half-typed entry
+ * survives a fold and unfold. It slides open and shut (.fold in globals.css);
+ * while shut it is `inert`, so it can't be tabbed into or read out.
  *
  * `defaultOpen` comes from the server-read cookie (see lib/collapse.ts), so the
  * first render already matches what you left it as.
@@ -52,11 +53,16 @@ export function Collapsible({
   children: React.ReactNode;
 }) {
   const [open, setOpen] = useState(defaultOpen);
+  // "Settled" once the slide has finished: only then may content (focus
+  // rings, shadows) show past the edges.
+  const [settled, setSettled] = useState(true);
   const contentId = useId();
 
   function toggle() {
     const next = !open;
     setOpen(next);
+    // With reduced motion there is no slide, so no transitionend to wait for.
+    setSettled(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
     rememberCollapsed(id, !next);
   }
 
@@ -65,6 +71,7 @@ export function Collapsible({
     const onHash = () => {
       if (window.location.hash === `#${id}`) {
         setOpen(true);
+        setSettled(true);
         rememberCollapsed(id, false);
       }
     };
@@ -100,11 +107,24 @@ export function Collapsible({
         </button>
       </h2>
 
-      <div id={contentId} hidden={!open} className="mt-4 space-y-4">
-        {description ? (
-          <p className="-mt-3 pl-6 text-sm text-muted-foreground">{description}</p>
-        ) : null}
-        {children}
+      <div
+        id={contentId}
+        className="fold"
+        data-open={open}
+        data-settled={settled}
+        inert={!open}
+        onTransitionEnd={(e) => {
+          if (e.target === e.currentTarget) setSettled(true);
+        }}
+      >
+        <div>
+          <div className="space-y-4 pt-4">
+            {description ? (
+              <p className="-mt-3 pl-6 text-sm text-muted-foreground">{description}</p>
+            ) : null}
+            {children}
+          </div>
+        </div>
       </div>
     </section>
   );

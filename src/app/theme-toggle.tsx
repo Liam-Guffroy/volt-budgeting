@@ -24,8 +24,14 @@ export function ThemeToggle({ withLabel = false }: { withLabel?: boolean }) {
 
   function toggle() {
     const next = !document.documentElement.classList.contains("dark");
-    document.documentElement.classList.toggle("dark", next);
+    // Swap every colour at once: with their colour transitions running, parts
+    // of the page would fade over at different speeds.
+    const root = document.documentElement;
+    root.classList.add("theme-switching");
+    root.classList.toggle("dark", next);
     applyThemeColor(next);
+    void root.offsetHeight; // apply the new colours before transitions return
+    requestAnimationFrame(() => root.classList.remove("theme-switching"));
     try {
       localStorage.setItem("theme", next ? "dark" : "light");
     } catch {

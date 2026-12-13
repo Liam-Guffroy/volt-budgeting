@@ -46,7 +46,7 @@ export function BottomNav() {
               aria-current={current ? "page" : undefined}
               aria-label={current ? undefined : label}
               className={cn(
-                "flex h-12 items-center justify-center gap-2 rounded-full text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint",
+                "flex h-12 items-center justify-center gap-2 press rounded-full text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint",
                 current
                   ? "bg-nav-active px-4 text-nav-active-foreground"
                   : "w-12 text-nav-foreground hover:text-nav-active",
@@ -64,7 +64,7 @@ export function BottomNav() {
           aria-controls="nav-drawer"
           aria-label="Meer"
           className={cn(
-            "flex h-12 items-center justify-center gap-2 rounded-full text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint",
+            "flex h-12 items-center justify-center gap-2 press rounded-full text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint",
             // Zoeken, Samen and Beheer live under "Meer".
             inTabs
               ? "w-12 text-nav-foreground hover:text-nav-active"

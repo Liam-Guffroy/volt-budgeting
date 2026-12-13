@@ -9,6 +9,7 @@ import type { QuickAdd, QuickAddSet } from "@/lib/quick-adds";
 import { addExpense, type FormState } from "./actions";
 import { FrequencySelect } from "./frequency-select";
 import { QuickAddBar } from "./quick-add-bar";
+import { SubmitLabel, useJustSaved, useShakeOnError } from "./form-feedback";
 
 const initial: FormState = {};
 
@@ -19,9 +20,12 @@ const initial: FormState = {};
  */
 export function ExpenseForm({ quickAdds }: { quickAdds: QuickAddSet }) {
   const [state, formAction, pending] = useActionState(addExpense, initial);
+  const saved = useJustSaved(state);
+
   const formRef = useRef<HTMLFormElement>(null);
   const nameRef = useRef<HTMLInputElement>(null);
   const amountRef = useRef<HTMLInputElement>(null);
+  useShakeOnError(state, { name: nameRef, amount: amountRef });
 
   useEffect(() => {
     if (state.ok) formRef.current?.reset();
@@ -80,7 +84,7 @@ export function ExpenseForm({ quickAdds }: { quickAdds: QuickAddSet }) {
         </div>
 
         <Button type="submit" disabled={pending}>
-          {pending ? "Bezig…" : "Toevoegen"}
+          <SubmitLabel pending={pending} saved={saved} idle="Toevoegen" done="Toegevoegd" />
         </Button>
 
         {state.error ? (

@@ -286,7 +286,7 @@ export default async function StatisticsPage({
 
           <Tile label="Grootste uitgave" value={biggest[0]?.name ?? "—"}>
             {biggest[0]
-              ? `${formatEUR(biggest[0].amount)} · ${formatDay(biggest[0].date)}`
+              ? `${formatEUR(biggest[0].amount)} op ${formatDay(biggest[0].date)}`
               : "nog geen eenmalige kosten"}
           </Tile>
         </div>
@@ -317,7 +317,9 @@ export default async function StatisticsPage({
               }
             />
             {costs.length === 0 && prevRunning.length === 0 ? (
-              <Empty>Nog geen eenmalige kosten in {monthLabel}.</Empty>
+              <Empty action={{ href: `/?month=${month}#eenmalige-kosten`, label: "Kosten toevoegen" }}>
+                Nog geen eenmalige kosten in {monthLabel}.
+              </Empty>
             ) : (
               <SpendingChart
                 current={running}
@@ -340,7 +342,9 @@ export default async function StatisticsPage({
               }
             />
             {categories.length === 0 ? (
-              <Empty>Nog geen eenmalige kosten in {monthLabel}.</Empty>
+              <Empty action={{ href: `/?month=${month}#eenmalige-kosten`, label: "Kosten toevoegen" }}>
+                Nog geen eenmalige kosten in {monthLabel}.
+              </Empty>
             ) : (
               <BarList
                 rows={categories}
@@ -372,7 +376,9 @@ export default async function StatisticsPage({
           <Card className="p-6">
             <Heading title="Grootste uitgaven" description={`De duurste posten van ${monthName}.`} />
             {biggest.length === 0 ? (
-              <Empty>Nog geen eenmalige kosten in {monthLabel}.</Empty>
+              <Empty action={{ href: `/?month=${month}#eenmalige-kosten`, label: "Kosten toevoegen" }}>
+                Nog geen eenmalige kosten in {monthLabel}.
+              </Empty>
             ) : (
               <ol className="divide-y divide-border">
                 {biggest.map((e, i) => (
@@ -395,7 +401,9 @@ export default async function StatisticsPage({
               description={`Samen ${formatEUR(summary.regularTotal + summary.reserveTotal)} per maand, reserveringen inbegrepen.`}
             />
             {recurring.length === 0 ? (
-              <Empty>Nog geen terugkerende kosten.</Empty>
+              <Empty action={{ href: "/#terugkerende-kosten", label: "Vaste kosten toevoegen" }}>
+                Nog geen terugkerende kosten.
+              </Empty>
             ) : (
               <BarList rows={recurring} suffix=" / mnd" />
             )}

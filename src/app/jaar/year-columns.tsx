@@ -104,7 +104,7 @@ export function YearColumns({ columns }: { columns: YearColumn[] }) {
                     </span>
                     <span className="block text-xs text-muted-foreground">
                       {c.fullLabel}
-                      {c.inProgress ? " · loopt nog" : ""}
+                      {c.inProgress ? ", loopt nog" : ""}
                     </span>
                   </span>
                 </Link>

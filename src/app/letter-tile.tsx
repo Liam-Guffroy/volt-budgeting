@@ -26,7 +26,7 @@ export function LetterTile({ name, className }: { name: string; className?: stri
     <span
       aria-hidden
       className={cn(
-        "flex size-10 shrink-0 items-center justify-center rounded-2xl text-[15px] font-semibold",
+        "flex size-9 shrink-0 items-center justify-center rounded-xl text-[15px] font-semibold sm:size-10 sm:rounded-2xl",
         TONES[hash % TONES.length],
         className,
       )}

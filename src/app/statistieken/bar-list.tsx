@@ -60,7 +60,7 @@ export function BarList({
 
           <div className="mt-1.5 flex justify-between gap-3 text-xs text-muted-foreground">
             <span>
-              {showCount ? `${r.count}× · ` : ""}
+              {showCount ? `${r.count}×, ` : ""}
               {formatShare(r.share)}
             </span>
             {previousName && r.previous !== null ? (

@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useEffect, useState } from "react";
 import { ChevronRight } from "lucide-react";
 import {
   COLLAPSE_COOKIE,
@@ -60,8 +60,22 @@ export function Collapsible({
     rememberCollapsed(id, !next);
   }
 
+  // A link to "#<id>" (the budget warning) opens the section it points at.
+  useEffect(() => {
+    const onHash = () => {
+      if (window.location.hash === `#${id}`) {
+        setOpen(true);
+        rememberCollapsed(id, false);
+      }
+    };
+    onHash();
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, [id]);
+
   return (
-    <section>
+    // scroll-margin keeps a linked section clear of the sticky header.
+    <section id={id} className="scroll-mt-24 lg:scroll-mt-8">
       <h2>
         <button
           type="button"

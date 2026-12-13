@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import type { BudgetProgress } from "@/lib/budgets";
 import { deleteBudget, saveBudget, type FormState } from "./actions";
 import { BudgetMeter } from "./budget-meter";
+import { UndoDeleteForm } from "./undo-delete-form";
 
 const initial: FormState = {};
 
@@ -124,8 +125,7 @@ export function BudgetSection({
                     >
                       <Pencil />
                     </Button>
-                    <form action={deleteBudget}>
-                      <input type="hidden" name="id" value={b.id} />
+                    <UndoDeleteForm action={deleteBudget} id={b.id} label={`Budget ${b.name}`}>
                       <Button
                         type="submit"
                         size="icon"
@@ -134,7 +134,7 @@ export function BudgetSection({
                       >
                         <Trash2 />
                       </Button>
-                    </form>
+                    </UndoDeleteForm>
                   </div>
                 </BudgetMeter>
               </li>

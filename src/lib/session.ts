@@ -36,6 +36,22 @@ function timingSafeEqualStr(a: string, b: string): boolean {
   return crypto.timingSafeEqual(bufA, bufB);
 }
 
+/**
+ * Sign / check any other short value with the app secret (the undo tokens in
+ * lib/undo.ts). Returns "<value>.<hmac>"; `unseal` gives the value back only
+ * when the signature matches.
+ */
+export function seal(value: string): string {
+  return `${value}.${sign(value)}`;
+}
+
+export function unseal(token: string): string | null {
+  const lastDot = token.lastIndexOf(".");
+  if (lastDot < 0) return null;
+  const value = token.slice(0, lastDot);
+  return timingSafeEqualStr(token.slice(lastDot + 1), sign(value)) ? value : null;
+}
+
 /** Mint a fresh signed session token: "vlot.<userId>.<issuedAt>.<hmac>". */
 function createToken(userId: number): string {
   const payload = `vlot.${userId}.${Date.now()}`;

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { frequencyLabel, type NormalizedExpense } from "@/lib/budget";
 import { formatEUR } from "@/lib/format";
+import { UndoDeleteForm } from "./undo-delete-form";
 import {
   deleteExpense,
   moveExpense,
@@ -156,12 +157,11 @@ export function ExpenseRow({
         >
           <Pencil />
         </Button>
-        <form action={deleteExpense}>
-          <input type="hidden" name="id" value={expense.id} />
+        <UndoDeleteForm action={deleteExpense} id={expense.id} label={expense.name}>
           <Button type="submit" size="icon" variant="ghost" aria-label="Verwijderen">
             <Trash2 />
           </Button>
-        </form>
+        </UndoDeleteForm>
       </div>
     </li>
   );

@@ -9,6 +9,7 @@ import { formatDay, formatEUR } from "@/lib/format";
 import type { DayKey } from "@/lib/month";
 import { cn } from "@/lib/utils";
 import type { FormState } from "./actions";
+import { UndoDeleteForm } from "./undo-delete-form";
 
 /** A one-off entry plus its day — the date is display-only for the math. */
 export type DatedOneTimeEntry = OneTimeEntry & { date: DayKey };
@@ -35,7 +36,7 @@ export function OneTimeRow({
 }: {
   entry: DatedOneTimeEntry;
   updateAction: (prev: FormState, formData: FormData) => Promise<FormState>;
-  deleteAction: (formData: FormData) => Promise<void>;
+  deleteAction: (formData: FormData) => Promise<string | null>;
   variant: "expense" | "income";
   dates: { min: DayKey; max: DayKey };
 }) {
@@ -123,12 +124,11 @@ export function OneTimeRow({
         >
           <Pencil />
         </Button>
-        <form action={deleteAction}>
-          <input type="hidden" name="id" value={entry.id} />
+        <UndoDeleteForm action={deleteAction} id={entry.id} label={entry.name}>
           <Button type="submit" size="icon" variant="ghost" aria-label="Verwijderen">
             <Trash2 />
           </Button>
-        </form>
+        </UndoDeleteForm>
       </div>
     </li>
   );

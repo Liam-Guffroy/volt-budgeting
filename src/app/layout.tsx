@@ -1,7 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import { THEME_COLORS } from "@/lib/theme";
+import { getAccount } from "@/lib/session";
 import { BottomNav } from "./bottom-nav";
+import { OfflineSync } from "./offline-queue";
 import { RubberBand } from "./rubber-band";
+import { ServiceWorker } from "./service-worker";
+import { Toaster } from "./toaster";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -28,11 +32,12 @@ export const viewport: Viewport = {
 // background, so the phone's status bar matches the page.
 const themeScript = `(function(){try{var t=localStorage.getItem('theme');var dark=t?t==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;if(dark){document.documentElement.classList.add('dark');var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content','${THEME_COLORS.dark}');}}catch(e){}})();`;
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const account = await getAccount();
   return (
     <html lang="nl-BE" suppressHydrationWarning>
       <head>
@@ -45,6 +50,9 @@ export default function RootLayout({
         <div id="app-root">{children}</div>
         <BottomNav />
         <RubberBand />
+        <Toaster />
+        <OfflineSync account={account?.id ?? null} />
+        <ServiceWorker />
       </body>
     </html>
   );

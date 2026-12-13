@@ -1,7 +1,7 @@
 import { Fragment } from "react";
 import Link from "next/link";
 import { cookies } from "next/headers";
-import { LayoutList } from "lucide-react";
+import { AlertTriangle, LayoutList } from "lucide-react";
 import { and, asc, desc, eq, type AnyColumn } from "drizzle-orm";
 import { db } from "@/db";
 import {
@@ -57,6 +57,7 @@ import { ExpenseRow } from "./expense-row";
 import { IncomeForm } from "./income-form";
 import { LayoutPanel } from "./layout-panel";
 import { MonthNav } from "./month-nav";
+import { MonthRecap } from "./month-recap";
 import type { DatedOneTimeEntry } from "./one-time-row";
 import { OneTimeSection } from "./one-time-section";
 import { ResultsPanel } from "./results-panel";
@@ -210,6 +211,7 @@ export default async function PlannerPage({
     budgetRows.map((b) => ({ id: b.id, name: b.name, key: b.key, amount: Number(b.amount) })),
     oneTime,
   );
+  const budgetAlerts = budgets.filter((b) => b.state !== "ok");
   const budgetTotal = budgets.reduce((t, b) => t + b.amount, 0);
   const budgetSpent = budgets.reduce((t, b) => t + b.spent, 0);
   // Names to offer in the budget form: the cost quick-adds, then anything
@@ -363,6 +365,56 @@ export default async function PlannerPage({
           Indeling
         </Link>
       </div>
+
+      {month === currentMonth() && !editing ? (
+        <MonthRecap
+          userId={userId}
+          current={{ income, expenses: parsed }}
+          budgets={budgetRows.map((b) => ({
+            id: b.id,
+            name: b.name,
+            key: b.key,
+            amount: Number(b.amount),
+          }))}
+        />
+      ) : null}
+
+      {/* Budgets that are nearly used up or over, up top: the Budgetten
+          section itself may be folded away or far down the page. */}
+      {budgetAlerts.length > 0 && !editing ? (
+        <div
+          role="status"
+          className="mb-8 flex items-start gap-3 rounded-xl border border-[var(--color-warning)]/40 bg-[var(--color-warning)]/10 px-4 py-3 text-sm"
+        >
+          <AlertTriangle className="mt-0.5 size-4 shrink-0 text-[var(--color-warning)]" aria-hidden />
+          <div className="min-w-0 flex-1">
+            <ul className="space-y-0.5">
+              {budgetAlerts.map((b) => (
+                <li key={b.id}>
+                  <span className="font-medium">{b.name}</span>{" "}
+                  {b.state === "over" ? (
+                    <span className="text-[var(--color-negative)]">
+                      {formatEUR(-b.remaining)} over budget
+                    </span>
+                  ) : (
+                    <span className="text-muted-foreground">
+                      bijna op, nog {formatEUR(b.remaining)} van {formatEUR(b.amount)}
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+          {shown.includes("budgetten") ? (
+            <a
+              href="#budgetten"
+              className="shrink-0 font-medium text-primary underline-offset-4 hover:underline"
+            >
+              Budgetten
+            </a>
+          ) : null}
+        </div>
+      ) : null}
 
       <div className="grid gap-8 lg:grid-cols-[1fr_22rem]">
         {/* Left: inputs, in this account's own order (default: the month-

@@ -43,7 +43,7 @@ export function OneTimeSection({
   total: number;
   addAction: (prev: FormState, formData: FormData) => Promise<FormState>;
   updateAction: (prev: FormState, formData: FormData) => Promise<FormState>;
-  deleteAction: (formData: FormData) => Promise<void>;
+  deleteAction: (formData: FormData) => Promise<string | null>;
   quickAdds: QuickAddSet;
   placeholder: string;
   idPrefix: string;
@@ -64,6 +64,7 @@ export function OneTimeSection({
           quickAdds={quickAdds}
           placeholder={placeholder}
           idPrefix={idPrefix}
+          kind={variant}
         />
       </Card>
 

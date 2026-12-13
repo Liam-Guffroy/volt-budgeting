@@ -23,6 +23,10 @@ import {
   serializeOldestFirst,
 } from "@/lib/list-sort";
 import { ensureSnapshots, refreeze } from "@/lib/history";
+import { budgetProgress } from "@/lib/budgets";
+import { formatEUR } from "@/lib/format";
+import { restoreFromToken, undoToken } from "@/lib/undo";
+import { RECAP_COOKIE } from "@/lib/recap";
 import {
   DEFAULT_LAYOUT,
   PLANNER_SECTIONS,
@@ -40,6 +44,13 @@ import { endSession, requireUser } from "@/lib/session";
 export interface FormState {
   error?: string;
   ok?: boolean;
+  /** Something to tell the user after a successful save (shown as a toast). */
+  notice?: Notice;
+}
+
+export interface Notice {
+  text: string;
+  tone: "info" | "warning" | "danger";
 }
 
 // A money string from a form input. Accepts "1234,56" (nl) or "1234.56".
@@ -303,18 +314,36 @@ export async function moveExpense(formData: FormData): Promise<void> {
   revalidatePath("/");
 }
 
-export async function deleteExpense(formData: FormData): Promise<void> {
+/**
+ * Deletes return an undo token for the toast's "Ongedaan maken" (lib/undo.ts),
+ * or null when nothing was deleted.
+ */
+export async function deleteExpense(formData: FormData): Promise<string | null> {
   const userId = await requireUser();
 
   const id = idSchema.safeParse({ id: formData.get("id") });
-  if (!id.success) return;
+  if (!id.success) return null;
 
   await ensureSnapshots(userId);
 
-  await db
+  const [row] = await db
     .delete(expenses)
-    .where(and(eq(expenses.id, id.data.id), eq(expenses.userId, userId)));
+    .where(and(eq(expenses.id, id.data.id), eq(expenses.userId, userId)))
+    .returning();
   revalidatePath("/");
+  return row ? undoToken(userId, "expense", row) : null;
+}
+
+/** Put back what a delete removed, from the token that delete returned. */
+export async function restoreDeleted(token: string): Promise<boolean> {
+  const userId = await requireUser();
+  if (typeof token !== "string" || token.length > 8000) return false;
+
+  // Like any other change to the recurring costs: freeze finished months first.
+  await ensureSnapshots(userId);
+  const ok = await restoreFromToken(userId, token);
+  revalidatePath("/");
+  return ok;
 }
 
 /**
@@ -354,7 +383,46 @@ export async function addOneTimeExpense(
   });
 
   revalidatePath("/");
-  return { ok: true };
+  return { ok: true, notice: await budgetNotice(userId, parsed.data.month, parsed.data.name) };
+}
+
+/**
+ * After a one-off cost is added: where its budget (same name, like the meters)
+ * now stands that month. Undefined when the name has no budget.
+ */
+async function budgetNotice(
+  userId: number,
+  month: string,
+  name: string,
+): Promise<Notice | undefined> {
+  const [budget] = await db
+    .select()
+    .from(budgets)
+    .where(and(eq(budgets.userId, userId), eq(budgets.key, quickAddKey(name))));
+  if (!budget) return undefined;
+
+  const entries = await db
+    .select({ name: oneTimeExpenses.name, amount: oneTimeExpenses.amount })
+    .from(oneTimeExpenses)
+    .where(and(eq(oneTimeExpenses.userId, userId), eq(oneTimeExpenses.month, month)));
+  const [b] = budgetProgress(
+    [{ id: budget.id, name: budget.name, key: budget.key, amount: Number(budget.amount) }],
+    entries.map((e) => ({ name: e.name, amount: Number(e.amount) })),
+  );
+
+  if (b.state === "over") {
+    return { tone: "danger", text: `${b.name}: ${formatEUR(-b.remaining)} over budget` };
+  }
+  if (b.state === "near") {
+    return {
+      tone: "warning",
+      text: `${b.name} is bijna op: nog ${formatEUR(b.remaining)} van ${formatEUR(b.amount)}`,
+    };
+  }
+  return {
+    tone: "info",
+    text: `${b.name}: nog ${formatEUR(b.remaining)} van ${formatEUR(b.amount)}`,
+  };
 }
 
 /**
@@ -393,18 +461,20 @@ export async function updateOneTimeExpense(
   return { ok: true };
 }
 
-export async function deleteOneTimeExpense(formData: FormData): Promise<void> {
+export async function deleteOneTimeExpense(formData: FormData): Promise<string | null> {
   const userId = await requireUser();
 
   const id = idSchema.safeParse({ id: formData.get("id") });
-  if (!id.success) return;
+  if (!id.success) return null;
 
-  await db
+  const [row] = await db
     .delete(oneTimeExpenses)
     .where(
       and(eq(oneTimeExpenses.id, id.data.id), eq(oneTimeExpenses.userId, userId)),
-    );
+    )
+    .returning();
   revalidatePath("/");
+  return row ? undoToken(userId, "oneTimeExpense", row) : null;
 }
 
 /** Add one-off income (holiday pay, a refund…) to a specific month. */
@@ -466,18 +536,20 @@ export async function updateOneTimeIncome(
   return { ok: true };
 }
 
-export async function deleteOneTimeIncome(formData: FormData): Promise<void> {
+export async function deleteOneTimeIncome(formData: FormData): Promise<string | null> {
   const userId = await requireUser();
 
   const id = idSchema.safeParse({ id: formData.get("id") });
-  if (!id.success) return;
+  if (!id.success) return null;
 
-  await db
+  const [row] = await db
     .delete(oneTimeIncomes)
     .where(
       and(eq(oneTimeIncomes.id, id.data.id), eq(oneTimeIncomes.userId, userId)),
-    );
+    )
+    .returning();
   revalidatePath("/");
+  return row ? undoToken(userId, "oneTimeIncome", row) : null;
 }
 
 /**
@@ -515,16 +587,18 @@ export async function saveBudget(
   return { ok: true };
 }
 
-export async function deleteBudget(formData: FormData): Promise<void> {
+export async function deleteBudget(formData: FormData): Promise<string | null> {
   const userId = await requireUser();
 
   const id = idSchema.safeParse({ id: formData.get("id") });
-  if (!id.success) return;
+  if (!id.success) return null;
 
-  await db
+  const [row] = await db
     .delete(budgets)
-    .where(and(eq(budgets.id, id.data.id), eq(budgets.userId, userId)));
+    .where(and(eq(budgets.id, id.data.id), eq(budgets.userId, userId)))
+    .returning();
   revalidatePath("/");
+  return row ? undoToken(userId, "budget", row) : null;
 }
 
 /**
@@ -705,4 +779,17 @@ export async function updatePlannerLayout(formData: FormData): Promise<void> {
 export async function logout(): Promise<void> {
   await endSession();
   redirect("/login");
+}
+
+/** Hide the month recap on the planner for the month it is about. */
+export async function dismissRecap(formData: FormData): Promise<void> {
+  await requireUser();
+  const month = formData.get("month");
+  if (!isMonthKey(month)) return;
+  (await cookies()).set(RECAP_COOKIE, month, {
+    path: "/",
+    maxAge: 60 * 60 * 24 * 365,
+    sameSite: "lax",
+  });
+  revalidatePath("/");
 }

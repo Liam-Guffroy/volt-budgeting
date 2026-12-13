@@ -7,9 +7,9 @@ import { Label } from "@/components/ui/label";
 import type { DayKey } from "@/lib/month";
 import type { QuickAdd, QuickAddSet } from "@/lib/quick-adds";
 import type { FormState } from "./actions";
+import { isOffline, queueEntry, type QueuedKind } from "./offline-queue";
 import { QuickAddBar } from "./quick-add-bar";
-
-const initial: FormState = {};
+import { showToast } from "./toaster";
 
 /**
  * Adds a one-off entry (cost or income) on a chosen day of the month currently
@@ -25,6 +25,10 @@ const initial: FormState = {};
  * not looking at. It snaps back to that default after each add.
  *
  * `idPrefix` keeps element ids unique, since two of these forms share a page.
+ *
+ * Without a connection (or when the request fails on the way) the entry is
+ * kept on the device and sent later (offline-queue.tsx). After a cost is
+ * saved, the server may say where its budget stands; that shows as a toast.
  */
 export function OneTimeForm({
   dates,
@@ -32,14 +36,31 @@ export function OneTimeForm({
   quickAdds,
   placeholder,
   idPrefix,
+  kind,
 }: {
   dates: { default: DayKey; min: DayKey; max: DayKey };
   action: (prev: FormState, formData: FormData) => Promise<FormState>;
   quickAdds: QuickAddSet;
   placeholder: string;
   idPrefix: string;
+  kind: QueuedKind;
 }) {
-  const [state, formAction, pending] = useActionState(action, initial);
+  const [state, formAction, pending] = useActionState(
+    async (prev: FormState, formData: FormData): Promise<FormState> => {
+      if (isOffline()) return keepForLater(formData);
+      try {
+        const result = await action(prev, formData);
+        if (result.ok && result.notice) {
+          showToast({ message: result.notice.text, tone: result.notice.tone });
+        }
+        return result;
+      } catch {
+        // The request never made it (a dead connection the browser didn't notice).
+        return keepForLater(formData);
+      }
+    },
+    {},
+  );
   const formRef = useRef<HTMLFormElement>(null);
   const nameRef = useRef<HTMLInputElement>(null);
   const amountRef = useRef<HTMLInputElement>(null);
@@ -47,6 +68,17 @@ export function OneTimeForm({
   useEffect(() => {
     if (state.ok) formRef.current?.reset();
   }, [state]);
+
+  function keepForLater(formData: FormData): FormState {
+    if (!queueEntry(kind, formData)) {
+      return { error: "Geen verbinding. Vul naam, bedrag en datum in om het voor later te bewaren." };
+    }
+    showToast({
+      tone: "warning",
+      message: "Geen verbinding: bewaard op dit toestel, wordt verstuurd zodra je online bent.",
+    });
+    return { ok: true };
+  }
 
   function applyQuickAdd(item: QuickAdd) {
     if (nameRef.current) nameRef.current.value = item.name;

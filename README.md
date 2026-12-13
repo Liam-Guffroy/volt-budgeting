@@ -244,6 +244,29 @@ a meter per budget for the month being viewed: on track, nearly used up (from
 80%), or over. The statistics page shows the same meters, fullest first. The
 math is in `src/lib/budgets.ts`.
 
+Budgets that are nearly used up or over are also listed in a strip at the top
+of the planner, with a link that scrolls to (and unfolds) *Budgetten*. Adding a
+one-off cost whose name has a budget answers with a toast saying where that
+budget now stands.
+
+## Undo
+
+Deleting a recurring cost, a one-off cost or income, or a budget shows a toast
+with *Ongedaan maken*. The delete action returns the removed row inside a token
+signed with `APP_SECRET` (`src/lib/undo.ts`); undo sends it back and the row
+is inserted again with its old id, so it returns to its old place. Nothing is
+stored on the server, and a token only works for the account that made it, for
+ten minutes. Toasts come from `src/app/toaster.tsx` (`showToast()` from any
+client component).
+
+## Month recap
+
+During the first ten days of a month the planner opens with a look back at
+the month before: what was left of the income, the change against the month
+before that, the biggest spending category and how many budgets held (at
+today's budget amounts). Closing it is remembered per month in a cookie. Pure
+math in `src/lib/recap.ts`, the card in `src/app/month-recap.tsx`.
+
 ## Statistieken
 
 `/statistieken?month=YYYY-MM` looks at one month at a time, with the same month
@@ -312,8 +335,20 @@ the PNG icons in `public/icons/` (rounded ones, plus full-bleed "maskable" ones
 the launcher crops to its own shape) and `src/app/apple-icon.png` for iOS — all
 rendered from the shapes in `icon.svg`. A `theme-color` meta tag follows the
 light/dark toggle (`src/lib/theme.ts`) so the status bar matches the page.
-There is no service worker on purpose: every page is rendered per request
-behind a login, so there is nothing useful to show offline.
+### Offline
+
+`public/sw.js` (registered in production only, by `service-worker.tsx`) keeps
+a copy of every page as it loads. Without a connection the last copy of a
+page opens; a page never opened shows a short "Je bent offline" page. Build
+files are cached too; everything else, including saving, always goes to the
+server. The login page throws the saved pages away, so they don't outlive a
+logout.
+
+One-off costs and income added without a connection (or when the request
+fails) are kept in the browser's localStorage and sent when it's back online,
+or on the next page load (`offline-queue.tsx`); a chip says how many are
+waiting. Each queued entry remembers its account and is only sent by that
+account.
 
 ## Navigation
 
@@ -398,6 +433,11 @@ src/
     app-header.tsx          # title + page nav (Planner / Statistieken / Jaar / …) + theme + logout
     skeletons.tsx           # loading placeholders used by every loading.tsx
     rubber-band.tsx         # client: rubber-band overscroll on non-iOS touch devices
+    toaster.tsx             # client: toasts + showToast()
+    undo-delete-form.tsx    # client: delete form that offers "Ongedaan maken"
+    month-recap.tsx         # planner card looking back at last month (first days of a month)
+    offline-queue.tsx       # client: entries saved offline, sent when back online
+    service-worker.tsx      # client: registers public/sw.js, clears saved pages on login
     account-menu.tsx        # client: desktop initial button with theme and logout
     bottom-nav.tsx          # client: tab bar along the bottom below lg
     month-picker.tsx        # client: month grid behind the month in the month switcher
@@ -453,6 +493,8 @@ src/
     list-sort.ts            # newest/oldest-first cookie for the one-time lists
     planner-layout.ts       # section order + hidden sections: parse, edit, defaults
     budgets.ts              # pure budget math: spent, remaining, state per budget
+    undo.ts                 # signed undo tokens for deletes, restore
+    recap.ts                # pure month-recap math
     csv.ts                  # CSV for Belgian Excel: cells, amounts, dates
     reserve.ts              # due dates: next occurrence, months left, should-have-saved
     history.ts              # frozen months: ensureSnapshots, monthBasis(es), refreeze

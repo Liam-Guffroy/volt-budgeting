@@ -1,12 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import Link from "next/link";
 import {
   BarChart3,
   CalendarDays,
   LogOut,
-  Menu,
   Search,
   ShieldCheck,
   Users,
@@ -16,6 +15,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { logout } from "./actions";
+import { OPEN_MENU_EVENT } from "./bottom-nav";
 import { ThemeToggle } from "./theme-toggle";
 
 export interface NavPage {
@@ -34,47 +34,25 @@ const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
 };
 
 /**
- * The page menu on narrow screens: a button that opens a drawer from the
- * left. Built on a modal <dialog>, which brings the focus trap, Escape to
+ * The full menu on narrow screens, as a drawer from the left, opened by the
+ * bottom bar's "Meer" tab. Built on a modal <dialog>, which brings the focus trap, Escape to
  * close and an inert page behind it for free; a tap on the dimmed backdrop
  * closes it too. Hidden from `lg` up, where the header has room for the links.
  */
 export function NavDrawer({ pages, active }: { pages: NavPage[]; active: string }) {
   const ref = useRef<HTMLDialogElement>(null);
-  const [open, setOpen] = useState(false);
 
-  // Keep the button's state in step however the dialog closes (Escape, a
-  // backdrop tap, a link).
+  // Opened by the "Meer" tab in the bottom bar (bottom-nav.tsx).
   useEffect(() => {
-    const dialog = ref.current;
-    if (!dialog) return;
-    const onClose = () => setOpen(false);
-    dialog.addEventListener("close", onClose);
-    return () => dialog.removeEventListener("close", onClose);
+    const open = () => ref.current?.showModal();
+    window.addEventListener(OPEN_MENU_EVENT, open);
+    return () => window.removeEventListener(OPEN_MENU_EVENT, open);
   }, []);
 
-  const show = () => {
-    ref.current?.showModal();
-    setOpen(true);
-  };
   const close = () => ref.current?.close();
 
   return (
     <>
-      <Button
-        type="button"
-        variant="outline"
-        size="icon"
-        onClick={show}
-        aria-label="Menu openen"
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        aria-controls="nav-drawer"
-        className="h-10 w-10 shrink-0 lg:hidden [&_svg]:size-5"
-      >
-        <Menu />
-      </Button>
-
       <dialog
         ref={ref}
         id="nav-drawer"

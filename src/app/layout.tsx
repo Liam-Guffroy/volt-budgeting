@@ -1,5 +1,6 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { THEME_COLORS } from "@/lib/theme";
+import { BottomNav } from "./bottom-nav";
 import { RubberBand } from "./rubber-band";
 import "./globals.css";
 
@@ -11,6 +12,14 @@ export const metadata: Metadata = {
   // manifest (manifest.ts) and the touch icon (apple-icon.png) are linked by
   // Next from their file names.
   appleWebApp: { capable: true, title: "Volt", statusBarStyle: "default" },
+};
+
+// viewport-fit=cover reports the phone's notch and home-bar insets, which
+// the sticky header and the bottom bar pad themselves with.
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
 };
 
 // Runs before first paint so the saved theme is applied with no light-mode
@@ -34,6 +43,7 @@ export default function RootLayout({
       <body>
         {/* RubberBand moves this wrapper when a page is dragged past its edge. */}
         <div id="app-root">{children}</div>
+        <BottomNav />
         <RubberBand />
       </body>
     </html>

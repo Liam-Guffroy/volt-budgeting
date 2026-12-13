@@ -2,7 +2,7 @@ import { CardBone, HeroBone, NavBone, PageSkeleton } from "../skeletons";
 
 export default function Loading() {
   return (
-    <PageSkeleton label="Samen laden…">
+    <PageSkeleton page="Samen">
       <NavBone />
       <div className="space-y-6">
         <HeroBone />

@@ -315,6 +315,21 @@ light/dark toggle (`src/lib/theme.ts`) so the status bar matches the page.
 There is no service worker on purpose: every page is rendered per request
 behind a login, so there is nothing useful to show offline.
 
+## Navigation
+
+- **Header.** Under the title it names the page and what it shows
+  ("Statistieken · Oktober 2026"). When that isn't the current month or year
+  a "Naar deze maand" / "Naar dit jaar" button sits next to it
+  (`src/lib/where.ts`). Below `lg` the header sticks to the top of the
+  screen, so this stays in view while scrolling.
+- **Bottom tab bar** (phones and tablets, `bottom-nav.tsx`): Planner,
+  Statistieken, Jaar and Zoeken, plus *Meer*, which opens the side drawer with
+  everything else (Samen, Beheer, theme, logout). It sits in the root layout,
+  so it stays while a page loads; from `lg` up the header has the menu.
+- **Month picker.** The month between the arrows is a button that opens a grid
+  of months with its own year arrows (`month-picker.tsx`), for jumping far
+  back or ahead.
+
 ## Loading and touch feel
 
 - **Skeletons.** Every page has a `loading.tsx` that shows grey placeholders
@@ -380,6 +395,8 @@ src/
     app-header.tsx          # title + page nav (Planner / Statistieken / Jaar / …) + theme + logout
     skeletons.tsx           # loading placeholders used by every loading.tsx
     rubber-band.tsx         # client: rubber-band overscroll on non-iOS touch devices
+    bottom-nav.tsx          # client: tab bar along the bottom below lg
+    month-picker.tsx        # client: month grid behind the month in the month switcher
     nav-drawer.tsx          # client: the same menu as a side drawer from the left below lg (modal <dialog>)
     theme-toggle.tsx        # client light/dark toggle
     month-nav.tsx           # prev/next month links (?month=YYYY-MM)
@@ -437,6 +454,7 @@ src/
     history.ts              # frozen months: ensureSnapshots, monthBasis(es), refreeze
     household.ts            # which household an account shares, and its members
     quick-adds.ts           # built-in quick-add buttons per category
+    where.ts                # header line: which month/year is shown, way back to now
     format.ts               # nl-BE euro + short day labels
     utils.ts                # cn()
   db/

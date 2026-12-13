@@ -125,6 +125,14 @@ body {
     animation: none;
   }
 }
+/* Room under the page for the bottom bar (bottom-nav.tsx), only where it is
+   shown. */
+@media (max-width: 1023.98px) {
+  body:has(.bottom-nav) #app-root {
+    padding-bottom: calc(4rem + env(safe-area-inset-bottom));
+  }
+}
+
 html:has(.nav-drawer[open]) {
   overflow: hidden;
 }

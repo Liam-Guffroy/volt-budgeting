@@ -27,14 +27,16 @@ export function Bone({
   );
 }
 
-/** The app header: the real title, placeholders where the controls go. */
-function HeaderSkeleton() {
+/**
+ * The app header, shaped like the real one (sticky below lg): the title and
+ * the page's name are known straight away, so only the month is missing.
+ */
+function HeaderSkeleton({ page }: { page: string }) {
   return (
-    <header className="mb-8 flex items-center gap-3 lg:gap-4">
-      <Bone className="h-10 w-10 shrink-0 rounded-lg lg:hidden" />
+    <header className="sticky top-0 z-30 -mx-4 -mt-8 mb-6 flex items-center gap-3 border-b border-border bg-background/90 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur lg:static lg:mx-0 lg:mt-0 lg:mb-8 lg:gap-4 lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
       <div className="min-w-0 flex-1">
-        <h1 className="text-2xl font-semibold tracking-tight text-primary">Volt</h1>
-        <p className="text-sm text-muted-foreground">Wat houd je over, en hoeveel zet je opzij?</p>
+        <h1 className="text-xl font-semibold tracking-tight text-primary lg:text-2xl">Volt</h1>
+        <p className="truncate text-sm font-medium">{page}</p>
       </div>
       <div className="hidden items-center gap-2 lg:flex">
         {[64, 88, 40, 56, 56].map((w, i) => (
@@ -48,17 +50,18 @@ function HeaderSkeleton() {
 /** Page shell: header, then the page's own placeholders. */
 export function PageSkeleton({
   children,
-  label = "Laden…",
+  page,
 }: {
   children: React.ReactNode;
-  label?: string;
+  /** The page's name, as in the menu. */
+  page: string;
 }) {
   return (
     <div className="mx-auto max-w-5xl px-4 py-8" aria-busy="true">
       <span className="sr-only" role="status">
-        {label}
+        {page} laden…
       </span>
-      <HeaderSkeleton />
+      <HeaderSkeleton page={page} />
       {children}
     </div>
   );

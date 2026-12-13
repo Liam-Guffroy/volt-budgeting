@@ -26,6 +26,7 @@ import {
   yearTotals,
   type YearMonth,
 } from "@/lib/year";
+import { yearWhere } from "@/lib/where";
 import { AppHeader } from "../app-header";
 import { BarList } from "../statistieken/bar-list";
 import { Empty, Heading, Tile } from "../statistieken/parts";
@@ -159,7 +160,7 @@ export default async function YearPage({
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8">
-      <AppHeader active="jaar" />
+      <AppHeader active="jaar" where={yearWhere(year, thisYear)} />
 
       <div className="mb-8 flex justify-center sm:justify-start">
         <YearNav year={year} first={firstYear} last={thisYear} />

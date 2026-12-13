@@ -15,6 +15,7 @@ import { formatMonth, toMonth, type MonthKey } from "@/lib/month";
 import { requireUser } from "@/lib/session";
 import { topCategories } from "@/lib/stats";
 import { cn } from "@/lib/utils";
+import { monthWhere } from "@/lib/where";
 import { AppHeader } from "../app-header";
 import { MonthNav } from "../month-nav";
 import { BarList } from "../statistieken/bar-list";
@@ -134,7 +135,7 @@ export default async function HouseholdPage({
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8">
-      <AppHeader active="samen" />
+      <AppHeader active="samen" where={monthWhere(month, "/samen")} />
 
       <div className="mb-8 flex justify-center sm:justify-start">
         <MonthNav month={month} basePath="/samen" />

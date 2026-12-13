@@ -35,6 +35,7 @@ import {
   type DatedEntry,
 } from "@/lib/stats";
 import { cn } from "@/lib/utils";
+import { monthWhere } from "@/lib/where";
 import { AppHeader } from "../app-header";
 import { BudgetMeter } from "../budget-meter";
 import { MonthNav } from "../month-nav";
@@ -198,7 +199,7 @@ export default async function StatisticsPage({
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8">
-      <AppHeader active="statistieken" />
+      <AppHeader active="statistieken" where={monthWhere(month, "/statistieken")} />
 
       <div className="mb-8 flex justify-center sm:justify-start">
         <MonthNav month={month} basePath="/statistieken" />

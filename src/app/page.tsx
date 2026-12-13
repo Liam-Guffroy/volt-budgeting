@@ -48,6 +48,7 @@ import {
   updateOneTimeExpense,
   updateOneTimeIncome,
 } from "./actions";
+import { monthWhere } from "@/lib/where";
 import { AppHeader } from "./app-header";
 import { BudgetSection } from "./budget-section";
 import { Collapsible } from "./collapsible";
@@ -349,7 +350,7 @@ export default async function PlannerPage({
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8">
-      <AppHeader active="planner" />
+      <AppHeader active="planner" where={monthWhere(month, "/")} />
 
       <div className="mb-8 flex flex-wrap items-center justify-center gap-3 sm:justify-between">
         <MonthNav month={month} />

@@ -3,7 +3,7 @@ import { Bone, Card, NavBone, PageSkeleton, SectionBone } from "./skeletons";
 /** Planner: month switcher, the sections, and the results panel. */
 export default function Loading() {
   return (
-    <PageSkeleton label="Planner laden…">
+    <PageSkeleton page="Planner">
       <NavBone />
       <div className="grid gap-8 lg:grid-cols-[1fr_22rem]">
         <div className="min-w-0 space-y-8">

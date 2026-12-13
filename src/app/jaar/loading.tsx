@@ -2,7 +2,7 @@ import { CardBone, ChartBone, HeroBone, NavBone, PageSkeleton, TilesBone } from 
 
 export default function Loading() {
   return (
-    <PageSkeleton label="Jaaroverzicht laden…">
+    <PageSkeleton page="Jaar">
       <NavBone />
       <div className="space-y-6">
         <HeroBone />

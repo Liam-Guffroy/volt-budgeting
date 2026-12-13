@@ -11,8 +11,11 @@ import { applyThemeColor } from "@/lib/theme";
  *
  * Starts as `null` (unknown) so the server and first client render agree —
  * the real state is read from <html> in an effect after mount.
+ *
+ * `withLabel` renders it as a full-width menu row (the mobile drawer) instead
+ * of an icon button.
  */
-export function ThemeToggle() {
+export function ThemeToggle({ withLabel = false }: { withLabel?: boolean }) {
   const [dark, setDark] = useState<boolean | null>(null);
 
   useEffect(() => {
@@ -29,6 +32,23 @@ export function ThemeToggle() {
       // ignore unavailable storage (private mode, etc.)
     }
     setDark(next);
+  }
+
+  if (withLabel) {
+    return (
+      <button
+        type="button"
+        onClick={toggle}
+        className="flex h-11 w-full items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        {dark ? (
+          <Sun className="size-[18px] shrink-0 text-muted-foreground" />
+        ) : (
+          <Moon className="size-[18px] shrink-0 text-muted-foreground" />
+        )}
+        {dark ? "Licht thema" : "Donker thema"}
+      </button>
+    );
   }
 
   return (

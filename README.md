@@ -364,6 +364,7 @@ src/
     page.tsx                # planner: requireUser(), reads this user's data, composes UI
     actions.ts             # setIncome / addExpense / updateExpense / deleteExpense / logout (Zod, userId-scoped)
     app-header.tsx          # title + page nav (Planner / Statistieken / Jaar / …) + theme + logout
+    nav-drawer.tsx          # client: the same menu as a side drawer below lg (modal <dialog>)
     theme-toggle.tsx        # client light/dark toggle
     month-nav.tsx           # prev/next month links (?month=YYYY-MM)
     collapsible.tsx         # client fold-away section header (state in a cookie)

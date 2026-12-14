@@ -150,6 +150,25 @@ export const budgets = pgTable(
   (t) => [uniqueIndex("budgets_user_key").on(t.userId, t.key)],
 );
 
+// Which category a cost name belongs to, e.g. "Lidl" → "Boodschappen".
+// `key` is the cost name normalised like budgets.key (trimmed, lower-cased);
+// `category` is the category as shown. Names without a row are their own
+// category, as before. Budgets and statistics group by category
+// (lib/categories.ts), so a budget for "Boodschappen" also counts "Lidl".
+export const categoryLinks = pgTable(
+  "category_links",
+  {
+    id: serial("id").primaryKey(),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    key: text("key").notNull(),
+    category: text("category").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("category_links_user_key").on(t.userId, t.key)],
+);
+
 /** A recurring cost as it was when a month was frozen. */
 export interface SnapshotExpense {
   name: string;

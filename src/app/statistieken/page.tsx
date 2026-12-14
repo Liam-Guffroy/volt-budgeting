@@ -44,6 +44,8 @@ import { MoneyBar, type MoneyPart } from "./money-bar";
 import { MonthColumns } from "./month-columns";
 import { Empty, Heading, Tile } from "./parts";
 import { SpendingChart } from "./spending-chart";
+import { inCategories } from "@/lib/categories";
+import { getCategoryLinks } from "@/lib/category-links";
 
 export const metadata = { title: "Statistieken — Volt" };
 
@@ -178,7 +180,13 @@ export default async function StatisticsPage({
   const prevComparable = isCurrent
     ? prevCosts.filter((e) => dayOf(e.date) <= reachedDay)
     : prevCosts;
-  const categories = topCategories(costs, 6, prevCosts.length > 0 ? prevComparable : undefined);
+  // Grouped by category: linked names ("Lidl") count under theirs.
+  const links = await getCategoryLinks(userId);
+  const categories = topCategories(
+    inCategories(costs, links),
+    6,
+    prevCosts.length > 0 ? inCategories(prevComparable, links) : undefined,
+  );
   const firstActive: MonthKey = [
     account[0]?.createdMonth ?? month,
     ...allCosts.map((c) => c.date.slice(0, 7)),
@@ -190,11 +198,11 @@ export default async function StatisticsPage({
     total: totalOf(inMonth(allCosts, m)),
   }));
   const trendAverage = trend.reduce((t, m) => t + m.total, 0) / trend.length;
-  const recurring = recurringBreakdown(basis.expenses, 4);
+  const recurring = recurringBreakdown(inCategories(basis.expenses, links), 4);
   // Budgets against this month's one-time costs, fullest first.
   const budgets = budgetProgress(
     budgetRows.map((b) => ({ id: b.id, name: b.name, key: b.key, amount: Number(b.amount) })),
-    costs,
+    inCategories(costs, links),
   ).sort((a, b) => b.ratio - a.ratio);
 
   return (
@@ -335,10 +343,10 @@ export default async function StatisticsPage({
               title="Waar ging het naartoe?"
               description={
                 prevCosts.length === 0
-                  ? "Eenmalige kosten per naam."
+                  ? "Eenmalige kosten per categorie."
                   : isCurrent
-                    ? `Eenmalige kosten per naam, naast ${prevName} tot en met dag ${reachedDay}.`
-                    : `Eenmalige kosten per naam, naast ${prevName}.`
+                    ? `Eenmalige kosten per categorie, naast ${prevName} tot en met dag ${reachedDay}.`
+                    : `Eenmalige kosten per categorie, naast ${prevName}.`
               }
             />
             {categories.length === 0 ? (

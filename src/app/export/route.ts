@@ -1,6 +1,17 @@
 import { asc, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { expenses } from "@/db/schema";
+import {
+  budgets,
+  categoryLinks,
+  expenses,
+  hiddenQuickAdds,
+  monthSnapshots,
+  oneTimeExpenses,
+  oneTimeIncomes,
+  quickAdds,
+  settings,
+  users,
+} from "@/db/schema";
 import { FREQUENCIES, monthlyEquivalent } from "@/lib/budget";
 import { csvAmount, csvCell, csvDate, toCsv } from "@/lib/csv";
 import { todayKey } from "@/lib/month";
@@ -12,6 +23,7 @@ import { searchEntries, toEntryKind } from "../zoeken/search";
  *
  *   /export?soort=eenmalig[&q=...][&type=alle|kosten|inkomsten]   one-time entries
  *   /export?soort=vast                                             recurring costs
+ *   /export?soort=alles                                            full backup (JSON)
  *
  * The one-time export takes the same filters as the search page and uses the
  * same query, so the file matches the list it was downloaded from.
@@ -22,6 +34,10 @@ export async function GET(request: Request): Promise<Response> {
 
   const params = new URL(request.url).searchParams;
   const today = todayKey();
+
+  if (params.get("soort") === "alles") {
+    return backup(userId, today);
+  }
 
   if (params.get("soort") === "vast") {
     const rows = await db
@@ -70,6 +86,57 @@ function csvResponse(filename: string, body: string): Response {
       "Content-Type": "text/csv; charset=utf-8",
       "Content-Disposition": `attachment; filename="${filename}"`,
       // Personal data: never let a shared cache keep it.
+      "Cache-Control": "no-store",
+    },
+  });
+}
+
+/**
+ * Everything the account owns, as one JSON file: settings, recurring costs,
+ * one-time costs and income, budgets, categories, quick-adds and the frozen
+ * months. Ids and user ids are left out (they only mean something inside this
+ * database), and so is anything about logging in.
+ */
+async function backup(userId: number, today: string): Promise<Response> {
+  const mine = <T extends { userId: unknown }>(table: T) => eq(table.userId as never, userId);
+  const [account, setting, recurring, costs, incomes, budgetRows, links, quick, hidden, months] =
+    await Promise.all([
+      db.select({ name: users.name }).from(users).where(eq(users.id, userId)),
+      db.select().from(settings).where(mine(settings)),
+      db.select().from(expenses).where(mine(expenses)).orderBy(asc(expenses.position)),
+      db.select().from(oneTimeExpenses).where(mine(oneTimeExpenses)).orderBy(asc(oneTimeExpenses.entryDate)),
+      db.select().from(oneTimeIncomes).where(mine(oneTimeIncomes)).orderBy(asc(oneTimeIncomes.entryDate)),
+      db.select().from(budgets).where(mine(budgets)),
+      db.select().from(categoryLinks).where(mine(categoryLinks)),
+      db.select().from(quickAdds).where(mine(quickAdds)),
+      db.select().from(hiddenQuickAdds).where(mine(hiddenQuickAdds)),
+      db.select().from(monthSnapshots).where(mine(monthSnapshots)).orderBy(asc(monthSnapshots.month)),
+    ]);
+
+  // Drop the database's own bookkeeping from every row.
+  const clean = <T extends Record<string, unknown>>(rows: T[]) =>
+    rows.map(({ id: _id, userId: _user, ...rest }) => rest);
+
+  const body = {
+    app: "Volt",
+    version: 1,
+    exportedOn: today,
+    account: account[0]?.name ?? null,
+    settings: clean(setting)[0] ?? null,
+    recurringCosts: clean(recurring),
+    oneTimeCosts: clean(costs),
+    oneTimeIncome: clean(incomes),
+    budgets: clean(budgetRows),
+    categories: clean(links),
+    quickAdds: clean(quick),
+    hiddenQuickAdds: clean(hidden),
+    frozenMonths: clean(months),
+  };
+
+  return new Response(JSON.stringify(body, null, 2), {
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Content-Disposition": `attachment; filename="volt-backup-${today}.json"`,
       "Cache-Control": "no-store",
     },
   });

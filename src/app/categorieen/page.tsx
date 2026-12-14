@@ -1,0 +1,140 @@
+import { eq, sql } from "drizzle-orm";
+import { X } from "lucide-react";
+import { db } from "@/db";
+import { budgets, categoryLinks, expenses, oneTimeExpenses } from "@/db/schema";
+import { Card } from "@/components/ui/card";
+import { quickAddKey } from "@/lib/quick-adds";
+import { requireUser } from "@/lib/session";
+import { unlinkCategory } from "../actions";
+import { AppHeader } from "../app-header";
+import { LetterTile } from "../letter-tile";
+import { AddToCategory, CategoryLinker } from "./forms";
+
+export const metadata = { title: "Categorieën — Volt" };
+
+/**
+ * Which cost names belong together. A budget for "Boodschappen" then also
+ * counts "Lidl" and "Colruyt", and the statistics show them as one category.
+ * Names without a category count as themselves, as they always did.
+ */
+export default async function CategoriesPage() {
+  const userId = await requireUser();
+
+  const [links, budgetRows, costNames, recurringNames] = await Promise.all([
+    db.select().from(categoryLinks).where(eq(categoryLinks.userId, userId)),
+    db.select({ name: budgets.name }).from(budgets).where(eq(budgets.userId, userId)),
+    db
+      .select({ name: oneTimeExpenses.name, count: sql<number>`count(*)::int` })
+      .from(oneTimeExpenses)
+      .where(eq(oneTimeExpenses.userId, userId))
+      .groupBy(oneTimeExpenses.name),
+    db.select({ name: expenses.name }).from(expenses).where(eq(expenses.userId, userId)),
+  ]);
+
+  // Every name the account uses, by key: the spelling used most, and how often.
+  const names = new Map<string, { label: string; count: number; best: number }>();
+  const see = (name: string, count: number) => {
+    const key = quickAddKey(name);
+    const n = names.get(key) ?? { label: name.trim(), count: 0, best: 0 };
+    n.count += count;
+    if (count > n.best) Object.assign(n, { label: name.trim(), best: count });
+    names.set(key, n);
+  };
+  for (const r of costNames) see(r.name, r.count);
+  for (const r of recurringNames) see(r.name, 0);
+  const labelOf = (key: string) => names.get(key)?.label ?? key;
+
+  // Categories: everything something links to, plus every budget.
+  const groups = new Map<string, { label: string; budget: boolean; members: string[] }>();
+  const group = (label: string) => {
+    const key = quickAddKey(label);
+    const g = groups.get(key) ?? { label: label.trim(), budget: false, members: [] };
+    groups.set(key, g);
+    return g;
+  };
+  for (const b of budgetRows) group(b.name).budget = true;
+  for (const l of links) group(l.category).members.push(l.key);
+
+  const linked = new Set(links.map((l) => l.key));
+  const loose = [...names.entries()]
+    .filter(([key]) => !linked.has(key) && !groups.has(key))
+    .sort((a, b) => b[1].count - a[1].count)
+    .map(([, n]) => n.label);
+  const categoryNames = [...groups.values()].map((g) => g.label);
+  const allNames = [...names.values()].map((n) => n.label);
+
+  return (
+    <div className="mx-auto max-w-3xl px-4 py-8">
+      <AppHeader active="categorieen" />
+
+      <p className="mb-6 max-w-prose text-sm text-muted-foreground">
+        Zet namen die bij elkaar horen in één categorie. Een budget voor Boodschappen telt dan
+        ook Lidl en Colruyt mee, en de statistieken tonen ze samen.
+      </p>
+
+      <div className="space-y-8">
+        <Card className="p-6">
+          <h2 className="mb-4 font-display text-lg font-bold">Naam koppelen</h2>
+          <CategoryLinker names={allNames} categories={categoryNames} loose={loose} />
+        </Card>
+
+        {groups.size === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            Nog geen categorieën. Koppel hierboven een naam, of maak een budget op de planner.
+          </p>
+        ) : (
+          <section className="space-y-3">
+            <h2 className="font-display text-lg font-bold">Je categorieën</h2>
+            <ul className="grid gap-3 sm:grid-cols-2">
+              {[...groups.entries()]
+                .sort((a, b) => a[1].label.localeCompare(b[1].label, "nl-BE"))
+                .map(([key, g]) => (
+                  <li key={key}>
+                    <Card className="h-full p-5">
+                      <div className="flex items-center gap-3">
+                        <LetterTile name={g.label} />
+                        <div className="min-w-0">
+                          <h3 className="truncate font-semibold">{g.label}</h3>
+                          <p className="text-xs text-muted-foreground">
+                            {g.members.length === 0
+                              ? "Alleen zichzelf"
+                              : `+ ${g.members.length} ${g.members.length === 1 ? "naam" : "namen"}`}
+                            {g.budget ? ", met budget" : ""}
+                          </p>
+                        </div>
+                      </div>
+
+                      {g.members.length > 0 ? (
+                        <ul className="mt-4 flex flex-wrap gap-2">
+                          {g.members.map((m) => (
+                            <li key={m}>
+                              <form
+                                action={unlinkCategory}
+                                className="flex h-9 items-center gap-1 rounded-full bg-muted pl-3.5 pr-1 text-sm"
+                              >
+                                <input type="hidden" name="key" value={m} />
+                                {labelOf(m)}
+                                <button
+                                  type="submit"
+                                  aria-label={`${labelOf(m)} uit ${g.label} halen`}
+                                  className="hit press flex size-7 items-center justify-center rounded-full text-muted-foreground hover:bg-foreground/10 hover:text-foreground"
+                                >
+                                  <X className="size-3.5" aria-hidden />
+                                </button>
+                              </form>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : null}
+
+                      <AddToCategory category={g.label} names={loose} />
+                    </Card>
+                  </li>
+                ))}
+            </ul>
+          </section>
+        )}
+      </div>
+    </div>
+  );
+}

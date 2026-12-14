@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useState, useRef } from "react";
 import { Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,6 +12,7 @@ import { LetterTile } from "./letter-tile";
 import type { FormState } from "./actions";
 import { UndoDeleteForm } from "./undo-delete-form";
 import { DatePicker } from "./date-picker";
+import { SwipeRow } from "./swipe-row";
 
 /** A one-off entry plus its day — the date is display-only for the math. */
 export type DatedOneTimeEntry = OneTimeEntry & { date: DayKey };
@@ -43,6 +44,7 @@ export function OneTimeRow({
   dates: { min: DayKey; max: DayKey };
 }) {
   const [editing, setEditing] = useState(false);
+  const deleteButton = useRef<HTMLButtonElement>(null);
   const [state, formAction, pending] = useActionState(updateAction, initial);
   const income = variant === "income";
 
@@ -96,7 +98,13 @@ export function OneTimeRow({
   }
 
   return (
-    <li className="flex items-center gap-2.5 px-4 py-3 sm:gap-3">
+    // Phones: swipe left to delete (through the delete button, so the undo
+    // toast follows), right to edit.
+    <SwipeRow
+      onEdit={() => setEditing(true)}
+      onDelete={() => deleteButton.current?.click()}
+      className="flex items-center gap-2.5 px-4 py-3 sm:gap-3"
+    >
       <LetterTile name={entry.name} />
       <div className="min-w-0 flex-1">
         <p className="truncate font-medium">{entry.name}</p>
@@ -127,11 +135,11 @@ export function OneTimeRow({
           <Pencil />
         </Button>
         <UndoDeleteForm action={deleteAction} id={entry.id} label={entry.name}>
-          <Button type="submit" size="icon" variant="ghost" aria-label="Verwijderen">
+          <Button ref={deleteButton} type="submit" size="icon" variant="ghost" aria-label="Verwijderen">
             <Trash2 />
           </Button>
         </UndoDeleteForm>
       </div>
-    </li>
+    </SwipeRow>
   );
 }

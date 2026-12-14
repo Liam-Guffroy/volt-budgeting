@@ -61,6 +61,8 @@ import { MonthRecap } from "./month-recap";
 import type { DatedOneTimeEntry } from "./one-time-row";
 import { OneTimeSection } from "./one-time-section";
 import { ResultsPanel, SummaryHero } from "./results-panel";
+import { inCategories } from "@/lib/categories";
+import { getCategoryLinks } from "@/lib/category-links";
 
 /** The planner URL for a month, with or without the layout editor open. */
 function plannerHref(month: MonthKey, editing: boolean): string {
@@ -206,10 +208,12 @@ export default async function PlannerPage({
     : "";
   const incomeInput = income ? String(income).replace(".", ",") : "";
 
-  // Budgets against this month's one-time costs.
+  // Budgets against this month's one-time costs, by category ("Lidl"
+  // counts toward "Boodschappen" when linked).
+  const links = await getCategoryLinks(userId);
   const budgets = budgetProgress(
     budgetRows.map((b) => ({ id: b.id, name: b.name, key: b.key, amount: Number(b.amount) })),
-    oneTime,
+    inCategories(oneTime, links),
   );
   const budgetAlerts = budgets.filter((b) => b.state !== "ok");
   const budgetTotal = budgets.reduce((t, b) => t + b.amount, 0);
@@ -306,41 +310,43 @@ export default async function PlannerPage({
           summary={`${formatEUR(currentSummary.regularTotal + currentSummary.reserveTotal)} / mnd`}
           defaultOpen={isOpen("terugkerende-kosten")}
         >
-          <Card className="p-6">
-            <ExpenseForm quickAdds={quickAddsFor("recurring")} />
-          </Card>
-    
+          {/* Form and list in one card. */}
           <Card className="overflow-hidden">
-            {parsed.length === 0 ? (
-              <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-5">
-                <p className="text-sm text-muted-foreground">
-                  Nog geen vaste kosten. Begin met je huur of abonnementen.
-                </p>
-                {/* A label for the form's name field: pressing it puts the
-                    cursor there, no script needed. */}
-                <label
-                  htmlFor="name"
-                  className={cn(buttonVariants({ variant: "outline", size: "sm" }), "cursor-pointer")}
-                >
-                  Eerste kost invullen
-                </label>
-              </div>
-            ) : (
-              <ul className="divide-y divide-border">
-                {currentSummary.all.map((e, i) => {
-                  const due = e.group === "reserve" ? reserveStatus(e, today) : null;
-                  return (
-                    <ExpenseRow
-                      key={e.id}
-                      expense={e}
-                      isFirst={i === 0}
-                      isLast={i === currentSummary.all.length - 1}
-                      dueLabel={due ? `vervalt ${formatDay(due.due, today)}` : undefined}
-                    />
-                  );
-                })}
-              </ul>
-            )}
+            <div className="p-6">
+              <ExpenseForm quickAdds={quickAddsFor("recurring")} />
+            </div>
+            <div className="border-t border-border">
+              {parsed.length === 0 ? (
+                <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-5">
+                  <p className="text-sm text-muted-foreground">
+                    Nog geen vaste kosten. Begin met je huur of abonnementen.
+                  </p>
+                  {/* A label for the form's name field: pressing it puts the
+                      cursor there, no script needed. */}
+                  <label
+                    htmlFor="name"
+                    className={cn(buttonVariants({ variant: "outline", size: "sm" }), "cursor-pointer")}
+                  >
+                    Eerste kost invullen
+                  </label>
+                </div>
+              ) : (
+                <ul className="divide-y divide-border">
+                  {currentSummary.all.map((e, i) => {
+                    const due = e.group === "reserve" ? reserveStatus(e, today) : null;
+                    return (
+                      <ExpenseRow
+                        key={e.id}
+                        expense={e}
+                        isFirst={i === 0}
+                        isLast={i === currentSummary.all.length - 1}
+                        dueLabel={due ? `vervalt ${formatDay(due.due, today)}` : undefined}
+                      />
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
           </Card>
         </Collapsible>
     ),

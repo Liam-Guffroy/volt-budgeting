@@ -8,6 +8,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import {
   budgets,
+  categoryLinks,
   expenses,
   hiddenQuickAdds,
   oneTimeExpenses,
@@ -40,6 +41,8 @@ import {
   quickAddKey,
 } from "@/lib/quick-adds";
 import { endSession, requireUser } from "@/lib/session";
+import { categoryOf, inCategories } from "@/lib/categories";
+import { getCategoryLinks } from "@/lib/category-links";
 
 export interface FormState {
   error?: string;
@@ -395,10 +398,12 @@ async function budgetNotice(
   month: string,
   name: string,
 ): Promise<Notice | undefined> {
+  // The budget of the cost's category ("Lidl" may count toward "Boodschappen").
+  const links = await getCategoryLinks(userId);
   const [budget] = await db
     .select()
     .from(budgets)
-    .where(and(eq(budgets.userId, userId), eq(budgets.key, quickAddKey(name))));
+    .where(and(eq(budgets.userId, userId), eq(budgets.key, quickAddKey(categoryOf(name, links)))));
   if (!budget) return undefined;
 
   const entries = await db
@@ -407,7 +412,10 @@ async function budgetNotice(
     .where(and(eq(oneTimeExpenses.userId, userId), eq(oneTimeExpenses.month, month)));
   const [b] = budgetProgress(
     [{ id: budget.id, name: budget.name, key: budget.key, amount: Number(budget.amount) }],
-    entries.map((e) => ({ name: e.name, amount: Number(e.amount) })),
+    inCategories(
+      entries.map((e) => ({ name: e.name, amount: Number(e.amount) })),
+      links,
+    ),
   );
 
   if (b.state === "over") {
@@ -792,4 +800,62 @@ export async function dismissRecap(formData: FormData): Promise<void> {
     sameSite: "lax",
   });
   revalidatePath("/");
+}
+
+// ── Categories ──────────────────────────────────────────────────────────
+
+const linkSchema = z.object({
+  name: z.string().trim().min(1, "Vul een naam in.").max(120),
+  category: z.string().trim().min(1, "Kies een categorie.").max(120),
+});
+
+/**
+ * Put a cost name in a category ("Lidl" → "Boodschappen"), or move it to
+ * another one. Kept one level deep: linking to a name that is itself in a
+ * category uses that category instead, and names that were in the moved name
+ * (it was a category) move along with it.
+ */
+export async function linkCategory(_prev: FormState, formData: FormData): Promise<FormState> {
+  const userId = await requireUser();
+  const parsed = linkSchema.safeParse({
+    name: formData.get("name"),
+    category: formData.get("category"),
+  });
+  if (!parsed.success) return fail(parsed);
+
+  const nameKey = quickAddKey(parsed.data.name);
+  const existing = await db.select().from(categoryLinks).where(eq(categoryLinks.userId, userId));
+  let category = parsed.data.category;
+  const parent = existing.find((l) => l.key === quickAddKey(category));
+  if (parent) category = parent.category;
+  if (quickAddKey(category) === nameKey) {
+    return { error: "Een naam kan niet in zijn eigen categorie." };
+  }
+
+  await db
+    .insert(categoryLinks)
+    .values({ userId, key: nameKey, category })
+    .onConflictDoUpdate({
+      target: [categoryLinks.userId, categoryLinks.key],
+      set: { category },
+    });
+  // Names that pointed at this name now point at its new category.
+  const children = existing.filter((l) => quickAddKey(l.category) === nameKey);
+  for (const child of children) {
+    await db.update(categoryLinks).set({ category }).where(eq(categoryLinks.id, child.id));
+  }
+
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+/** Take a name out of its category, so it counts as itself again. */
+export async function unlinkCategory(formData: FormData): Promise<void> {
+  const userId = await requireUser();
+  const key = z.string().min(1).max(120).safeParse(formData.get("key"));
+  if (!key.success) return;
+  await db
+    .delete(categoryLinks)
+    .where(and(eq(categoryLinks.userId, userId), eq(categoryLinks.key, key.data)));
+  revalidatePath("/", "layout");
 }

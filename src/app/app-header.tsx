@@ -14,7 +14,13 @@ const PAGES = [
   { key: "zoeken", href: "/zoeken", label: "Zoeken" },
   { key: "samen", href: "/samen", label: "Samen" },
   { key: "beheer", href: "/beheer", label: "Beheer" },
+  // Less used: in the account menu (desktop) and the drawer (phones), not
+  // in the page tabs.
+  { key: "categorieen", href: "/categorieen", label: "Categorieën", menu: true },
+  { key: "gegevens", href: "/gegevens", label: "Gegevens", menu: true },
 ] as const;
+
+const inMenu = (p: (typeof PAGES)[number]) => "menu" in p && p.menu;
 
 type PageKey = (typeof PAGES)[number]["key"];
 
@@ -73,7 +79,7 @@ export async function AppHeader({ active, where }: { active: PageKey; where?: Wh
           aria-label="Pagina's"
           className="flex items-center gap-0.5 rounded-full bg-card p-1 dark:border dark:border-border"
         >
-          {pages.map((page) => {
+          {pages.filter((p) => !inMenu(p)).map((page) => {
             const current = page.key === active;
             return (
               <Link
@@ -92,7 +98,13 @@ export async function AppHeader({ active, where }: { active: PageKey; where?: Wh
             );
           })}
         </nav>
-        {account ? <AccountMenu name={account.name} /> : null}
+        {account ? (
+          <AccountMenu
+            name={account.name}
+            links={pages.filter(inMenu).map(({ key, href, label }) => ({ key, href, label }))}
+            active={active}
+          />
+        ) : null}
       </div>
     </header>
   );

@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef } from "react";
+import Link from "next/link";
 import { Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -57,94 +58,100 @@ export function BudgetSection({
 
   return (
     <>
-      <Card className="p-6">
-        <form
-          ref={formRef}
-          action={formAction}
-          className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_9rem_auto] sm:items-end"
-        >
-          <div className="space-y-2">
-            <Label htmlFor="budget-name">Categorie</Label>
-            <Input
-              ref={nameRef}
-              id="budget-name"
-              name="name"
-              list="budget-suggestions"
-              placeholder="bv. Boodschappen"
-              autoComplete="off"
-            />
-          </div>
-          {/* Outside the field column, so it doesn't count toward its spacing. */}
-          <datalist id="budget-suggestions">
-            {suggestions.map((s) => (
-              <option key={s} value={s} />
-            ))}
-          </datalist>
-
-          <div className="space-y-2">
-            <Label htmlFor="budget-amount">Budget per maand</Label>
-            <Input
-              ref={amountRef}
-              id="budget-amount"
-              name="amount"
-              inputMode="decimal"
-              placeholder="0,00"
-            />
-          </div>
-
-          <Button type="submit" disabled={pending}>
-            <SubmitLabel pending={pending} saved={saved} idle="Bewaren" done="Bewaard" />
-          </Button>
-
-          {state.error ? (
-            <p className="sm:col-span-3 text-sm text-[var(--color-negative)]">
-              {state.error}
-            </p>
-          ) : null}
-        </form>
-        <p className="mt-3 text-xs text-muted-foreground">
-          Een budget telt alle eenmalige kosten met die naam. Bestaat de categorie al,
-          dan vervangt dit het bedrag.
-        </p>
-      </Card>
-
+      {/* Form and budgets in one card. */}
       <Card className="overflow-hidden">
-        {budgets.length === 0 ? (
-          <p className="px-4 py-6 text-sm text-muted-foreground">
-            Nog geen budgetten. Stel er een in om te zien hoeveel je in {monthLabel} nog
-            kunt uitgeven.
+        <div className="p-6">
+          <form
+            ref={formRef}
+            action={formAction}
+            className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_9rem_auto] sm:items-end"
+          >
+            <div className="space-y-2">
+              <Label htmlFor="budget-name">Categorie</Label>
+              <Input
+                ref={nameRef}
+                id="budget-name"
+                name="name"
+                list="budget-suggestions"
+                placeholder="bv. Boodschappen"
+                autoComplete="off"
+              />
+            </div>
+            {/* Outside the field column, so it doesn't count toward its spacing. */}
+            <datalist id="budget-suggestions">
+              {suggestions.map((s) => (
+                <option key={s} value={s} />
+              ))}
+            </datalist>
+
+            <div className="space-y-2">
+              <Label htmlFor="budget-amount">Budget per maand</Label>
+              <Input
+                ref={amountRef}
+                id="budget-amount"
+                name="amount"
+                inputMode="decimal"
+                placeholder="0,00"
+              />
+            </div>
+
+            <Button type="submit" disabled={pending}>
+              <SubmitLabel pending={pending} saved={saved} idle="Bewaren" done="Bewaard" />
+            </Button>
+
+            {state.error ? (
+              <p className="sm:col-span-3 text-sm text-[var(--color-negative)]">
+                {state.error}
+              </p>
+            ) : null}
+          </form>
+          <p className="mt-3 text-xs text-muted-foreground">
+            Een budget telt alle eenmalige kosten met die naam, en de namen die je in die{" "}
+            <Link href="/categorieen" className="font-medium text-foreground underline underline-offset-4">
+              categorie
+            </Link>{" "}
+            zet (zoals Lidl bij Boodschappen). Bestaat het budget al, dan vervangt dit het bedrag.
           </p>
-        ) : (
-          <ul className="divide-y divide-border">
-            {budgets.map((b) => (
-              <li key={b.id} className="px-4 py-3">
-                <BudgetMeter budget={b}>
-                  <div className="-mr-2 flex items-center">
-                    <Button
-                      type="button"
-                      size="icon"
-                      variant="ghost"
-                      aria-label={`Budget ${b.name} aanpassen`}
-                      onClick={() => edit(b)}
-                    >
-                      <Pencil />
-                    </Button>
-                    <UndoDeleteForm action={deleteBudget} id={b.id} label={`Budget ${b.name}`}>
+        </div>
+
+        <div className="border-t border-border">
+          {budgets.length === 0 ? (
+            <p className="px-4 py-6 text-sm text-muted-foreground">
+              Nog geen budgetten. Stel er een in om te zien hoeveel je in {monthLabel} nog
+              kunt uitgeven.
+            </p>
+          ) : (
+            <ul className="divide-y divide-border">
+              {budgets.map((b) => (
+                <li key={b.id} className="px-4 py-3">
+                  <BudgetMeter budget={b}>
+                    <div className="-mr-2 flex items-center">
                       <Button
-                        type="submit"
+                        type="button"
                         size="icon"
                         variant="ghost"
-                        aria-label={`Budget ${b.name} verwijderen`}
+                        aria-label={`Budget ${b.name} aanpassen`}
+                        onClick={() => edit(b)}
                       >
-                        <Trash2 />
+                        <Pencil />
                       </Button>
-                    </UndoDeleteForm>
-                  </div>
-                </BudgetMeter>
-              </li>
-            ))}
-          </ul>
-        )}
+                      <UndoDeleteForm action={deleteBudget} id={b.id} label={`Budget ${b.name}`}>
+                        <Button
+                          type="submit"
+                          size="icon"
+                          variant="ghost"
+                          aria-label={`Budget ${b.name} verwijderen`}
+                        >
+                          <Trash2 />
+                        </Button>
+                      </UndoDeleteForm>
+                    </div>
+                  </BudgetMeter>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </Card>
     </>
   );

@@ -229,6 +229,11 @@ are matched literally) and a kind filter. Two CSV downloads come from
 `/export`: the list as filtered (`?soort=eenmalig&q=…&type=…`) and the
 recurring costs (`?soort=vast`). The route answers 401 without a session.
 
+`/gegevens` (in the menu) offers those two CSVs and a full **JSON back-up**
+(`/export?soort=alles`): settings, recurring and one-off costs, one-off income,
+budgets, categories, quick-adds and frozen months, without database ids. There
+is no import; the file is there so your data is never only in Volt.
+
 The CSV is written for Belgian Excel (`src/lib/csv.ts`): semicolons, decimal
 commas, `dd/mm/yyyy`, a UTF-8 byte-order mark, and a leading apostrophe on
 names that start with `=`, `+`, `-` or `@` so Excel can't run them as formulas.
@@ -243,6 +248,17 @@ edits (saving an existing name replaces its amount) and deletes them, and shows
 a meter per budget for the month being viewed: on track, nearly used up (from
 80%), or over. The statistics page shows the same meters, fullest first. The
 math is in `src/lib/budgets.ts`.
+
+## Categories
+
+Names can be put in a category on `/categorieen` (in the menu): link "Lidl" and
+"Colruyt" to "Boodschappen" and a Boodschappen budget counts all three, and the
+statistics, year and household pages show them as one. A link is one row in
+`category_links` (account, normalised name, category). Linking a name to a name
+that is itself linked follows it to its category, so there is only ever one
+level. The entries keep their own names; `inCategories` (`src/lib/categories.ts`)
+renames them only where they are added up. Every budget is a category too, so it
+shows on the page even before anything is linked to it.
 
 Budgets that are nearly used up or over are also listed in a strip at the top
 of the planner, with a link that scrolls to (and unfolds) *Budgetten*. Adding a
@@ -421,6 +437,11 @@ Small touches, following a set of design rules:
   touch devices, where it replaces the browser's own edge effect; that also
   turns off the browser's pull-to-refresh, so it has its own: pull down at the
   top until the arrow says "Loslaten om te vernieuwen" and let go to reload. It stays off for "reduce motion" and for mouse/trackpad.
+- **Swipe on a row.** On a touch screen a cost or income row slides with the
+  finger (`swipe-row.tsx`): left past ~100px deletes it (through its own delete
+  button, so the undo toast follows), right opens the edit form. Less than that
+  springs back; a mostly vertical drag is left to scrolling. Mouse and keyboard
+  keep the row's buttons.
 
 ## Planner layout
 
@@ -476,6 +497,7 @@ src/
     toaster.tsx             # client: toasts + showToast()
     undo-delete-form.tsx    # client: delete form that offers "Ongedaan maken"
     month-recap.tsx         # planner card looking back at last month (first days of a month)
+    swipe-row.tsx           # client: swipe a row left to delete, right to edit (touch)
     letter-tile.tsx         # coloured first-letter square at the start of an expense row
     date-picker.tsx         # client: Volt's own date field and calendar
     rolling-amount.tsx      # client: euro amount whose digits roll when it changes
@@ -506,7 +528,11 @@ src/
     zoeken/
       page.tsx              # search form, totals, results grouped per month
       search.ts             # the query, shared with the export
-    export/route.ts         # CSV downloads (one-time entries, recurring costs)
+    export/route.ts         # CSV downloads (one-time entries, recurring costs) and the JSON back-up
+    gegevens/page.tsx       # download page: back-up and the two CSVs
+    categorieen/
+      page.tsx              # categories with their names; link and unlink
+      forms.tsx             # client: link form with unlinked-name chips, add-to-category
     statistieken/
       page.tsx              # one month: queries, figures, layout
       money-bar.tsx         # income split into fixed / set-aside / one-time / left
@@ -537,6 +563,8 @@ src/
     list-sort.ts            # newest/oldest-first cookie for the one-time lists
     planner-layout.ts       # section order + hidden sections: parse, edit, defaults
     budgets.ts              # pure budget math: spent, remaining, state per budget
+    categories.ts           # pure: which category a name belongs to; renaming entries for totals
+    category-links.ts       # loads an account's name → category links
     undo.ts                 # signed undo tokens for deletes, restore
     recap.ts                # pure month-recap math
     csv.ts                  # CSV for Belgian Excel: cells, amounts, dates

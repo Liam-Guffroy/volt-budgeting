@@ -15,6 +15,8 @@ import type { DatedEntry } from "@/lib/stats";
 import { summarizeMonth } from "@/lib/year";
 import { cn } from "@/lib/utils";
 import { dismissRecap } from "./actions";
+import { inCategories } from "@/lib/categories";
+import { getCategoryLinks } from "@/lib/category-links";
 
 const monthName = new Intl.DateTimeFormat("nl-BE", { month: "long", timeZone: "UTC" });
 const nameOf = (m: MonthKey) =>
@@ -77,7 +79,10 @@ export async function MonthRecap({
   const recap = buildRecap(
     summary(last),
     hasBefore ? summary(before) : null,
-    costs.filter((c) => c.date.startsWith(last)),
+    inCategories(
+      costs.filter((c) => c.date.startsWith(last)),
+      await getCategoryLinks(userId),
+    ),
     budgets,
   );
   // Nothing entered at all: no story to tell.

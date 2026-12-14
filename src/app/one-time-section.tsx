@@ -56,56 +56,58 @@ export function OneTimeSection({
   const { first, last } = monthBounds(month);
 
   return (
-    <>
-      <Card className="p-6">
-        <OneTimeForm
-          dates={{ default: defaultDayFor(month), min: first, max: last }}
-          action={addAction}
-          quickAdds={quickAdds}
-          placeholder={placeholder}
-          idPrefix={idPrefix}
-          kind={variant}
-        />
-      </Card>
+    // One card per section: the form on top, the list under a line (fewer
+    // boxes than a card each).
+    <Card className="overflow-hidden">
+      <div className="p-6">
+          <OneTimeForm
+            dates={{ default: defaultDayFor(month), min: first, max: last }}
+            action={addAction}
+            quickAdds={quickAdds}
+            placeholder={placeholder}
+            idPrefix={idPrefix}
+            kind={variant}
+          />
+      </div>
 
-      <Card className="overflow-hidden">
-        {entries.length === 0 ? (
-          <p className="px-4 py-6 text-sm text-muted-foreground">
-            {emptyText} in {monthLabel}.
-          </p>
-        ) : (
-          <>
-            {entries.length > 1 ? (
-              <SortBar listId={listId} sort={sort} count={entries.length} />
-            ) : null}
-            <ul className="divide-y divide-border">
-              {entries.map((e) => (
-                <OneTimeRow
-                  key={e.id}
-                  entry={e}
-                  updateAction={updateAction}
-                  deleteAction={deleteAction}
-                  variant={variant}
-                  dates={{ min: first, max: last }}
-                />
-              ))}
-              <li className="flex items-center justify-between bg-muted px-4 py-3">
-                <p className="font-medium">{totalLabel}</p>
-                <p
-                  className={cn(
-                    "tabular-nums font-semibold",
-                    variant === "income" && "text-[var(--color-positive)]",
-                  )}
-                >
-                  {variant === "income" ? "+ " : ""}
-                  {formatEUR(total)}
-                </p>
-              </li>
-            </ul>
-          </>
-        )}
-      </Card>
-    </>
+      <div className="border-t border-border">
+          {entries.length === 0 ? (
+            <p className="px-4 py-6 text-sm text-muted-foreground">
+              {emptyText} in {monthLabel}.
+            </p>
+          ) : (
+            <>
+              {entries.length > 1 ? (
+                <SortBar listId={listId} sort={sort} count={entries.length} />
+              ) : null}
+              <ul className="divide-y divide-border">
+                {entries.map((e) => (
+                  <OneTimeRow
+                    key={e.id}
+                    entry={e}
+                    updateAction={updateAction}
+                    deleteAction={deleteAction}
+                    variant={variant}
+                    dates={{ min: first, max: last }}
+                  />
+                ))}
+                <li className="flex items-center justify-between bg-muted px-4 py-3">
+                  <p className="font-medium">{totalLabel}</p>
+                  <p
+                    className={cn(
+                      "tabular-nums font-semibold",
+                      variant === "income" && "text-[var(--color-positive)]",
+                    )}
+                  >
+                    {variant === "income" ? "+ " : ""}
+                    {formatEUR(total)}
+                  </p>
+                </li>
+              </ul>
+            </>
+          )}
+      </div>
+    </Card>
   );
 }
 

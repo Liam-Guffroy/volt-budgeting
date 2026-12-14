@@ -31,6 +31,8 @@ import { AppHeader } from "../app-header";
 import { BarList } from "../statistieken/bar-list";
 import { Empty, Heading, Tile } from "../statistieken/parts";
 import { YearColumns } from "./year-columns";
+import { inCategories } from "@/lib/categories";
+import { getCategoryLinks } from "@/lib/category-links";
 
 export const metadata = { title: "Jaaroverzicht — Volt" };
 
@@ -145,7 +147,7 @@ export default async function YearPage({
     value: byMonth.get(m)?.remaining ?? null,
     inProgress: byMonth.get(m)?.inProgress ?? false,
   }));
-  const categories = topCategories(costs, 8);
+  const categories = topCategories(inCategories(costs, await getCategoryLinks(userId)), 8);
   const biggest = largest(costs, 5);
 
   const shortfall = totals.remaining < 0;
@@ -293,7 +295,7 @@ export default async function YearPage({
           <Card className="p-6">
             <Heading
               title="Waar ging het naartoe?"
-              description={`Eenmalige kosten per naam, samen ${formatEUR(totals.oneTime)}.`}
+              description={`Eenmalige kosten per categorie, samen ${formatEUR(totals.oneTime)}.`}
             />
             {categories.length === 0 ? (
               <Empty action={{ href: "/#eenmalige-kosten", label: "Kosten toevoegen" }}>

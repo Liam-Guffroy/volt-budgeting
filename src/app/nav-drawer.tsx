@@ -5,9 +5,11 @@ import Link from "next/link";
 import {
   BarChart3,
   CalendarDays,
+  Download,
   LogOut,
   Search,
   ShieldCheck,
+  Tags,
   Users,
   Wallet,
   X,
@@ -31,6 +33,8 @@ const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   zoeken: Search,
   samen: Users,
   beheer: ShieldCheck,
+  categorieen: Tags,
+  gegevens: Download,
 };
 
 /**

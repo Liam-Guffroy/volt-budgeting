@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { LogOut } from "lucide-react";
+import Link from "next/link";
+import { Download, LogOut, Tags } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { logout } from "./actions";
 import { ThemeToggle } from "./theme-toggle";
@@ -11,7 +12,21 @@ import { ThemeToggle } from "./theme-toggle";
  * with the name, the theme switch and logout — so the page tabs next to it are
  * only pages. Phones get the same items in the side drawer.
  */
-export function AccountMenu({ name }: { name: string }) {
+const LINK_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
+  categorieen: Tags,
+  gegevens: Download,
+};
+
+export function AccountMenu({
+  name,
+  links = [],
+  active,
+}: {
+  name: string;
+  /** Less used pages (Categorieën, Gegevens), listed above the theme switch. */
+  links?: { key: string; href: string; label: string }[];
+  active?: string;
+}) {
   const [open, setOpen] = useState(false);
   const wrapper = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -67,6 +82,26 @@ export function AccountMenu({ name }: { name: string }) {
             <span className="truncate text-sm font-medium">{name}</span>
           </div>
           <div className="my-1 border-t border-border" />
+          {links.map((l) => {
+            const Icon = LINK_ICONS[l.key];
+            return (
+              <Link
+                key={l.key}
+                href={l.href}
+                role="menuitem"
+                onClick={() => setOpen(false)}
+                aria-current={l.key === active ? "page" : undefined}
+                className={cn(
+                  "flex h-11 w-full items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  l.key === active && "text-primary",
+                )}
+              >
+                {Icon ? <Icon className="size-[18px] shrink-0 text-muted-foreground" /> : null}
+                {l.label}
+              </Link>
+            );
+          })}
+          {links.length > 0 ? <div className="my-1 border-t border-border" /> : null}
           <ThemeToggle withLabel />
           <form action={logout}>
             <button

@@ -20,6 +20,8 @@ import { AppHeader } from "../app-header";
 import { MonthNav } from "../month-nav";
 import { BarList } from "../statistieken/bar-list";
 import { MoneyBar, type MoneyPart } from "../statistieken/money-bar";
+import { inCategories } from "@/lib/categories";
+import { getCategoryLinks } from "@/lib/category-links";
 
 export const metadata = { title: "Samen — Volt" };
 
@@ -31,6 +33,7 @@ interface MemberMonth {
   summary: BudgetSummary;
   /** One-time costs, kept only to total them per category across the household. */
   costs: { name: string; amount: number }[];
+  categorized: { name: string; amount: number }[];
 }
 
 /**
@@ -71,13 +74,15 @@ async function memberMonth(
   const entries = (rows: { name: string; amount: string }[]) =>
     rows.map((r, id) => ({ id, name: r.name, amount: Number(r.amount) }));
   const costs = entries(costRows);
+  // Named by the member's own categories, for the shared category list.
+  const categorized = inCategories(costs, await getCategoryLinks(member.id));
   const summary = summarize(basis.income, basis.expenses, costs, entries(incomeRows));
 
   return {
     ...member,
     income: basis.income + summary.oneTimeIncomeTotal,
     summary,
-    costs,
+    costs, categorized,
   };
 }
 
@@ -130,7 +135,7 @@ export default async function HouseholdPage({
       : [{ key: "over", label: "Over", value: remaining, color: "bg-chart-4" }]),
   ];
   const hasMoney = income > 0 || parts.some((p) => p.value > 0);
-  const categories = topCategories(members.flatMap((m) => m.costs), 8);
+  const categories = topCategories(members.flatMap((m) => m.categorized), 8);
   const names = household.members.map((m) => m.name);
 
   return (
@@ -240,7 +245,7 @@ export default async function HouseholdPage({
         <Card className="p-6">
           <h2 className="font-display text-lg font-bold">Samen uitgegeven per categorie</h2>
           <p className="mb-5 text-sm text-muted-foreground">
-            Ieders eenmalige kosten in {monthLabel}, opgeteld per naam.
+            Ieders eenmalige kosten in {monthLabel}, opgeteld per categorie.
           </p>
           {categories.length === 0 ? (
             <p className="text-sm text-muted-foreground">

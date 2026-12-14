@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useState, useRef } from "react";
 import { ChevronDown, ChevronUp, Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,6 +16,7 @@ import {
 } from "./actions";
 import { FrequencySelect } from "./frequency-select";
 import { DatePicker } from "./date-picker";
+import { SwipeRow } from "./swipe-row";
 
 const initial: FormState = {};
 
@@ -67,6 +68,7 @@ export function ExpenseRow({
   dueLabel?: string;
 }) {
   const [editing, setEditing] = useState(false);
+  const deleteButton = useRef<HTMLButtonElement>(null);
   const [state, formAction, pending] = useActionState(updateExpense, initial);
 
   useEffect(() => {
@@ -132,7 +134,13 @@ export function ExpenseRow({
   }
 
   return (
-    <li className="flex items-center gap-2.5 px-4 py-3 sm:gap-3">
+    // Phones: swipe left to delete (through the delete button, so the undo
+    // toast follows), right to edit.
+    <SwipeRow
+      onEdit={() => setEditing(true)}
+      onDelete={() => deleteButton.current?.click()}
+      className="flex items-center gap-2.5 px-4 py-3 sm:gap-3"
+    >
       <div className="flex flex-col">
         <MoveButton id={expense.id} direction="up" disabled={isFirst} />
         <MoveButton id={expense.id} direction="down" disabled={isLast} />
@@ -170,11 +178,11 @@ export function ExpenseRow({
           <Pencil />
         </Button>
         <UndoDeleteForm action={deleteExpense} id={expense.id} label={expense.name}>
-          <Button type="submit" size="icon" variant="ghost" aria-label="Verwijderen">
+          <Button ref={deleteButton} type="submit" size="icon" variant="ghost" aria-label="Verwijderen">
             <Trash2 />
           </Button>
         </UndoDeleteForm>
       </div>
-    </li>
+    </SwipeRow>
   );
 }

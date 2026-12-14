@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { linkCategory, type FormState } from "../actions";
 import { SubmitLabel, useJustSaved, useShakeOnError } from "../form-feedback";
+import { DraggableName } from "./drag";
 
 const initial: FormState = {};
 
@@ -18,10 +19,13 @@ export function CategoryLinker({
   names,
   categories,
   loose,
+  anyLinked,
 }: {
   names: string[];
   categories: string[];
   loose: string[];
+  /** Whether any name is in a category (and could be dragged back here). */
+  anyLinked: boolean;
 }) {
   const [state, formAction, pending] = useActionState(linkCategory, initial);
   const saved = useJustSaved(state);
@@ -88,22 +92,30 @@ export function CategoryLinker({
         </datalist>
       </form>
 
-      {loose.length > 0 ? (
-        <div className="mt-6">
+      {loose.length > 0 || anyLinked ? (
+        // Dropping a name here takes it out of its category.
+        <div data-drop-target data-category="" className="-mx-3 mt-6 rounded-2xl px-3 py-2">
           <p className="mb-2 text-sm text-muted-foreground">Nog zonder categorie</p>
+          {loose.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              Sleep een naam hierheen om hem uit zijn categorie te halen.
+            </p>
+          ) : null}
           <ul className="flex flex-wrap gap-2">
             {loose.slice(0, 24).map((n) => (
               <li key={n}>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setName(n);
-                    categoryRef.current?.focus();
-                  }}
-                  className="press h-9 rounded-full border border-border bg-card px-3.5 text-sm hover:bg-muted"
-                >
-                  {n}
-                </button>
+                <DraggableName name={n} from={null}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setName(n);
+                      categoryRef.current?.focus();
+                    }}
+                    className="press h-9 rounded-full border border-border bg-card px-3.5 text-sm hover:bg-muted"
+                  >
+                    {n}
+                  </button>
+                </DraggableName>
               </li>
             ))}
           </ul>

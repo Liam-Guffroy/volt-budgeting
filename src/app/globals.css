@@ -350,3 +350,30 @@ html:has(.nav-drawer[open]) {
     animation: none;
   }
 }
+
+/* Drag a name onto a category (categorieen/drag.tsx): while dragging, every
+   place it can go gets a faint ring; the one under the pointer a full one.
+   Not in a layer: these have to beat utilities like pointer-events-auto. */
+[data-drop-target] {
+  transition:
+    box-shadow 150ms ease-out,
+    background-color 150ms ease-out;
+}
+html[data-dragging] [data-drop-target] {
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--color-primary) 30%, transparent);
+}
+html[data-dragging] [data-drop-target][data-drop-over] {
+  box-shadow: 0 0 0 3px var(--color-primary);
+  background-color: color-mix(in oklab, var(--color-primary) 8%, var(--color-card));
+}
+/* The floating menu would cover the lowest card on phones. */
+html[data-dragging] [data-bottom-nav],
+html[data-dragging] [data-bottom-nav] * {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms ease-out;
+}
+html[data-dragging],
+html[data-dragging] * {
+  cursor: grabbing;
+}

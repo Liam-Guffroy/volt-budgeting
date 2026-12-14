@@ -8,6 +8,7 @@ import { requireUser } from "@/lib/session";
 import { unlinkCategory } from "../actions";
 import { AppHeader } from "../app-header";
 import { LetterTile } from "../letter-tile";
+import { DraggableName } from "./drag";
 import { AddToCategory, CategoryLinker } from "./forms";
 
 export const metadata = { title: "Categorieën — Volt" };
@@ -68,14 +69,20 @@ export default async function CategoriesPage() {
       <AppHeader active="categorieen" />
 
       <p className="mb-6 max-w-prose text-sm text-muted-foreground">
-        Zet namen die bij elkaar horen in één categorie. Een budget voor Boodschappen telt dan
-        ook Lidl en Colruyt mee, en de statistieken tonen ze samen.
+        Zet namen die bij elkaar horen in één categorie: sleep een naam naar een categorie, of
+        gebruik het formulier. Een budget voor Boodschappen telt dan ook Lidl en Colruyt mee, en de
+        statistieken tonen ze samen.
       </p>
 
       <div className="space-y-8">
         <Card className="p-6">
           <h2 className="mb-4 font-display text-lg font-bold">Naam koppelen</h2>
-          <CategoryLinker names={allNames} categories={categoryNames} loose={loose} />
+          <CategoryLinker
+            names={allNames}
+            categories={categoryNames}
+            loose={loose}
+            anyLinked={links.length > 0}
+          />
         </Card>
 
         {groups.size === 0 ? (
@@ -90,7 +97,8 @@ export default async function CategoriesPage() {
                 .sort((a, b) => a[1].label.localeCompare(b[1].label, "nl-BE"))
                 .map(([key, g]) => (
                   <li key={key}>
-                    <Card className="h-full p-5">
+                    {/* A place to drop a dragged name. */}
+                    <Card data-drop-target data-category={g.label} className="h-full p-5">
                       <div className="flex items-center gap-3">
                         <LetterTile name={g.label} />
                         <div className="min-w-0">
@@ -108,20 +116,23 @@ export default async function CategoriesPage() {
                         <ul className="mt-4 flex flex-wrap gap-2">
                           {g.members.map((m) => (
                             <li key={m}>
-                              <form
-                                action={unlinkCategory}
-                                className="flex h-9 items-center gap-1 rounded-full bg-muted pl-3.5 pr-1 text-sm"
-                              >
-                                <input type="hidden" name="key" value={m} />
-                                {labelOf(m)}
-                                <button
-                                  type="submit"
-                                  aria-label={`${labelOf(m)} uit ${g.label} halen`}
-                                  className="hit press flex size-7 items-center justify-center rounded-full text-muted-foreground hover:bg-foreground/10 hover:text-foreground"
+                              <DraggableName name={labelOf(m)} from={g.label}>
+                                <form
+                                  action={unlinkCategory}
+                                  className="flex h-9 items-center gap-1 rounded-full bg-muted pl-3.5 pr-1 text-sm"
                                 >
-                                  <X className="size-3.5" aria-hidden />
-                                </button>
-                              </form>
+                                  <input type="hidden" name="key" value={m} />
+                                  {labelOf(m)}
+                                  <button
+                                    data-no-drag
+                                    type="submit"
+                                    aria-label={`${labelOf(m)} uit ${g.label} halen`}
+                                    className="hit press flex size-7 items-center justify-center rounded-full text-muted-foreground hover:bg-foreground/10 hover:text-foreground"
+                                  >
+                                    <X className="size-3.5" aria-hidden />
+                                  </button>
+                                </form>
+                              </DraggableName>
                             </li>
                           ))}
                         </ul>

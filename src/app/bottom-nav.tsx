@@ -33,6 +33,7 @@ export function BottomNav() {
 
   return (
     <nav
+      data-bottom-nav
       aria-label="Hoofdmenu"
       className="bottom-nav pointer-events-none fixed inset-x-0 bottom-0 z-30 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] lg:hidden"
     >

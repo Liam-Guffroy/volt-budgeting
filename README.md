@@ -260,6 +260,13 @@ level. The entries keep their own names; `inCategories` (`src/lib/categories.ts`
 renames them only where they are added up. Every budget is a category too, so it
 shows on the page even before anything is linked to it.
 
+Names can be dragged onto a category card, and back to "Nog zonder categorie" to
+take them out (`categorieen/drag.tsx`). A mouse drag starts once the pointer
+moves; on a touch screen after holding a name for 300 ms, so swiping past the
+chips still scrolls. The page scrolls along near the screen edges, the bottom
+menu hides while dragging, and every move gets an undo toast. The forms stay
+for keyboard use.
+
 Budgets that are nearly used up or over are also listed in a strip at the top
 of the planner, with a link that scrolls to (and unfolds) *Budgetten*. Adding a
 one-off cost whose name has a budget answers with a toast saying where that
@@ -533,6 +540,7 @@ src/
     categorieen/
       page.tsx              # categories with their names; link and unlink
       forms.tsx             # client: link form with unlinked-name chips, add-to-category
+      drag.tsx              # client: drag a name onto a category card
     statistieken/
       page.tsx              # one month: queries, figures, layout
       money-bar.tsx         # income split into fixed / set-aside / one-time / left

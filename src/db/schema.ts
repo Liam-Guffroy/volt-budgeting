@@ -218,3 +218,22 @@ export type NewUser = typeof users.$inferInsert;
 export type Expense = typeof expenses.$inferSelect;
 export type NewExpense = typeof expenses.$inferInsert;
 export type OneTimeExpenseRow = typeof oneTimeExpenses.$inferSelect;
+
+/**
+ * Categories made on their own, before anything is in them. A category also
+ * exists when a name links to it or a budget has its name; this table is only
+ * for the empty ones (and keeps them when the last name leaves).
+ */
+export const categories = pgTable(
+  "categories",
+  {
+    id: serial("id").primaryKey(),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    key: text("key").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("categories_user_key").on(t.userId, t.key)],
+);

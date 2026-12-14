@@ -2,6 +2,7 @@ import { asc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import {
   budgets,
+  categories,
   categoryLinks,
   expenses,
   hiddenQuickAdds,
@@ -99,7 +100,7 @@ function csvResponse(filename: string, body: string): Response {
  */
 async function backup(userId: number, today: string): Promise<Response> {
   const mine = <T extends { userId: unknown }>(table: T) => eq(table.userId as never, userId);
-  const [account, setting, recurring, costs, incomes, budgetRows, links, quick, hidden, months] =
+  const [account, setting, recurring, costs, incomes, budgetRows, links, own, quick, hidden, months] =
     await Promise.all([
       db.select({ name: users.name }).from(users).where(eq(users.id, userId)),
       db.select().from(settings).where(mine(settings)),
@@ -108,6 +109,7 @@ async function backup(userId: number, today: string): Promise<Response> {
       db.select().from(oneTimeIncomes).where(mine(oneTimeIncomes)).orderBy(asc(oneTimeIncomes.entryDate)),
       db.select().from(budgets).where(mine(budgets)),
       db.select().from(categoryLinks).where(mine(categoryLinks)),
+      db.select().from(categories).where(mine(categories)),
       db.select().from(quickAdds).where(mine(quickAdds)),
       db.select().from(hiddenQuickAdds).where(mine(hiddenQuickAdds)),
       db.select().from(monthSnapshots).where(mine(monthSnapshots)).orderBy(asc(monthSnapshots.month)),
@@ -128,6 +130,7 @@ async function backup(userId: number, today: string): Promise<Response> {
     oneTimeIncome: clean(incomes),
     budgets: clean(budgetRows),
     categories: clean(links),
+    emptyCategories: clean(own),
     quickAdds: clean(quick),
     hiddenQuickAdds: clean(hidden),
     frozenMonths: clean(months),

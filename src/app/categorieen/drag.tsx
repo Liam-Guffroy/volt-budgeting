@@ -123,7 +123,11 @@ export function DraggableName({
       const dt = Math.min(now - last, 64);
       last = now;
       const depth =
-        st.py < edge ? -(edge - st.py) : st.py > innerHeight - edge ? st.py - innerHeight + edge : 0;
+        st.py < edge
+          ? -(edge - st.py)
+          : st.py > innerHeight - edge
+            ? st.py - innerHeight + edge
+            : 0;
       if (depth) {
         window.scrollBy(0, (depth / edge) * 1.2 * dt);
         track(st.px, st.py);

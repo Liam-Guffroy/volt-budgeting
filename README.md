@@ -231,7 +231,8 @@ recurring costs (`?soort=vast`). The route answers 401 without a session.
 
 `/gegevens` (in the menu) offers those two CSVs and a full **JSON back-up**
 (`/export?soort=alles`): settings, recurring and one-off costs, one-off income,
-budgets, categories, quick-adds and frozen months, without database ids. There
+budgets, categories (links and empty ones), quick-adds and frozen months,
+without database ids. There
 is no import; the file is there so your data is never only in Volt.
 
 The CSV is written for Belgian Excel (`src/lib/csv.ts`): semicolons, decimal
@@ -258,7 +259,13 @@ statistics, year and household pages show them as one. A link is one row in
 that is itself linked follows it to its category, so there is only ever one
 level. The entries keep their own names; `inCategories` (`src/lib/categories.ts`)
 renames them only where they are added up. Every budget is a category too, so it
-shows on the page even before anything is linked to it.
+shows on the page even before anything is linked to it. A category can also be
+made empty ("Nieuwe categorie", stored in `categories`) to drag names into later.
+
+The pencil on a card renames a category everywhere: the names in it, its budget,
+and its empty-category row. If costs carry the old name itself, that name gets
+linked to the new one so they keep counting. The bin removes a category without
+a budget; its names count as themselves again.
 
 Names can be dragged onto a category card, and back to "Nog zonder categorie" to
 take them out (`categorieen/drag.tsx`). A mouse drag starts once the pointer

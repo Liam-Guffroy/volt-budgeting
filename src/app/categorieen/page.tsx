@@ -1,15 +1,14 @@
 import { eq, sql } from "drizzle-orm";
 import { X } from "lucide-react";
 import { db } from "@/db";
-import { budgets, categoryLinks, expenses, oneTimeExpenses } from "@/db/schema";
+import { budgets, categories, categoryLinks, expenses, oneTimeExpenses } from "@/db/schema";
 import { Card } from "@/components/ui/card";
 import { quickAddKey } from "@/lib/quick-adds";
 import { requireUser } from "@/lib/session";
 import { unlinkCategory } from "../actions";
 import { AppHeader } from "../app-header";
-import { LetterTile } from "../letter-tile";
 import { DraggableName } from "./drag";
-import { AddToCategory, CategoryLinker } from "./forms";
+import { AddToCategory, CategoryLinker, CategoryTitle, NewCategory } from "./forms";
 
 export const metadata = { title: "Categorieën — Volt" };
 
@@ -21,9 +20,10 @@ export const metadata = { title: "Categorieën — Volt" };
 export default async function CategoriesPage() {
   const userId = await requireUser();
 
-  const [links, budgetRows, costNames, recurringNames] = await Promise.all([
+  const [links, budgetRows, ownCategories, costNames, recurringNames] = await Promise.all([
     db.select().from(categoryLinks).where(eq(categoryLinks.userId, userId)),
     db.select({ name: budgets.name }).from(budgets).where(eq(budgets.userId, userId)),
+    db.select({ name: categories.name }).from(categories).where(eq(categories.userId, userId)),
     db
       .select({ name: oneTimeExpenses.name, count: sql<number>`count(*)::int` })
       .from(oneTimeExpenses)
@@ -45,7 +45,8 @@ export default async function CategoriesPage() {
   for (const r of recurringNames) see(r.name, 0);
   const labelOf = (key: string) => names.get(key)?.label ?? key;
 
-  // Categories: everything something links to, plus every budget.
+  // Categories: everything something links to, every budget, and the ones
+  // made empty.
   const groups = new Map<string, { label: string; budget: boolean; members: string[] }>();
   const group = (label: string) => {
     const key = quickAddKey(label);
@@ -53,6 +54,7 @@ export default async function CategoriesPage() {
     groups.set(key, g);
     return g;
   };
+  for (const c of ownCategories) group(c.name);
   for (const b of budgetRows) group(b.name).budget = true;
   for (const l of links) group(l.category).members.push(l.key);
 
@@ -65,7 +67,7 @@ export default async function CategoriesPage() {
   const allNames = [...names.values()].map((n) => n.label);
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8">
+    <div className="mx-auto max-w-5xl px-4 py-8">
       <AppHeader active="categorieen" />
 
       <p className="mb-6 max-w-prose text-sm text-muted-foreground">
@@ -85,32 +87,33 @@ export default async function CategoriesPage() {
           />
         </Card>
 
-        {groups.size === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            Nog geen categorieën. Koppel hierboven een naam, of maak een budget op de planner.
-          </p>
-        ) : (
-          <section className="space-y-3">
-            <h2 className="font-display text-lg font-bold">Je categorieën</h2>
-            <ul className="grid gap-3 sm:grid-cols-2">
+        <section className="space-y-3">
+          <h2 className="font-display text-lg font-bold">Je categorieën</h2>
+          <NewCategory />
+          {groups.size === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              Nog geen categorieën. Maak er hierboven een, koppel een naam, of maak een budget op de
+              planner.
+            </p>
+          ) : (
+            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {[...groups.entries()]
                 .sort((a, b) => a[1].label.localeCompare(b[1].label, "nl-BE"))
                 .map(([key, g]) => (
                   <li key={key}>
                     {/* A place to drop a dragged name. */}
                     <Card data-drop-target data-category={g.label} className="h-full p-5">
-                      <div className="flex items-center gap-3">
-                        <LetterTile name={g.label} />
-                        <div className="min-w-0">
-                          <h3 className="truncate font-semibold">{g.label}</h3>
-                          <p className="text-xs text-muted-foreground">
-                            {g.members.length === 0
+                      <CategoryTitle
+                        label={g.label}
+                        budget={g.budget}
+                        summary={`${
+                          g.members.length === 0
+                            ? g.budget
                               ? "Alleen zichzelf"
-                              : `+ ${g.members.length} ${g.members.length === 1 ? "naam" : "namen"}`}
-                            {g.budget ? ", met budget" : ""}
-                          </p>
-                        </div>
-                      </div>
+                              : "Nog leeg: sleep er een naam in"
+                            : `+ ${g.members.length} ${g.members.length === 1 ? "naam" : "namen"}`
+                        }${g.budget ? ", met budget" : ""}`}
+                      />
 
                       {g.members.length > 0 ? (
                         <ul className="mt-4 flex flex-wrap gap-2">
@@ -143,8 +146,8 @@ export default async function CategoriesPage() {
                   </li>
                 ))}
             </ul>
-          </section>
-        )}
+          )}
+        </section>
       </div>
     </div>
   );

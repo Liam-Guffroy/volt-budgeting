@@ -8,6 +8,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import {
   budgets,
+  categories,
   categoryLinks,
   expenses,
   hiddenQuickAdds,
@@ -839,6 +840,10 @@ export async function linkCategory(_prev: FormState, formData: FormData): Promis
       target: [categoryLinks.userId, categoryLinks.key],
       set: { category },
     });
+  // It is a name in a category now, not an empty category of its own.
+  await db
+    .delete(categories)
+    .where(and(eq(categories.userId, userId), eq(categories.key, nameKey)));
   // Names that pointed at this name now point at its new category.
   const children = existing.filter((l) => quickAddKey(l.category) === nameKey);
   for (const child of children) {
@@ -857,5 +862,120 @@ export async function unlinkCategory(formData: FormData): Promise<void> {
   await db
     .delete(categoryLinks)
     .where(and(eq(categoryLinks.userId, userId), eq(categoryLinks.key, key.data)));
+  revalidatePath("/", "layout");
+}
+
+const categoryNameSchema = z.string().trim().min(1, "Vul een naam in.").max(120);
+
+/** Every category the account has, by key: link targets, budgets, empty ones. */
+async function categoryKeys(userId: number) {
+  const [links, budgetRows, own] = await Promise.all([
+    db.select().from(categoryLinks).where(eq(categoryLinks.userId, userId)),
+    db.select().from(budgets).where(eq(budgets.userId, userId)),
+    db.select().from(categories).where(eq(categories.userId, userId)),
+  ]);
+  const keys = new Set([
+    ...links.map((l) => quickAddKey(l.category)),
+    ...budgetRows.map((b) => b.key),
+    ...own.map((c) => c.key),
+  ]);
+  return { keys, links };
+}
+
+/** A new, empty category: names can be dragged into it afterwards. */
+export async function createCategory(_prev: FormState, formData: FormData): Promise<FormState> {
+  const userId = await requireUser();
+  const parsed = categoryNameSchema.safeParse(formData.get("name"));
+  if (!parsed.success) return fail(parsed);
+  const name = parsed.data;
+  const key = quickAddKey(name);
+
+  const { keys, links } = await categoryKeys(userId);
+  if (keys.has(key)) return { error: `De categorie ${name} bestaat al.` };
+  const member = links.find((l) => l.key === key);
+  if (member) return { error: `${name} zit al in ${member.category}.` };
+
+  await db.insert(categories).values({ userId, name, key });
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+/**
+ * Rename a category everywhere: the names in it, its budget, and the empty-
+ * category row. Costs that carry the old name itself keep counting toward it
+ * (they get linked to the new name).
+ */
+export async function renameCategory(_prev: FormState, formData: FormData): Promise<FormState> {
+  const userId = await requireUser();
+  const from = categoryNameSchema.safeParse(formData.get("from"));
+  const to = categoryNameSchema.safeParse(formData.get("name"));
+  if (!from.success) return fail(from);
+  if (!to.success) return fail(to);
+  const oldKey = quickAddKey(from.data);
+  const name = to.data;
+  const newKey = quickAddKey(name);
+  const sameKey = oldKey === newKey;
+
+  const { keys, links } = await categoryKeys(userId);
+  if (!keys.has(oldKey)) return { error: "Die categorie bestaat niet meer." };
+  if (!sameKey) {
+    if (keys.has(newKey)) return { error: `Er is al een categorie ${name}.` };
+    const member = links.find((l) => l.key === newKey);
+    if (member) return { error: `${name} zit al in ${member.category}.` };
+  }
+
+  // The names in it.
+  for (const l of links.filter((l) => quickAddKey(l.category) === oldKey)) {
+    await db.update(categoryLinks).set({ category: name }).where(eq(categoryLinks.id, l.id));
+  }
+  // Its budget.
+  await db
+    .update(budgets)
+    .set({ name, key: newKey })
+    .where(and(eq(budgets.userId, userId), eq(budgets.key, oldKey)));
+  // The empty-category row, if there was one.
+  await db
+    .update(categories)
+    .set({ name, key: newKey })
+    .where(and(eq(categories.userId, userId), eq(categories.key, oldKey)));
+
+  // Costs named after the old category keep belonging to it.
+  if (!sameKey) {
+    const [oneOff, recurring] = await Promise.all([
+      db
+        .select({ name: oneTimeExpenses.name })
+        .from(oneTimeExpenses)
+        .where(eq(oneTimeExpenses.userId, userId)),
+      db.select({ name: expenses.name }).from(expenses).where(eq(expenses.userId, userId)),
+    ]);
+    if ([...oneOff, ...recurring].some((r) => quickAddKey(r.name) === oldKey)) {
+      await db
+        .insert(categoryLinks)
+        .values({ userId, key: oldKey, category: name })
+        .onConflictDoUpdate({
+          target: [categoryLinks.userId, categoryLinks.key],
+          set: { category: name },
+        });
+    }
+  }
+
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+/**
+ * Remove a category: the names in it count as themselves again. A category
+ * with a budget stays as long as the budget does (delete that on the planner).
+ */
+export async function deleteCategory(formData: FormData): Promise<void> {
+  const userId = await requireUser();
+  const parsed = categoryNameSchema.safeParse(formData.get("category"));
+  if (!parsed.success) return;
+  const key = quickAddKey(parsed.data);
+  const links = await db.select().from(categoryLinks).where(eq(categoryLinks.userId, userId));
+  for (const l of links.filter((l) => quickAddKey(l.category) === key)) {
+    await db.delete(categoryLinks).where(eq(categoryLinks.id, l.id));
+  }
+  await db.delete(categories).where(and(eq(categories.userId, userId), eq(categories.key, key)));
   revalidatePath("/", "layout");
 }

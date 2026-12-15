@@ -10,7 +10,7 @@ import {
   users,
 } from "@/db/schema";
 import { Card } from "@/components/ui/card";
-import { summarize, type BudgetExpense } from "@/lib/budget";
+import { monthlyEquivalent, summarize, type BudgetExpense } from "@/lib/budget";
 import { budgetProgress } from "@/lib/budgets";
 import { formatDay, formatEUR } from "@/lib/format";
 import { ensureSnapshots, monthBasis } from "@/lib/history";
@@ -44,7 +44,7 @@ import { MoneyBar, type MoneyPart } from "./money-bar";
 import { MonthColumns } from "./month-columns";
 import { Empty, Heading, Tile } from "./parts";
 import { SpendingChart } from "./spending-chart";
-import { inCategories } from "@/lib/categories";
+import { categoryParts, inCategories } from "@/lib/categories";
 import { getCategoryLinks } from "@/lib/category-links";
 
 export const metadata = { title: "Statistieken — Volt" };
@@ -199,6 +199,12 @@ export default async function StatisticsPage({
   }));
   const trendAverage = trend.reduce((t, m) => t + m.total, 0) / trend.length;
   const recurring = recurringBreakdown(inCategories(basis.expenses, links), 4);
+  // What each category is made of, for the bars' dropdowns.
+  const costParts = categoryParts(costs, links);
+  const recurringParts = categoryParts(
+    basis.expenses.map((e) => ({ name: e.name, amount: monthlyEquivalent(e) })),
+    links,
+  );
   // Budgets against this month's one-time costs, fullest first.
   const budgets = budgetProgress(
     budgetRows.map((b) => ({ id: b.id, name: b.name, key: b.key, amount: Number(b.amount) })),
@@ -355,6 +361,7 @@ export default async function StatisticsPage({
               </Empty>
             ) : (
               <BarList
+                parts={costParts}
                 rows={categories}
                 showCount
                 previousName={prevCosts.length > 0 ? prevName : undefined}
@@ -413,7 +420,7 @@ export default async function StatisticsPage({
                 Nog geen terugkerende kosten.
               </Empty>
             ) : (
-              <BarList rows={recurring} suffix=" / mnd" />
+              <BarList rows={recurring} suffix=" / mnd" parts={recurringParts} />
             )}
           </Card>
         </div>

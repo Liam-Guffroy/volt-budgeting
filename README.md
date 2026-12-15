@@ -267,6 +267,10 @@ and its empty-category row. If costs carry the old name itself, that name gets
 linked to the new one so they keep counting. The bin removes a category without
 a budget; its names count as themselves again.
 
+On the statistics and year pages, a category bar made of several names opens
+(a native `<details>`) to show what is in it: Lidl € 40, Colruyt € 25, … with
+each name's share of the category (`categoryParts` in `src/lib/categories.ts`).
+
 Names can be dragged onto a category card, and back to "Nog zonder categorie" to
 take them out (`categorieen/drag.tsx`). A mouse drag starts once the pointer
 moves; on a touch screen after holding a name for 300 ms, so swiping past the

@@ -31,7 +31,7 @@ import { AppHeader } from "../app-header";
 import { BarList } from "../statistieken/bar-list";
 import { Empty, Heading, Tile } from "../statistieken/parts";
 import { YearColumns } from "./year-columns";
-import { inCategories } from "@/lib/categories";
+import { categoryParts, inCategories } from "@/lib/categories";
 import { getCategoryLinks } from "@/lib/category-links";
 
 export const metadata = { title: "Jaaroverzicht — Volt" };
@@ -147,7 +147,9 @@ export default async function YearPage({
     value: byMonth.get(m)?.remaining ?? null,
     inProgress: byMonth.get(m)?.inProgress ?? false,
   }));
-  const categories = topCategories(inCategories(costs, await getCategoryLinks(userId)), 8);
+  const links = await getCategoryLinks(userId);
+  const categories = topCategories(inCategories(costs, links), 8);
+  const parts = categoryParts(costs, links);
   const biggest = largest(costs, 5);
 
   const shortfall = totals.remaining < 0;
@@ -302,7 +304,7 @@ export default async function YearPage({
                 Nog geen eenmalige kosten in {year}.
               </Empty>
             ) : (
-              <BarList rows={categories} showCount />
+              <BarList rows={categories} showCount parts={parts} />
             )}
           </Card>
 

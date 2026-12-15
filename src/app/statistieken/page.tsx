@@ -40,6 +40,7 @@ import { AppHeader } from "../app-header";
 import { BudgetMeter } from "../budget-meter";
 import { MonthNav } from "../month-nav";
 import { BarList } from "./bar-list";
+import { CategoryPie, pieColor } from "./category-pie";
 import { MoneyBar, type MoneyPart } from "./money-bar";
 import { MonthColumns } from "./month-columns";
 import { Empty, Heading, Tile } from "./parts";
@@ -360,12 +361,16 @@ export default async function StatisticsPage({
                 Nog geen eenmalige kosten in {monthLabel}.
               </Empty>
             ) : (
+              <div className="space-y-6">
+              <CategoryPie rows={categories} />
               <BarList
                 parts={costParts}
                 rows={categories}
+                colors={categories.map((_, i) => pieColor(categories, i))}
                 showCount
                 previousName={prevCosts.length > 0 ? prevName : undefined}
               />
+              </div>
             )}
           </Card>
         </div>

@@ -316,7 +316,9 @@ switcher as the planner:
   day against the month before, with a crosshair tooltip (pointer, touch and
   arrow keys).
 - **Where it went** — one-time costs grouped by name (case-insensitive, tail
-  folded into "Overige"), each with the month before alongside.
+  folded into "Overige"), each with the month before alongside. A donut on
+  top shows each category's share; the bars below wear the slice colours, so
+  the list is its legend (hover a slice for its amount).
 - **Per month** — up to six months of one-time costs; a column opens its month.
   Never starts before the account's first month.
 - Largest expenses and recurring costs as monthly amounts.

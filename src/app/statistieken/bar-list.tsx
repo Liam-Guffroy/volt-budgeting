@@ -30,6 +30,7 @@ export function BarList({
   showCount,
   previousName,
   parts,
+  colors,
 }: {
   rows: CategoryStat[];
   /** Appended to each amount, e.g. " / mnd". */
@@ -40,17 +41,23 @@ export function BarList({
   previousName?: string;
   /** Per category key, the names inside it (lib/categories categoryParts). */
   parts?: ReadonlyMap<string, CategoryPart[]>;
+  /** Per row, a fill colour: the list then doubles as a pie chart's legend. */
+  colors?: string[];
 }) {
   const max = Math.max(...rows.map((r) => r.total), 0);
 
   return (
     <ul className="space-y-4">
-      {rows.map((r) => {
+      {rows.map((r, i) => {
+        const color = colors?.[i];
         const inside = r.other ? undefined : parts?.get(quickAddKey(r.label));
         const row = (
           <>
               <div className="flex items-baseline justify-between gap-3 text-sm">
                 <span className="flex min-w-0 items-center gap-1 font-medium">
+                {color ? (
+                  <span aria-hidden className="mr-1 size-2.5 shrink-0 rounded-full" style={{ background: color }} />
+                ) : null}
                 <span className="truncate">{r.label}</span>
                 {inside ? (
                   <ChevronDown
@@ -73,7 +80,10 @@ export function BarList({
                     "h-full min-w-1 rounded-full",
                     r.other ? "bg-muted-foreground/50" : "bg-chart-up",
                   )}
-                  style={{ width: max > 0 ? `${(r.total / max) * 100}%` : "0%" }}
+                  style={{
+                    width: max > 0 ? `${(r.total / max) * 100}%` : "0%",
+                    ...(color ? { background: color } : {}),
+                  }}
                 />
               </div>
 

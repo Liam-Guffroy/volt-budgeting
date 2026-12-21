@@ -373,9 +373,10 @@ its value against the euro put into it (buys minus sales, plus its value at
 the start of a period). Items under *Verkocht* open it too, cut off a week
 after the last sale; at the end the gap between the lines is the result.
 
-*Dividend* (`dividend-columns.tsx`) shows the net dividend per month, or per
-quarter when the period is longer than two years, with who paid in each
-column's tooltip, and next to it the total per holding. Check: the sum of all cash
+*Dividend en rente* (`dividend-columns.tsx`) shows net dividend (teal) with
+interest on cash stacked on top (amber) per month, or per quarter when the
+period is longer than two years, with who paid in each column's tooltip, and
+next to it the total per holding plus the interest. Check: the sum of all cash
 movements equals BUX's own cash balance.
 
 ## Jaaroverzicht

@@ -9,8 +9,11 @@ export interface DividendColumn {
   label: string;
   /** "maart 2026" or "1e kwartaal 2026" */
   fullLabel: string;
+  /** Dividend plus interest. */
   total: number;
-  /** Who paid, largest first. */
+  dividend: number;
+  interest: number;
+  /** Who paid dividend, largest first. */
   parts: { name: string; amount: number }[];
 }
 
@@ -21,9 +24,10 @@ const tick = new Intl.NumberFormat("nl-BE", {
 });
 
 /**
- * Dividend received per month or quarter. One series, so one colour and no
- * legend. Each slot is a button (tap or focus on phones) with a tooltip naming
- * who paid; a table view sits underneath.
+ * Dividend and interest received per month or quarter, stacked: dividend
+ * (teal) at the bottom, interest (amber) on top with a 2px gap. Each slot is a
+ * button (tap or focus on phones) with a tooltip naming who paid; a table view
+ * sits underneath (the amber is light on white, so the numbers stay readable).
  */
 export function DividendColumns({ columns }: { columns: DividendColumn[] }) {
   const { hi, ticks } = niceScale(columns.map((c) => c.total), 3);
@@ -33,6 +37,14 @@ export function DividendColumns({ columns }: { columns: DividendColumn[] }) {
 
   return (
     <div>
+      <div className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+        <span className="flex items-center gap-1.5">
+          <span aria-hidden className="size-2.5 rounded-sm bg-chart-up" /> Dividend
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span aria-hidden className="size-2.5 rounded-sm bg-chart-5" /> Rente
+        </span>
+      </div>
       <div className="flex">
         <div className="relative h-44 w-12 shrink-0" aria-hidden>
           {ticks.map((t) => (
@@ -70,9 +82,22 @@ export function DividendColumns({ columns }: { columns: DividendColumn[] }) {
                 {c.total > 0 ? (
                   <span
                     aria-hidden
-                    className="absolute bottom-0 left-1/2 w-[min(24px,70%)] -translate-x-1/2 rounded-t-[4px] bg-chart-up"
+                    className="absolute bottom-0 left-1/2 flex w-[min(24px,70%)] -translate-x-1/2 flex-col-reverse gap-[2px]"
                     style={{ height: `max(2px, ${pct(c.total)}%)` }}
-                  />
+                  >
+                    {c.dividend > 0 ? (
+                      <span
+                        className={cn("min-h-[2px] bg-chart-up", c.interest > 0 ? "" : "rounded-t-[4px]")}
+                        style={{ flexGrow: c.dividend, flexBasis: 0 }}
+                      />
+                    ) : null}
+                    {c.interest > 0 ? (
+                      <span
+                        className="min-h-[2px] rounded-t-[4px] bg-chart-5"
+                        style={{ flexGrow: c.interest, flexBasis: 0 }}
+                      />
+                    ) : null}
+                  </span>
                 ) : null}
                 <span
                   aria-hidden
@@ -84,6 +109,22 @@ export function DividendColumns({ columns }: { columns: DividendColumn[] }) {
                 >
                   <span className="block text-xs text-muted-foreground">{c.fullLabel}</span>
                   <span className="block text-sm font-semibold tabular-nums">{formatEUR(c.total)}</span>
+                  {c.interest > 0 ? (
+                    <span className="mb-1 flex items-center justify-between gap-4 text-xs tabular-nums">
+                      <span className="flex items-center gap-1.5">
+                        <span className="size-2 rounded-sm bg-chart-5" /> Rente
+                      </span>
+                      <span>{formatEUR(c.interest)}</span>
+                    </span>
+                  ) : null}
+                  {c.dividend > 0 && c.interest > 0 ? (
+                    <span className="flex items-center justify-between gap-4 text-xs tabular-nums">
+                      <span className="flex items-center gap-1.5">
+                        <span className="size-2 rounded-sm bg-chart-up" /> Dividend
+                      </span>
+                      <span>{formatEUR(c.dividend)}</span>
+                    </span>
+                  ) : null}
                   {c.parts.slice(0, 5).map((p) => (
                     <span key={p.name} className="flex justify-between gap-4 text-xs tabular-nums">
                       <span className="max-w-48 truncate">{p.name}</span>
@@ -122,12 +163,13 @@ export function DividendColumns({ columns }: { columns: DividendColumn[] }) {
         <details className="mt-4 text-sm">
           <summary className="cursor-pointer text-muted-foreground">Bekijk als tabel</summary>
           <table className="mt-2 w-full tabular-nums">
-            <caption className="sr-only">Dividend per periode</caption>
+            <caption className="sr-only">Dividend en rente per periode</caption>
             <thead>
               <tr className="border-b border-border text-left text-xs text-muted-foreground">
                 <th className="pb-2 font-medium">Periode</th>
                 <th className="pb-2 font-medium">Van</th>
-                <th className="pb-2 text-right font-medium">Bedrag</th>
+                <th className="pb-2 text-right font-medium">Dividend</th>
+                <th className="pb-2 pl-3 text-right font-medium">Rente</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -140,7 +182,8 @@ export function DividendColumns({ columns }: { columns: DividendColumn[] }) {
                     <td className="py-2 align-top text-muted-foreground">
                       {c.parts.map((p) => p.name).join(", ")}
                     </td>
-                    <td className="py-2 text-right align-top">{formatEUR(c.total)}</td>
+                    <td className="py-2 text-right align-top">{c.dividend > 0 ? formatEUR(c.dividend) : "—"}</td>
+                    <td className="py-2 pl-3 text-right align-top">{c.interest > 0 ? formatEUR(c.interest) : "—"}</td>
                   </tr>
                 ))}
             </tbody>

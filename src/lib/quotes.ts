@@ -249,3 +249,84 @@ export async function saveSymbol(userId: number, assetId: string, symbol: string
       set: { symbol, manual: true, updatedAt: new Date() },
     });
 }
+
+export interface PriceSeries {
+  currency: string;
+  /** Closes in time order: unix seconds and the price as traded that day. */
+  points: { t: number; price: number }[];
+}
+
+/**
+ * Daily or weekly closes from `fromDay` to now, for the value-over-time chart.
+ * Like fetchCloseOn, the split adjustment is undone, so each close is the
+ * price per share as it was on that day.
+ */
+export async function fetchSeries(
+  symbol: string,
+  fromDay: string,
+  interval: "1d" | "1wk",
+): Promise<PriceSeries | null> {
+  const start = unix(fromDay) - 14 * DAY;
+  const data = (await getJson(
+    `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?period1=${start}&period2=${Math.floor(Date.now() / 1000)}&interval=${interval}&events=split`,
+    3600,
+  )) as {
+    chart?: {
+      result?: {
+        meta?: Record<string, unknown>;
+        timestamp?: number[];
+        indicators?: { quote?: { close?: (number | null)[] }[] };
+        events?: { splits?: Record<string, { date: number; numerator: number; denominator: number }> };
+      }[];
+    };
+  } | null;
+  const r = data?.chart?.result?.[0];
+  if (!r?.meta || typeof r.meta.currency !== "string") return null;
+  const times = r.timestamp ?? [];
+  const closes = r.indicators?.quote?.[0]?.close ?? [];
+  const splits = Object.values(r.events?.splits ?? {}).filter(
+    (x) => x.numerator > 0 && x.denominator > 0,
+  );
+  const points: { t: number; price: number }[] = [];
+  times.forEach((t, i) => {
+    const c = closes[i];
+    if (typeof c !== "number") return;
+    const factor = splits
+      .filter((x) => x.date > t)
+      .reduce((f, x) => f * (x.numerator / x.denominator), 1);
+    points.push({ t, price: c * factor });
+  });
+  return { currency: r.meta.currency, points };
+}
+
+/** Symbols for these shares (looked up and remembered like loadPrices does). */
+export async function symbolsFor(
+  userId: number,
+  assets: { assetId: string; name: string; currency: string | null; lastPrice: number | null }[],
+): Promise<Map<string, string>> {
+  const known = new Map(
+    (await db.select().from(assetSymbols).where(eq(assetSymbols.userId, userId))).map((r) => [
+      r.assetId,
+      r,
+    ]),
+  );
+  const out = new Map<string, string>();
+  await Promise.all(
+    assets.map(async (a) => {
+      const row = known.get(a.assetId);
+      let symbol = row?.symbol ?? null;
+      if (!row || (!row.symbol && Date.now() - row.updatedAt.getTime() >= RETRY_MISSING_MS)) {
+        symbol = await resolveSymbol(a);
+        await db
+          .insert(assetSymbols)
+          .values({ userId, assetId: a.assetId, symbol, updatedAt: new Date() })
+          .onConflictDoUpdate({
+            target: [assetSymbols.userId, assetSymbols.assetId],
+            set: { symbol, updatedAt: new Date() },
+          });
+      }
+      if (symbol) out.set(a.assetId, symbol);
+    }),
+  );
+  return out;
+}

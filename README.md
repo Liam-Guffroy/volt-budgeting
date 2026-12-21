@@ -361,7 +361,13 @@ values the account at the close of the day before the start and at the end
 net deposits, and the percentage is Modified Dietz (deposits weighted by how
 long they were in). Old closing prices are multiplied back by later splits
 (Yahoo adjusts them, BUX's share counts are the real ones); a share without a
-price is valued at its last BUX trade price. Check: the sum of all cash
+price is valued at its last BUX trade price.
+
+*Waarde door de tijd* (`value-chart.tsx`, data from `valueSeries`) draws the
+value per day (periods up to about a year) or per week, against what was put
+in (or, for a period, the start value plus deposits since). It replays the
+transactions for share counts and cash and uses daily Yahoo closes even for
+weekly points: a weekly bar that straddles a split mixed before and after. Check: the sum of all cash
 movements equals BUX's own cash balance.
 
 ## Jaaroverzicht

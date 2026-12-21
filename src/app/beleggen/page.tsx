@@ -16,7 +16,8 @@ import { BarList } from "../statistieken/bar-list";
 import { CategoryPie, pieColor } from "../statistieken/category-pie";
 import { Heading, Tile } from "../statistieken/parts";
 import { ClearForm, ImportForm, PeriodPicker, SymbolForm } from "./forms";
-import { nextDay, periodReturn, previousDay, valueAt } from "./valuation";
+import { nextDay, periodReturn, previousDay, valueAt, valueSeries } from "./valuation";
+import { ValueChart } from "./value-chart";
 
 export const metadata = { title: "Beleggen — Volt" };
 
@@ -170,10 +171,13 @@ export default async function InvestingPage({
       ? preset.phrase
       : `van ${formatDay(periodStart)} tot ${to ? formatDay(to) : "nu"}`;
 
-  const [start, now] = await Promise.all([
+  const [start, now, series] = await Promise.all([
     from ? valueAt(userId, rows, previousDay(from)) : null,
     valueAt(userId, rows, to),
+    valueSeries(userId, rows, from, to, today),
   ]);
+  // The chart's last point is the same moment as the headline: live prices.
+  if (!to && series.length > 0) series[series.length - 1].value = now.total;
   const inPeriod = (r: InvestmentRow) => (!from || r.time >= from) && (!to || r.time < nextDay(to));
   const periodRows = rows.filter(inPeriod);
   const flows = buildPortfolio(periodRows);
@@ -351,6 +355,18 @@ export default async function InvestingPage({
             Resultaat = waarde op het einde − waarde bij de start − wat je inlegde. Dividend, rente,
             kosten en taks zitten erin. Het percentage houdt rekening met wanneer je geld bijstortte.
           </p>
+        </Card>
+
+        <Card className="p-6">
+          <Heading
+            title="Waarde door de tijd"
+            description={
+              from
+                ? `Wat alles waard was, naast de startwaarde plus wat je sindsdien inlegde (${periodLabel}).`
+                : "Wat alles waard was, naast wat je in totaal inlegde. Het verschil is je resultaat."
+            }
+          />
+          <ValueChart points={series} investedLabel={from ? "Start + ingelegd" : "Ingelegd"} />
         </Card>
 
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">

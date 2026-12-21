@@ -1,6 +1,6 @@
 import type { InvestmentRow } from "@/lib/bux";
-import { buildPortfolio, type Portfolio, type Position } from "@/lib/portfolio";
-import { loadPrices, type Priced } from "@/lib/quotes";
+import { buildPortfolio, isCash, kindOf, type Portfolio, type Position } from "@/lib/portfolio";
+import { fetchSeries, loadPrices, symbolsFor, type PriceSeries, type Priced } from "@/lib/quotes";
 
 /** The day after a day key. */
 export const nextDay = (day: string) => {
@@ -97,4 +97,133 @@ export function periodReturn(
   }, 0);
   const base = startValue + weighted;
   return base > 0 ? result / base : null;
+}
+
+export interface ValuePoint {
+  day: string;
+  /** Shares and funds at that day's close, plus cash. */
+  value: number;
+  /** Money put in: the value at the start of the period plus deposits since. */
+  invested: number;
+}
+
+/**
+ * The account's value over a period, for the chart: a point per day (periods
+ * up to about a year) or per week. Share counts and cash come from the
+ * transactions, prices from Yahoo's history; a share without a price counts
+ * at its last BUX trade price.
+ */
+export async function valueSeries(
+  userId: number,
+  rows: InvestmentRow[],
+  from: string | null,
+  to: string | null,
+  today: string,
+): Promise<ValuePoint[]> {
+  if (rows.length === 0) return [];
+  const sorted = [...rows].sort((a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : 0));
+  const first = sorted[0].time.slice(0, 10);
+  const startDay = from ? previousDay(from) : first;
+  const endDay = to ?? today;
+  const spanDays = (Date.parse(endDay) - Date.parse(startDay)) / 86400000;
+  const step = spanDays > 400 ? 7 : 1;
+  const days: string[] = [];
+  for (let d = startDay; d < endDay; ) {
+    days.push(d);
+    for (let i = 0; i < step; i++) d = nextDay(d);
+  }
+  days.push(endDay);
+
+  // Walk the transactions once, taking a snapshot at the end of each day.
+  const qty = new Map<string, number>();
+  const lastEur = new Map<string, number>();
+  let cash = 0;
+  let deposits = 0;
+  let i = 0;
+  const snaps = days.map((day) => {
+    const cutoff = nextDay(day);
+    for (; i < sorted.length && sorted[i].time < cutoff; i++) {
+      const r = sorted[i];
+      if (r.transfer === "ASSET_DEPOSIT" && r.assetId && r.quantity) {
+        qty.set(r.assetId, (qty.get(r.assetId) ?? 0) + r.quantity);
+        continue;
+      }
+      if (!isCash(r)) continue;
+      if (r.cashBalance !== null) cash = r.cashBalance;
+      const kind = kindOf(r);
+      if (kind === "deposit" || kind === "withdrawal") deposits += r.amount;
+      if ((kind === "buy" || kind === "sell") && r.assetId && r.quantity) {
+        const q = (qty.get(r.assetId) ?? 0) + (kind === "buy" ? r.quantity : -r.quantity);
+        qty.set(r.assetId, q < 1e-6 ? 0 : q);
+        lastEur.set(r.assetId, Math.abs(r.amount) / r.quantity);
+      }
+    }
+    return {
+      day,
+      cash,
+      deposits,
+      held: [...qty.entries()].filter(([, q]) => q > 1e-6),
+      lastEur: new Map(lastEur),
+    };
+  });
+
+  // Prices for every share held at some point in the period.
+  const held = new Set(snaps.flatMap((s) => s.held.map(([id]) => id)));
+  const info = buildPortfolio(sorted).positions.filter((p) => held.has(p.assetId));
+  const symbols = await symbolsFor(
+    userId,
+    info.map((p) => ({ assetId: p.assetId, name: p.name, currency: p.currency, lastPrice: p.lastPrice })),
+  );
+  // Always daily prices, even when the chart takes a point per week: a weekly
+  // bar that straddles a split mixes before and after, which made spikes.
+  const interval = "1d";
+  const series = new Map(
+    await Promise.all(
+      [...symbols.entries()].map(
+        async ([id, sym]) => [id, await fetchSeries(sym, startDay, interval)] as const,
+      ),
+    ),
+  );
+  const currencies = new Set(
+    [...series.values()].flatMap((s) => (s && s.currency !== "EUR" ? [s.currency] : [])),
+  );
+  const fx = new Map<string, { series: PriceSeries | null; scale: number }>();
+  for (const c of currencies) {
+    const pence = c === "GBp" || c === "GBX";
+    const code = pence ? "GBP" : c.toUpperCase();
+    fx.set(c, { series: await fetchSeries(`EUR${code}=X`, startDay, interval), scale: pence ? 100 : 1 });
+  }
+  const at = (s: PriceSeries | null | undefined, endUnix: number) => {
+    if (!s) return null;
+    let found: number | null = null;
+    for (const p of s.points) {
+      if (p.t >= endUnix) break;
+      found = p.price;
+    }
+    return found;
+  };
+
+  const baseline = from ? null : 0;
+  let startValue = 0;
+  return snaps.map((s, k) => {
+    const endUnix = Date.parse(`${nextDay(s.day)}T00:00:00Z`) / 1000;
+    let value = s.cash;
+    for (const [id, q] of s.held) {
+      const ser = series.get(id);
+      const price = at(ser, endUnix);
+      let eur: number | null = null;
+      if (price !== null && ser) {
+        if (ser.currency === "EUR") eur = price;
+        else {
+          const f = fx.get(ser.currency);
+          const rate = at(f?.series, endUnix);
+          if (rate) eur = price / (rate * (f?.scale ?? 1));
+        }
+      }
+      value += q * (eur ?? s.lastEur.get(id) ?? 0);
+    }
+    if (k === 0) startValue = value;
+    const invested = baseline === null ? startValue + (s.deposits - snaps[0].deposits) : s.deposits;
+    return { day: s.day, value, invested };
+  });
 }

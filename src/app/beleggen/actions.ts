@@ -5,6 +5,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { investmentRows } from "@/db/schema";
 import { parseBux, rowKey } from "@/lib/bux";
+import { fetchQuote, saveSymbol } from "@/lib/quotes";
 import { requireUser } from "@/lib/session";
 
 export interface ImportState {
@@ -74,4 +75,27 @@ export async function clearInvestments(): Promise<void> {
   const userId = await requireUser();
   await db.delete(investmentRows).where(eq(investmentRows.userId, userId));
   revalidatePath("/beleggen");
+}
+
+export interface SymbolState {
+  error?: string;
+  ok?: boolean;
+}
+
+/** Price a share from a Yahoo Finance symbol of your choice (empty: automatic). */
+export async function setSymbol(_prev: SymbolState, formData: FormData): Promise<SymbolState> {
+  const userId = await requireUser();
+  const assetId = String(formData.get("assetId") ?? "").trim();
+  const symbol = String(formData.get("symbol") ?? "").trim().toUpperCase();
+  if (!assetId) return { error: "Onbekend aandeel." };
+  if (symbol === "") {
+    await saveSymbol(userId, assetId, null);
+  } else {
+    if (!/^[A-Z0-9.^=-]{1,20}$/.test(symbol)) return { error: "Dat is geen geldige ticker." };
+    const quote = await fetchQuote(symbol);
+    if (!quote) return { error: `Geen koers gevonden voor ${symbol}.` };
+    await saveSymbol(userId, assetId, quote.symbol);
+  }
+  revalidatePath("/beleggen");
+  return { ok: true };
 }

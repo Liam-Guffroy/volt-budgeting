@@ -269,3 +269,23 @@ export const investmentRows = pgTable(
   },
   (t) => [uniqueIndex("investment_rows_user_key").on(t.userId, t.rowKey)],
 );
+
+/**
+ * Which Yahoo Finance symbol prices a share on /beleggen (lib/quotes.ts).
+ * Found automatically from the ISIN; `manual` when set by hand. A null symbol
+ * means nothing was found (tried again after a day).
+ */
+export const assetSymbols = pgTable(
+  "asset_symbols",
+  {
+    id: serial("id").primaryKey(),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    assetId: text("asset_id").notNull(),
+    symbol: text("symbol"),
+    manual: boolean("manual").notNull().default(false),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("asset_symbols_user_asset").on(t.userId, t.assetId)],
+);

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ChevronDown } from "lucide-react";
 import { asc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { investmentRows } from "@/db/schema";
@@ -7,17 +8,30 @@ import type { InvestmentRow } from "@/lib/bux";
 import { formatDay, formatEUR } from "@/lib/format";
 import { buildPortfolio, kindOf, listed, type RowKind } from "@/lib/portfolio";
 import type { CategoryStat } from "@/lib/stats";
+import { loadPrices } from "@/lib/quotes";
 import { requireUser } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import { AppHeader } from "../app-header";
 import { BarList } from "../statistieken/bar-list";
 import { CategoryPie, pieColor } from "../statistieken/category-pie";
 import { Heading, Tile } from "../statistieken/parts";
-import { ClearForm, ImportForm } from "./forms";
+import { ClearForm, ImportForm, SymbolForm } from "./forms";
 
 export const metadata = { title: "Beleggen — Volt" };
 
 const quantity = new Intl.NumberFormat("nl-BE", { maximumFractionDigits: 4 });
+const percent = new Intl.NumberFormat("nl-BE", {
+  style: "percent",
+  maximumFractionDigits: 1,
+  signDisplay: "exceptZero",
+});
+const clock = new Intl.DateTimeFormat("nl-BE", {
+  day: "numeric",
+  month: "short",
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: "Europe/Brussels",
+});
 const signedEUR = (n: number) => (n > 0.005 ? "+" : "") + formatEUR(n);
 const tone = (n: number) =>
   n > 0.005
@@ -123,20 +137,44 @@ export default async function InvestingPage({
   const sold = p.positions
     .filter((x) => x.sold > 0)
     .sort((a, b) => Math.abs(b.realized) - Math.abs(a.realized));
+  const prices = await loadPrices(
+    userId,
+    open.map((x) => ({
+      assetId: x.assetId,
+      name: x.name,
+      currency: x.currency,
+      lastPrice: x.lastPrice,
+    })),
+  );
+  const holdings = open.map((x) => {
+    const price = prices.get(x.assetId) ?? null;
+    const value = price ? price.eur * x.quantity : null;
+    return { ...x, price, value, gain: value === null ? null : value - x.cost };
+  });
+  const unpriced = holdings.filter((h) => h.value === null);
+  // Without a price a holding counts at what it cost.
+  const totalValue = holdings.reduce((t, h) => t + (h.value ?? h.cost), 0);
+  const unrealized = totalValue - p.openCost;
+  const priceTimes = [...prices.values()].map((q) => q.time).filter((t) => t > 0);
+  const latestPrice = priceTimes.length > 0 ? Math.max(...priceTimes) : null;
   const netIn = p.deposited - p.withdrawn;
+  const totalResult = totalValue + (p.cash ?? 0) - netIn;
   const costs = p.subscriptionFees + p.tradingFees;
   const income = p.dividends + p.interest;
 
   // The donut: the six largest holdings by cost, the rest folded together.
-  const top = open.slice(0, 6);
-  const rest = open.slice(6);
-  const share = (v: number) => (p.openCost > 0 ? v / p.openCost : 0);
+  const byValue = [...holdings]
+    .map((h) => ({ ...h, worth: h.value ?? h.cost }))
+    .sort((a, b) => b.worth - a.worth);
+  const top = byValue.slice(0, 6);
+  const rest = byValue.slice(6);
+  const share = (v: number) => (totalValue > 0 ? v / totalValue : 0);
   const slices: CategoryStat[] = [
     ...top.map((x) => ({
       label: x.name,
-      total: x.cost,
+      total: x.worth,
       count: 1,
-      share: share(x.cost),
+      share: share(x.worth),
       other: false,
       previous: null,
     })),
@@ -144,9 +182,9 @@ export default async function InvestingPage({
       ? [
           {
             label: `Overige (${rest.length})`,
-            total: rest.reduce((t, x) => t + x.cost, 0),
+            total: rest.reduce((t, x) => t + x.worth, 0),
             count: rest.length,
-            share: share(rest.reduce((t, x) => t + x.cost, 0)),
+            share: share(rest.reduce((t, x) => t + x.worth, 0)),
             other: true,
             previous: null,
           },
@@ -175,25 +213,44 @@ export default async function InvestingPage({
 
       <div className="space-y-6">
         <Card className="p-6">
-          <p className="text-sm text-muted-foreground">Netto ingelegd bij BUX</p>
+          <p className="text-sm text-muted-foreground">Waarde van je beleggingen</p>
           <p className="mt-1 font-display text-5xl font-bold tracking-tight text-primary">
-            {formatEUR(netIn)}
+            {formatEUR(totalValue)}
           </p>
           <p className="mt-2 text-sm text-muted-foreground">
-            {formatEUR(p.deposited)} gestort
-            {p.withdrawn > 0 ? `, ${formatEUR(p.withdrawn)} opgenomen` : ""}
-            {p.bonus > 0 ? `, plus ${formatEUR(p.bonus)} bonus` : ""}. Van{" "}
-            {p.firstDate ? formatDay(p.firstDate) : "?"} tot {p.lastDate ? formatDay(p.lastDate) : "?"}.
+            <span className={cn("font-medium", tone(unrealized))}>
+              {signedEUR(unrealized)} ({percent.format(p.openCost > 0 ? unrealized / p.openCost : 0)})
+            </span>{" "}
+            op wat het kostte ({formatEUR(p.openCost)}).{" "}
+            {latestPrice
+              ? `Koersen van ${clock.format(new Date(latestPrice * 1000))}.`
+              : "Er konden geen koersen opgehaald worden."}
+            {unpriced.length > 0
+              ? ` Zonder koers, aan aankoopwaarde: ${unpriced.map((h) => h.name).join(", ")}.`
+              : ""}
           </p>
-          <dl className="mt-6 grid gap-4 border-t border-border pt-5 sm:grid-cols-3">
+          <dl className="mt-6 grid grid-cols-2 gap-4 border-t border-border pt-5 lg:grid-cols-4">
             <div>
-              <dt className="text-sm text-muted-foreground">Aankoopwaarde van wat je nu hebt</dt>
-              <dd className="mt-0.5 text-xl font-semibold tabular-nums">{formatEUR(p.openCost)}</dd>
+              <dt className="text-sm text-muted-foreground">Netto ingelegd</dt>
+              <dd className="mt-0.5 text-xl font-semibold tabular-nums">{formatEUR(netIn)}</dd>
+              <dd className="text-xs text-muted-foreground">
+                sinds {p.firstDate ? formatDay(p.firstDate) : "?"}
+                {p.bonus > 0 ? `, plus ${formatEUR(p.bonus)} bonus` : ""}
+              </dd>
             </div>
             <div>
               <dt className="text-sm text-muted-foreground">Cash op je rekening</dt>
               <dd className="mt-0.5 text-xl font-semibold tabular-nums">
                 {p.cash === null ? "—" : formatEUR(p.cash)}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-sm text-muted-foreground">Totaal resultaat</dt>
+              <dd className={cn("mt-0.5 text-xl font-semibold tabular-nums", tone(totalResult))}>
+                {signedEUR(totalResult)}
+              </dd>
+              <dd className="text-xs text-muted-foreground">
+                waarde + cash − ingelegd ({percent.format(netIn > 0 ? totalResult / netIn : 0)})
               </dd>
             </div>
             <div>
@@ -222,7 +279,7 @@ export default async function InvestingPage({
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
           <Card className="min-w-0 p-6 lg:col-span-2">
-            <Heading title="Verdeling" description="Wat je nu hebt, naar wat het kostte." />
+            <Heading title="Verdeling" description="Wat je nu hebt, naar wat het nu waard is." />
             <div className="space-y-6">
               <CategoryPie rows={slices} />
               <BarList rows={slices} colors={slices.map((_, i) => pieColor(slices, i))} />
@@ -232,38 +289,51 @@ export default async function InvestingPage({
           <Card className="min-w-0 p-6 lg:col-span-3">
             <Heading
               title="Wat je nu hebt"
-              description="Aantal, wat het kostte (gemiddelde aankoopprijs) en het dividend dat het opbracht."
+              description="Wat het kostte, wat het nu waard is en het verschil."
             />
             <div className="-mx-6 overflow-x-auto px-6">
-              <table className="w-full min-w-[30rem] text-sm">
+              <table className="w-full min-w-[32rem] text-sm">
                 <thead>
                   <tr className="border-b border-border text-left text-xs text-muted-foreground">
                     <th className="pb-2 font-medium">Naam</th>
-                    <th className="pb-2 text-right font-medium">Aantal</th>
-                    <th className="pb-2 text-right font-medium">Kostprijs</th>
-                    <th className="pb-2 text-right font-medium">Per stuk</th>
-                    <th className="pb-2 text-right font-medium">Dividend</th>
+                    <th className="pb-2 pl-4 text-right font-medium">Aantal</th>
+                    <th className="pb-2 pl-4 text-right font-medium">Kostprijs</th>
+                    <th className="pb-2 pl-4 text-right font-medium">Waarde</th>
+                    <th className="pb-2 pl-4 text-right font-medium">Resultaat</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
-                  {open.map((x) => (
+                  {byValue.map((x) => (
                     <tr key={x.assetId}>
                       <td className="max-w-[14rem] py-2.5 pr-3">
                         <p className="truncate font-medium" title={x.name}>
                           {x.name}
                         </p>
-                        <p className="text-xs text-muted-foreground">
-                          {x.trades} {x.trades === 1 ? "aankoop" : "transacties"}, sinds{" "}
-                          {formatDay(x.firstDate)}
+                        <p className="truncate text-xs text-muted-foreground">
+                          {x.price
+                            ? `koers ${quantity.format(x.price.price)} ${x.price.currency}`
+                            : "geen koers"}
+                          {x.cost > 0 ? ` · betaald ${formatEUR(x.cost / x.quantity)}/stuk` : ""}
                         </p>
                       </td>
-                      <td className="py-2.5 text-right tabular-nums">{quantity.format(x.quantity)}</td>
-                      <td className="py-2.5 text-right tabular-nums">{formatEUR(x.cost)}</td>
-                      <td className="py-2.5 text-right tabular-nums text-muted-foreground">
-                        {x.cost > 0 ? formatEUR(x.cost / x.quantity) : "—"}
+                      <td className="py-2.5 pl-4 text-right tabular-nums">{quantity.format(x.quantity)}</td>
+                      <td className="py-2.5 pl-4 text-right tabular-nums text-muted-foreground">
+                        {formatEUR(x.cost)}
                       </td>
-                      <td className="py-2.5 text-right tabular-nums text-muted-foreground">
-                        {x.dividends > 0 ? formatEUR(x.dividends) : "—"}
+                      <td className="py-2.5 pl-4 text-right font-medium tabular-nums">
+                        {x.value === null ? "—" : formatEUR(x.value)}
+                      </td>
+                      <td className={cn("py-2.5 pl-4 text-right tabular-nums", tone(x.gain ?? 0))}>
+                        {x.gain === null ? (
+                          "—"
+                        ) : (
+                          <>
+                            <span className="block">{signedEUR(x.gain)}</span>
+                            {x.cost > 0 ? (
+                              <span className="block text-xs">{percent.format(x.gain / x.cost)}</span>
+                            ) : null}
+                          </>
+                        )}
                       </td>
                     </tr>
                   ))}
@@ -272,21 +342,59 @@ export default async function InvestingPage({
                   <tr className="border-t border-border font-semibold">
                     <td className="pt-2.5">Samen</td>
                     <td />
-                    <td className="pt-2.5 text-right tabular-nums">{formatEUR(p.openCost)}</td>
-                    <td />
-                    <td className="pt-2.5 text-right tabular-nums">
-                      {formatEUR(open.reduce((t, x) => t + x.dividends, 0))}
+                    <td className="pt-2.5 pl-4 text-right tabular-nums">{formatEUR(p.openCost)}</td>
+                    <td className="pt-2.5 pl-4 text-right tabular-nums">{formatEUR(totalValue)}</td>
+                    <td className={cn("pt-2.5 pl-4 text-right tabular-nums", tone(unrealized))}>
+                      {signedEUR(unrealized)}
                     </td>
                   </tr>
                 </tfoot>
               </table>
             </div>
             <p className="mt-4 text-xs text-muted-foreground">
-              De export bevat geen actuele koersen, dus dit is wat je betaalde, niet wat het nu waard
-              is. Aandelen uit een splitsing of spin-off tellen mee zonder kostprijs.
+              Koersen van Yahoo Finance, tot een kwartier vertraagd en omgerekend naar euro. Aandelen
+              uit een splitsing of spin-off hebben geen kostprijs.
             </p>
           </Card>
         </div>
+
+        <Card className="p-6">
+          <details className="group">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
+              <span>
+                <span className="block font-display text-lg font-bold">Koersbronnen</span>
+                <span className="block text-sm text-muted-foreground">
+                  Welke beursnotering bij welk aandeel hoort. Klopt er een niet, vul dan de
+                  Yahoo-ticker in (bv. VWCE.DE); leeg laten is automatisch.
+                </span>
+              </span>
+              <ChevronDown
+                aria-hidden
+                className="size-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180"
+              />
+            </summary>
+            <ul className="mt-5 divide-y divide-border">
+              {byValue.map((x) => (
+                <li key={x.assetId} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                  <div className="min-w-0 flex-1 basis-56">
+                    <p className="truncate text-sm font-medium">{x.name}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {x.assetId}
+                      {x.price
+                        ? ` · ${x.price.symbol} op ${x.price.exchange}, ${quantity.format(x.price.price)} ${x.price.currency}${x.price.manual ? " (zelf gekozen)" : ""}`
+                        : " · geen koers gevonden"}
+                    </p>
+                  </div>
+                  <SymbolForm
+                    assetId={x.assetId}
+                    symbol={x.price?.manual ? x.price.symbol : null}
+                    label={x.name}
+                  />
+                </li>
+              ))}
+            </ul>
+          </details>
+        </Card>
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <Card className="min-w-0 p-6">

@@ -347,7 +347,12 @@ quantity too. It shows net deposits, cash, BUX's realised result on sales,
 dividend and interest, fees, beurstaks (TOB), the holdings at average cost
 (with a donut), a per-year table, what was sold, and a filterable list of
 transactions. Shares from splits and spin-offs count at no cost. The export has
-no current prices, so there is no market value. Check: the sum of all cash
+no current prices; those come from Yahoo Finance (`src/lib/quotes.ts`: public
+chart and search endpoints, no key, cached 15 minutes, only ISINs and tickers
+are sent). Each share's symbol is found once from its ISIN (or name) and
+stored in `asset_symbols`: the listing in BUX's currency closest to the last
+BUX price wins; *Koersbronnen* lets you set a ticker by hand. Foreign prices
+are converted with Yahoo's EUR rates. Check: the sum of all cash
 movements equals BUX's own cash balance.
 
 ## Jaaroverzicht

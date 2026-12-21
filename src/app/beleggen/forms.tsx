@@ -4,7 +4,13 @@ import { useActionState, useId, useRef, useState } from "react";
 import { FileUp, Trash2 } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { clearInvestments, importBux, type ImportState } from "./actions";
+import {
+  clearInvestments,
+  importBux,
+  setSymbol,
+  type ImportState,
+  type SymbolState,
+} from "./actions";
 
 const initial: ImportState = {};
 
@@ -65,6 +71,48 @@ export function ClearForm() {
         <Trash2 aria-hidden />
         Ingelezen gegevens wissen
       </Button>
+    </form>
+  );
+}
+
+const noSymbol: SymbolState = {};
+
+/** Change which listing prices a share. */
+export function SymbolForm({
+  assetId,
+  symbol,
+  label,
+}: {
+  assetId: string;
+  symbol: string | null;
+  label: string;
+}) {
+  const [state, formAction, pending] = useActionState(setSymbol, noSymbol);
+  const id = useId();
+  return (
+    <form action={formAction} className="flex flex-wrap items-center gap-2">
+      <input type="hidden" name="assetId" value={assetId} />
+      <label htmlFor={id} className="sr-only">
+        Ticker voor {label}
+      </label>
+      <input
+        id={id}
+        name="symbol"
+        defaultValue={symbol ?? ""}
+        placeholder="automatisch"
+        autoCapitalize="characters"
+        autoComplete="off"
+        spellCheck={false}
+        className="h-9 w-32 rounded-xl border border-border bg-card px-3 text-sm uppercase placeholder:normal-case focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      />
+      <Button type="submit" variant="outline" size="sm" disabled={pending}>
+        {pending ? "Bezig…" : "Opslaan"}
+      </Button>
+      {state.error ? (
+        <p role="alert" className="basis-full text-xs text-[var(--color-negative)]">
+          {state.error}
+        </p>
+      ) : null}
     </form>
   );
 }

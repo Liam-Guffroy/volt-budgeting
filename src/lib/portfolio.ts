@@ -30,6 +30,8 @@ export interface Position {
   /** The last trade price, in the share's own currency (not today's price). */
   lastPrice: number | null;
   currency: string | null;
+  /** Euro per share at the last trade: a stand-in when no price is found. */
+  lastEur: number | null;
   open: boolean;
 }
 
@@ -167,6 +169,7 @@ export function buildPortfolio(input: InvestmentRow[]): Portfolio {
         lastDate: r.time.slice(0, 10),
         lastPrice: null,
         currency: null,
+        lastEur: null,
         open: false,
       };
       positions.set(id, pos);
@@ -218,6 +221,7 @@ export function buildPortfolio(input: InvestmentRow[]): Portfolio {
         pos.lastDate = r.time.slice(0, 10);
         pos.lastPrice = r.price;
         pos.currency = r.assetCurrency;
+        if (r.quantity) pos.lastEur = paid / r.quantity;
         if (r.assetName) pos.name = r.assetName;
         y.bought += paid;
         break;
@@ -235,6 +239,7 @@ export function buildPortfolio(input: InvestmentRow[]): Portfolio {
           pos.cost = 0;
         }
         pos.sold += amount;
+        if (qty) pos.lastEur = amount / qty;
         pos.realized += r.profitLoss ?? 0;
         pos.trades += 1;
         pos.lastDate = r.time.slice(0, 10);

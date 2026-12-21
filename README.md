@@ -352,7 +352,16 @@ chart and search endpoints, no key, cached 15 minutes, only ISINs and tickers
 are sent). Each share's symbol is found once from its ISIN (or name) and
 stored in `asset_symbols`: the listing in BUX's currency closest to the last
 BUX price wins; *Koersbronnen* lets you set a ticker by hand. Foreign prices
-are converted with Yahoo's EUR rates. Check: the sum of all cash
+are converted with Yahoo's EUR rates. The headline is the account value
+(holdings plus cash), as BUX shows it.
+
+A period (`?van=&tot=`: Alles, Dit jaar, 12 maanden, Vorig jaar or two dates)
+values the account at the close of the day before the start and at the end
+(`src/app/beleggen/valuation.ts`), so the result is end value − start value −
+net deposits, and the percentage is Modified Dietz (deposits weighted by how
+long they were in). Old closing prices are multiplied back by later splits
+(Yahoo adjusts them, BUX's share counts are the real ones); a share without a
+price is valued at its last BUX trade price. Check: the sum of all cash
 movements equals BUX's own cash balance.
 
 ## Jaaroverzicht

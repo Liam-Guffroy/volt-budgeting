@@ -4,6 +4,9 @@ import { useActionState, useId, useRef, useState } from "react";
 import { FileUp, Trash2 } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import Link from "next/link";
+import { Label } from "@/components/ui/label";
+import { DatePicker } from "../date-picker";
 import {
   clearInvestments,
   importBux,
@@ -114,5 +117,70 @@ export function SymbolForm({
         </p>
       ) : null}
     </form>
+  );
+}
+
+/**
+ * Which stretch of time the page looks at: quick choices, or two dates. A
+ * plain GET form, so the period is in the address and survives a reload.
+ */
+export function PeriodPicker({
+  today,
+  first,
+  from,
+  to,
+  presets,
+}: {
+  today: string;
+  first: string;
+  from: string | null;
+  to: string | null;
+  presets: { key: string; label: string; href: string; active: boolean }[];
+}) {
+  const custom = (from !== null || to !== null) && !presets.some((p) => p.active);
+  const [open, setOpen] = useState(custom);
+  const ids = { from: useId(), to: useId() };
+  const chip = (active: boolean) =>
+    cn(
+      "rounded-full border px-3 py-1.5 text-sm transition-colors",
+      active
+        ? "border-primary bg-primary text-primary-foreground"
+        : "border-border bg-card hover:bg-muted",
+    );
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="mr-1 text-sm text-muted-foreground">Periode</span>
+        {presets.map((p) => (
+          <Link key={p.key} href={p.href} aria-current={p.active ? "page" : undefined} className={chip(p.active)}>
+            {p.label}
+          </Link>
+        ))}
+        <button type="button" className={chip(custom || open)} aria-expanded={open} onClick={() => setOpen(!open)}>
+          Kies data
+        </button>
+      </div>
+      {open ? (
+        <form method="get" action="/beleggen" className="flex flex-wrap items-end gap-3">
+          <div className="space-y-1.5">
+            <Label htmlFor={ids.from}>Van</Label>
+            <DatePicker id={ids.from} name="van" defaultValue={from ?? first} min={first} max={today} />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor={ids.to}>Tot</Label>
+            <DatePicker
+              id={ids.to}
+              name="tot"
+              defaultValue={to ?? ""}
+              min={first}
+              max={today}
+              optional
+              placeholder="Vandaag"
+            />
+          </div>
+          <Button type="submit">Toon</Button>
+        </form>
+      ) : null}
+    </div>
   );
 }

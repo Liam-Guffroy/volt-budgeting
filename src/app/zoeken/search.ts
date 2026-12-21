@@ -1,5 +1,5 @@
 import "server-only";
-import { and, desc, eq, ilike } from "drizzle-orm";
+import { and, count, desc, eq, ilike, sql, sum } from "drizzle-orm";
 import { db } from "@/db";
 import { oneTimeExpenses, oneTimeIncomes } from "@/db/schema";
 
@@ -11,6 +11,9 @@ export function toEntryKind(value: unknown): EntryKind {
   return ENTRY_KINDS.find((k) => k === value) ?? "alle";
 }
 
+/** Entries per page: the first load, and each "Toon meer" after it. */
+export const PAGE_SIZE = 100;
+
 export interface FoundEntry {
   id: number;
   kind: "kosten" | "inkomsten";
@@ -20,25 +23,43 @@ export interface FoundEntry {
   amount: number;
 }
 
+type EntryTable = typeof oneTimeExpenses | typeof oneTimeIncomes;
+
+/** Where a page of results ended: the next one starts right after this entry. */
+export type EntryCursor = Pick<FoundEntry, "date" | "id" | "kind">;
+
+/** This account's rows, optionally only names containing `query`. */
+function matching(table: EntryTable, userId: number, query: string) {
+  // % and _ are wildcards in LIKE; escape them so they match literally.
+  const q = query.trim();
+  return and(
+    eq(table.userId, userId),
+    q ? ilike(table.name, `%${q.replace(/[\\%_]/g, "\\$&")}%`) : undefined,
+  );
+}
+
 /**
  * This account's one-time entries across all months, newest first, optionally
  * narrowed to names containing `query` (case-insensitive). Shared by the search
- * page and the CSV export so both always agree.
+ * page and the CSV export so both always agree. Without `page` it loads every
+ * match (the export); with it, at most `limit` entries following `after`.
  */
 export async function searchEntries(
   userId: number,
   query: string,
   kind: EntryKind,
+  page?: { limit: number; after?: EntryCursor },
 ): Promise<FoundEntry[]> {
-  // % and _ are wildcards in LIKE; escape them so they match literally.
-  const q = query.trim();
-  const pattern = q ? `%${q.replace(/[\\%_]/g, "\\$&")}%` : null;
-
-  const find = async (
-    table: typeof oneTimeExpenses | typeof oneTimeIncomes,
-    as: FoundEntry["kind"],
-  ): Promise<FoundEntry[]> => {
-    const rows = await db
+  const find = async (table: EntryTable, as: FoundEntry["kind"]): Promise<FoundEntry[]> => {
+    const after = page?.after;
+    // The two tables number their rows separately, so a cost and an income can
+    // share a date and id. Costs come first then: the income is still to come.
+    const past = after
+      ? as === "inkomsten" && after.kind === "kosten"
+        ? sql`(${table.entryDate}, ${table.id}) <= (${after.date}::date, ${after.id}::int)`
+        : sql`(${table.entryDate}, ${table.id}) < (${after.date}::date, ${after.id}::int)`
+      : undefined;
+    const rows = db
       .select({
         id: table.id,
         date: table.entryDate,
@@ -46,11 +67,13 @@ export async function searchEntries(
         amount: table.amount,
       })
       .from(table)
-      .where(
-        and(eq(table.userId, userId), pattern ? ilike(table.name, pattern) : undefined),
-      )
+      .where(and(matching(table, userId, query), past))
       .orderBy(desc(table.entryDate), desc(table.id));
-    return rows.map((r) => ({ ...r, kind: as, amount: Number(r.amount) }));
+    return (await (page ? rows.limit(page.limit) : rows)).map((r) => ({
+      ...r,
+      kind: as,
+      amount: Number(r.amount),
+    }));
   };
 
   const [costs, incomes] = await Promise.all([
@@ -58,7 +81,26 @@ export async function searchEntries(
     kind === "kosten" ? [] : find(oneTimeIncomes, "inkomsten"),
   ]);
 
-  return [...costs, ...incomes].sort(
+  // The sort is stable, so on a tie the cost stays ahead of the income.
+  const all = [...costs, ...incomes].sort(
     (a, b) => b.date.localeCompare(a.date) || b.id - a.id,
   );
+  return page ? all.slice(0, page.limit) : all;
+}
+
+/** How many entries match and what they add up to, worked out by the database. */
+export async function searchTotals(userId: number, query: string, kind: EntryKind) {
+  const total = async (table: EntryTable) => {
+    const [row] = await db
+      .select({ count: count(), sum: sum(table.amount) })
+      .from(table)
+      .where(matching(table, userId, query));
+    return { count: row.count, sum: Number(row.sum ?? 0) };
+  };
+  const none = { count: 0, sum: 0 };
+  const [costs, incomes] = await Promise.all([
+    kind === "inkomsten" ? none : total(oneTimeExpenses),
+    kind === "kosten" ? none : total(oneTimeIncomes),
+  ]);
+  return { costs, incomes, count: costs.count + incomes.count };
 }

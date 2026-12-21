@@ -225,7 +225,10 @@ without a due date are left out of that total (and the panel says so).
 
 `/zoeken` lists every one-time cost and income across all months, newest
 first and grouped per month, with a name search (case-insensitive; `%` and `_`
-are matched literally) and a kind filter. Two CSV downloads come from
+are matched literally) and a kind filter. It loads 100 entries at a time: "Toon
+meer" fetches the next page after the last entry on screen (date and id, on the
+`(user_id, entry_date, id)` indexes), and the count and totals are worked out
+by the database. The CSV still holds every match. Two CSV downloads come from
 `/export`: the list as filtered (`?soort=eenmalig&q=…&type=…`) and the
 recurring costs (`?soort=vast`). The route answers 401 without a session.
 

@@ -1,6 +1,7 @@
 import {
   boolean,
   date,
+  index,
   integer,
   jsonb,
   numeric,
@@ -67,32 +68,42 @@ export const expenses = pgTable("expenses", {
 // Unlike `expenses` these don't recur, so they only affect their own month —
 // which is what makes browsing past months meaningful. `month` is always
 // `entryDate`'s "YYYY-MM" (set together on insert) and is what lists query by.
-export const oneTimeExpenses = pgTable("one_time_expenses", {
-  id: serial("id").primaryKey(),
-  userId: integer("user_id")
-    .notNull()
-    .references(() => users.id, { onDelete: "cascade" }),
-  month: text("month").notNull(),
-  entryDate: date("entry_date", { mode: "string" }).notNull(),
-  name: text("name").notNull(),
-  amount: numeric("amount", { precision: 12, scale: 2 }).notNull(),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-});
+export const oneTimeExpenses = pgTable(
+  "one_time_expenses",
+  {
+    id: serial("id").primaryKey(),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    month: text("month").notNull(),
+    entryDate: date("entry_date", { mode: "string" }).notNull(),
+    name: text("name").notNull(),
+    amount: numeric("amount", { precision: 12, scale: 2 }).notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  // Search pages through an account's entries by date, newest first.
+  (t) => [index("one_time_expenses_user_date_idx").on(t.userId, t.entryDate, t.id)],
+);
 
 // One-off income on a specific day, e.g. holiday pay in June or a refund. The
 // mirror image of `oneTimeExpenses`: it only lifts its own month, on top of the
 // regular monthly income in `settings`. Same month/entryDate pairing.
-export const oneTimeIncomes = pgTable("one_time_incomes", {
-  id: serial("id").primaryKey(),
-  userId: integer("user_id")
-    .notNull()
-    .references(() => users.id, { onDelete: "cascade" }),
-  month: text("month").notNull(),
-  entryDate: date("entry_date", { mode: "string" }).notNull(),
-  name: text("name").notNull(),
-  amount: numeric("amount", { precision: 12, scale: 2 }).notNull(),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-});
+export const oneTimeIncomes = pgTable(
+  "one_time_incomes",
+  {
+    id: serial("id").primaryKey(),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    month: text("month").notNull(),
+    entryDate: date("entry_date", { mode: "string" }).notNull(),
+    name: text("name").notNull(),
+    amount: numeric("amount", { precision: 12, scale: 2 }).notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  // Search pages through an account's entries by date, newest first.
+  (t) => [index("one_time_incomes_user_date_idx").on(t.userId, t.entryDate, t.id)],
+);
 
 // An account's own quick-add buttons, shown after the built-ins in
 // src/lib/quick-adds.ts. `frequency` is only set for kind = "recurring".

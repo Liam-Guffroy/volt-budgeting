@@ -1,20 +1,23 @@
-import Link from "next/link";
 import { Download, Search } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { formatDay, formatEUR } from "@/lib/format";
-import { formatMonth } from "@/lib/month";
+import { formatEUR } from "@/lib/format";
 import { requireUser } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import { AppHeader } from "../app-header";
-import { ENTRY_KINDS, searchEntries, toEntryKind, type EntryKind } from "./search";
+import { Results } from "./results";
+import {
+  ENTRY_KINDS,
+  PAGE_SIZE,
+  searchEntries,
+  searchTotals,
+  toEntryKind,
+  type EntryKind,
+} from "./search";
 
 export const metadata = { title: "Zoeken — Volt" };
-
-/** More than this and the page shows the newest ones; the export still has all. */
-const LIMIT = 300;
 
 const KIND_LABELS: Record<EntryKind, string> = {
   alle: "Kosten en inkomsten",
@@ -32,23 +35,13 @@ export default async function SearchPage({
   const q = (params.q ?? "").trim().slice(0, 120);
   const kind = toEntryKind(params.soort);
 
-  const found = await searchEntries(userId, q, kind);
-  const shown = found.slice(0, LIMIT);
-  const costs = found.filter((e) => e.kind === "kosten");
-  const incomes = found.filter((e) => e.kind === "inkomsten");
-  const sum = (list: typeof found) => list.reduce((t, e) => t + e.amount, 0);
+  const [entries, totals] = await Promise.all([
+    searchEntries(userId, q, kind, { limit: PAGE_SIZE }),
+    searchTotals(userId, q, kind),
+  ]);
 
   const exportQuery = new URLSearchParams({ soort: "eenmalig", type: kind });
   if (q) exportQuery.set("q", q);
-
-  // Entries grouped under their month, in the order they come (newest first).
-  const months: { month: string; entries: typeof shown }[] = [];
-  for (const e of shown) {
-    const month = e.date.slice(0, 7);
-    const last = months[months.length - 1];
-    if (last?.month === month) last.entries.push(e);
-    else months.push({ month, entries: [e] });
-  }
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8">
@@ -95,10 +88,10 @@ export default async function SearchPage({
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
             <p className="text-sm text-muted-foreground">
               <span className="font-medium text-foreground">
-                {found.length} {found.length === 1 ? "post" : "posten"}
+                {totals.count.toLocaleString("nl-BE")} {totals.count === 1 ? "post" : "posten"}
               </span>
-              {costs.length > 0 ? `, kosten ${formatEUR(sum(costs))}` : ""}
-              {incomes.length > 0 ? `, inkomsten ${formatEUR(sum(incomes))}` : ""}
+              {totals.costs.count > 0 ? `, kosten ${formatEUR(totals.costs.sum)}` : ""}
+              {totals.incomes.count > 0 ? `, inkomsten ${formatEUR(totals.incomes.sum)}` : ""}
             </p>
             <div className="flex flex-wrap gap-2">
               {/* Plain links, not <Link>: these download a file. */}
@@ -120,7 +113,7 @@ export default async function SearchPage({
           </div>
         </Card>
 
-        {found.length === 0 ? (
+        {totals.count === 0 ? (
           <Card className="p-6">
             <p className="text-sm text-muted-foreground">
               {q
@@ -129,51 +122,15 @@ export default async function SearchPage({
             </p>
           </Card>
         ) : (
-          months.map(({ month, entries }) => (
-            <section key={month}>
-              <div className="mb-2 flex items-baseline justify-between gap-3">
-                <h2 className="font-display text-lg font-bold">{formatMonth(month)}</h2>
-                <Link
-                  href={`/?month=${month}`}
-                  className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-                >
-                  Open in planner
-                </Link>
-              </div>
-              <Card className="overflow-hidden">
-                <ul className="divide-y divide-border">
-                  {entries.map((e) => (
-                    <li key={`${e.kind}-${e.id}`} className="flex items-center gap-3 px-4 py-3">
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate font-medium">{e.name}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {e.kind === "kosten" ? "Eenmalige kost" : "Eenmalig inkomen"} op{" "}
-                          <time dateTime={e.date}>{formatDay(e.date)}</time>
-                        </p>
-                      </div>
-                      <p
-                        className={cn(
-                          "tabular-nums font-medium",
-                          e.kind === "inkomsten" && "text-[var(--color-positive)]",
-                        )}
-                      >
-                        {e.kind === "inkomsten" ? "+ " : ""}
-                        {formatEUR(e.amount)}
-                      </p>
-                    </li>
-                  ))}
-                </ul>
-              </Card>
-            </section>
-          ))
+          // A new search (or a changed list) starts again from the first page.
+          <Results
+            key={`${kind}|${q}|${totals.count}`}
+            first={entries}
+            total={totals.count}
+            query={q}
+            kind={kind}
+          />
         )}
-
-        {found.length > LIMIT ? (
-          <p className="text-sm text-muted-foreground">
-            De nieuwste {LIMIT} van {found.length} posten worden getoond. Verfijn je
-            zoekopdracht, of exporteer de lijst om alles te zien.
-          </p>
-        ) : null}
       </div>
     </div>
   );

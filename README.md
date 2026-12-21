@@ -373,10 +373,12 @@ its value against the euro put into it (buys minus sales, plus its value at
 the start of a period). Items under *Verkocht* open it too, cut off a week
 after the last sale; at the end the gap between the lines is the result.
 
-*Dividend en rente* (`dividend-columns.tsx`) shows net dividend (teal) with
+*Dividend en rente* (`stacked-columns.tsx`, bucketed by `buckets` in the page) shows net dividend (teal) with
 interest on cash stacked on top (amber) per month, or per quarter when the
 period is longer than two years, with who paid in each column's tooltip, and
-next to it the total per holding plus the interest. Check: the sum of all cash
+next to it the total per holding plus the interest. *Kosten en taks* uses the same chart for the
+subscription, trading fees and TOB (blue, orange, purple), with the split
+next to it and the total as a share of what was deposited. Check: the sum of all cash
 movements equals BUX's own cash balance.
 
 ## Jaaroverzicht

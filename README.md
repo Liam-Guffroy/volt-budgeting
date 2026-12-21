@@ -239,6 +239,27 @@ The CSV is written for Belgian Excel (`src/lib/csv.ts`): semicolons, decimal
 commas, `dd/mm/yyyy`, a UTF-8 byte-order mark, and a leading apostrophe on
 names that start with `=`, `+`, `-` or `@` so Excel can't run them as formulas.
 
+## Nightly backup
+
+`npm run backup` (`scripts/backup.mjs`) writes every table of the database,
+all rows, to `D:\Backups\volt\volt-YYYY-MM-DD.json` (or `VOLT_BACKUP_DIR`),
+keeps the newest 30 and logs to `backup.log` there. It writes at most one file
+per day (Brussels date); `--force` writes again. The file holds password
+hashes and financial data, so the folder stays out of git and private.
+
+On this PC a Windows scheduled task, **Volt backup**, runs it through
+`scripts/backup-hidden.vbs` (no console window) at 03:00 and two minutes
+after logon, with "run as soon as possible after a missed start". A night the
+PC was off is caught up when it starts. To recreate the task:
+
+```powershell
+$action = New-ScheduledTaskAction -Execute "wscript.exe" -Argument '"D:\Projectjes\Personal\volt\scripts\backup-hidden.vbs"'
+$night = New-ScheduledTaskTrigger -Daily -At 3am
+$logon = New-ScheduledTaskTrigger -AtLogOn -User "$env:USERDOMAIN\$env:USERNAME"; $logon.Delay = "PT2M"
+$settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -RunOnlyIfNetworkAvailable -ExecutionTimeLimit (New-TimeSpan -Minutes 10)
+Register-ScheduledTask -TaskName "Volt backup" -Action $action -Trigger $night,$logon -Settings $settings
+```
+
 ## Budgets
 
 A budget is a monthly amount for one category of one-time costs (`budgets`

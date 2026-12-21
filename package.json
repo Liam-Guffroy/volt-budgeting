@@ -14,7 +14,8 @@
     "db:studio": "drizzle-kit studio",
     "user:create": "node scripts/create-user.mjs",
     "user:admin": "node scripts/set-admin.mjs",
-    "household": "node scripts/household.mjs"
+    "household": "node scripts/household.mjs",
+    "backup": "node scripts/backup.mjs"
   },
   "dependencies": {
     "class-variance-authority": "^0.7.1",

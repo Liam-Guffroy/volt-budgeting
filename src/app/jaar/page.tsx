@@ -16,7 +16,7 @@ import { formatDay, formatEUR } from "@/lib/format";
 import { ensureSnapshots, monthBases } from "@/lib/history";
 import { currentMonth, formatMonth, type MonthKey } from "@/lib/month";
 import { requireUser } from "@/lib/session";
-import { largest, topCategories, type DatedEntry } from "@/lib/stats";
+import { foldedParts, largest, topCategories, type DatedEntry } from "@/lib/stats";
 import { cn } from "@/lib/utils";
 import {
   countedMonths,
@@ -304,7 +304,12 @@ export default async function YearPage({
                 Nog geen eenmalige kosten in {year}.
               </Empty>
             ) : (
-              <BarList rows={categories} showCount parts={parts} />
+              <BarList
+                rows={categories}
+                showCount
+                parts={parts}
+                otherParts={foldedParts(inCategories(costs, links), categories)}
+              />
             )}
           </Card>
 

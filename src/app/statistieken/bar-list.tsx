@@ -31,6 +31,7 @@ export function BarList({
   previousName,
   parts,
   colors,
+  otherParts,
 }: {
   rows: CategoryStat[];
   /** Appended to each amount, e.g. " / mnd". */
@@ -43,6 +44,8 @@ export function BarList({
   parts?: ReadonlyMap<string, CategoryPart[]>;
   /** Per row, a fill colour: the list then doubles as a pie chart's legend. */
   colors?: string[];
+  /** What the folded "Overige" row is made of, so it can be opened too. */
+  otherParts?: CategoryPart[];
 }) {
   const max = Math.max(...rows.map((r) => r.total), 0);
 
@@ -50,7 +53,7 @@ export function BarList({
     <ul className="space-y-4">
       {rows.map((r, i) => {
         const color = colors?.[i];
-        const inside = r.other ? undefined : parts?.get(quickAddKey(r.label));
+        const inside = r.other ? otherParts : parts?.get(quickAddKey(r.label));
         const row = (
           <>
               <div className="flex items-baseline justify-between gap-3 text-sm">

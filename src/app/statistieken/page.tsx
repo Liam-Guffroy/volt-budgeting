@@ -28,6 +28,7 @@ import {
   dayOf,
   inMonth,
   largest,
+  foldedParts,
   recurringBreakdown,
   topCategories,
   totalOf,
@@ -200,6 +201,10 @@ export default async function StatisticsPage({
   }));
   const trendAverage = trend.reduce((t, m) => t + m.total, 0) / trend.length;
   const recurring = recurringBreakdown(inCategories(basis.expenses, links), 4);
+  const recurringMonthly = inCategories(basis.expenses, links).map((e) => ({
+    name: e.name,
+    amount: monthlyEquivalent(e),
+  }));
   // What each category is made of, for the bars' dropdowns.
   const costParts = categoryParts(costs, links);
   const recurringParts = categoryParts(
@@ -366,6 +371,7 @@ export default async function StatisticsPage({
               <BarList
                 parts={costParts}
                 rows={categories}
+                otherParts={foldedParts(inCategories(costs, links), categories)}
                 colors={categories.map((_, i) => pieColor(categories, i))}
                 showCount
                 previousName={prevCosts.length > 0 ? prevName : undefined}
@@ -425,7 +431,12 @@ export default async function StatisticsPage({
                 Nog geen terugkerende kosten.
               </Empty>
             ) : (
-              <BarList rows={recurring} suffix=" / mnd" parts={recurringParts} />
+              <BarList
+                rows={recurring}
+                suffix=" / mnd"
+                parts={recurringParts}
+                otherParts={foldedParts(recurringMonthly, recurring)}
+              />
             )}
           </Card>
         </div>

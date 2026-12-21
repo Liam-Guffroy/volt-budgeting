@@ -376,7 +376,11 @@ export default async function InvestingPage({
             />
             <div className="space-y-6">
               <CategoryPie rows={slices} />
-              <BarList rows={slices} colors={slices.map((_, i) => pieColor(slices, i))} />
+              <BarList
+                rows={slices}
+                colors={slices.map((_, i) => pieColor(slices, i))}
+                otherParts={rest.map((x) => ({ name: x.name, total: x.value, count: 1 }))}
+              />
             </div>
           </Card>
 

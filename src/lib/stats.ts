@@ -198,3 +198,17 @@ export function niceScale(
   for (let t = lo; t <= hi + step / 2; t += step) ticks.push(Math.round(t * 100) / 100);
   return { lo, hi, ticks };
 }
+
+/**
+ * What a list from `topCategories` folded into "Overige": the groups after the
+ * shown ones, largest first, so that row can be opened too.
+ */
+export function foldedParts(
+  entries: { name: string; amount: number }[],
+  rows: CategoryStat[],
+): { name: string; total: number; count: number }[] {
+  const shown = rows.filter((r) => !r.other).length;
+  return topCategories(entries, Number.POSITIVE_INFINITY)
+    .slice(shown)
+    .map((r) => ({ name: r.label, total: r.total, count: r.count }));
+}

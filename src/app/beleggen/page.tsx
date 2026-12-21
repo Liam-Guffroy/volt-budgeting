@@ -73,6 +73,8 @@ const FILTERS: { key: string; label: string; kinds: RowKind[] | null }[] = [
 ];
 
 const SHOWN = 60;
+/** Sold holdings shown before "Toon nog …"; about as tall as "Per jaar". */
+const SOLD_SHOWN = 6;
 
 /** Quick periods; anything else is picked with the two date fields. */
 function PRESETS(today: string) {
@@ -253,6 +255,28 @@ export default async function InvestingPage({
       line.length > 1 && Date.parse(line[1].day) - Date.parse(line[0].day) > 2 * 86400000;
     return line.slice(0, lastHeld + (weekly ? 2 : 8));
   };
+  const soldItem = (x: (typeof sold)[number]) => (
+    <SoldItem
+      key={x.assetId}
+      label={x.name}
+      points={soldLine(x.assetId)}
+      investedLabel={from ? "Start + ingelegd" : "Ingelegd"}
+      summary={
+        <>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-medium">{x.name}</span>
+            <span className="block text-xs text-muted-foreground">
+              verkocht voor {formatEUR(x.sold)}
+              {x.open ? ", deels nog in bezit" : ""}
+            </span>
+          </span>
+          <span className={cn("text-sm font-medium tabular-nums", tone(x.gain))}>
+            {signedEUR(x.gain)}
+          </span>
+        </>
+      }
+    />
+  );
   const costs = flows.subscriptionFees + flows.tradingFees;
   const income = flows.dividends + flows.interest;
   const bucketFrom = (from ?? first).slice(0, 7);
@@ -782,40 +806,46 @@ export default async function InvestingPage({
             {sold.length === 0 ? (
               <p className="text-sm text-muted-foreground">Niets verkocht in deze periode.</p>
             ) : (
-              <ul className="divide-y divide-border">
-                {sold.map((x) => (
-                  <SoldItem
-                    key={x.assetId}
-                    label={x.name}
-                    points={soldLine(x.assetId)}
-                    investedLabel={from ? "Start + ingelegd" : "Ingelegd"}
-                    summary={
-                      <>
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-medium">{x.name}</span>
-                          <span className="block text-xs text-muted-foreground">
-                            verkocht voor {formatEUR(x.sold)}
-                            {x.open ? ", deels nog in bezit" : ""}
-                          </span>
-                        </span>
-                        <span className={cn("text-sm font-medium tabular-nums", tone(x.gain))}>
-                          {signedEUR(x.gain)}
-                        </span>
-                      </>
-                    }
-                  />
-                ))}
-              </ul>
+              <>
+                <ul className="divide-y divide-border">
+                  {sold.slice(0, SOLD_SHOWN).map((x) => soldItem(x))}
+                </ul>
+                {sold.length > SOLD_SHOWN ? (
+                  <details className="group">
+                    <summary className="mt-3 flex cursor-pointer list-none items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
+                      <span className="group-open:hidden">Toon nog {sold.length - SOLD_SHOWN}</span>
+                      <span className="hidden group-open:inline">Minder tonen</span>
+                      <ChevronDown
+                        aria-hidden
+                        className="size-4 transition-transform group-open:rotate-180 motion-reduce:transition-none"
+                      />
+                    </summary>
+                    <ul className="mt-3 divide-y divide-border border-t border-border pt-2.5">
+                      {sold.slice(SOLD_SHOWN).map((x) => soldItem(x))}
+                    </ul>
+                  </details>
+                ) : null}
+              </>
             )}
           </Card>
         </div>
 
         <Card className="scroll-mt-24 p-6" id="transacties">
-          <Heading
-            title="Transacties"
-            description={`${history.length} ${history.length === 1 ? "beweging" : "bewegingen"}, nieuwste eerst.`}
-          />
-          <nav aria-label="Soort transactie" className="mb-4 flex flex-wrap gap-2">
+          {/* Closed by default; a filter or "Alle tonen" link opens it again. */}
+          <details className="group" open={Boolean(params.soort) || showAll}>
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
+            <span>
+              <span className="block font-display text-lg font-bold">Transacties</span>
+              <span className="block text-sm text-muted-foreground">
+                {history.length} {history.length === 1 ? "beweging" : "bewegingen"}, nieuwste eerst.
+              </span>
+            </span>
+            <ChevronDown
+              aria-hidden
+              className="size-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180"
+            />
+          </summary>
+          <nav aria-label="Soort transactie" className="mb-4 mt-5 flex flex-wrap gap-2">
             {FILTERS.map((f) => (
               <Link
                 key={f.key}
@@ -881,6 +911,7 @@ export default async function InvestingPage({
               Alle {history.length} tonen
             </Link>
           ) : null}
+          </details>
         </Card>
 
         <Card className="p-6">

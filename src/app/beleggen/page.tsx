@@ -18,6 +18,7 @@ import { Heading, Tile } from "../statistieken/parts";
 import { ClearForm, ImportForm, PeriodPicker, SymbolForm } from "./forms";
 import { nextDay, periodReturn, previousDay, valueAt, valueSeries } from "./valuation";
 import { ValueChart } from "./value-chart";
+import { HoldingRow } from "./holding-row";
 
 export const metadata = { title: "Beleggen — Volt" };
 
@@ -171,13 +172,19 @@ export default async function InvestingPage({
       ? preset.phrase
       : `van ${formatDay(periodStart)} tot ${to ? formatDay(to) : "nu"}`;
 
-  const [start, now, series] = await Promise.all([
+  const [start, now, { total: series, perAsset }] = await Promise.all([
     from ? valueAt(userId, rows, previousDay(from)) : null,
     valueAt(userId, rows, to),
     valueSeries(userId, rows, from, to, today),
   ]);
   // The chart's last point is the same moment as the headline: live prices.
   if (!to && series.length > 0) series[series.length - 1].value = now.total;
+  if (!to) {
+    for (const h of now.holdings) {
+      const line = perAsset.get(h.assetId);
+      if (line && line.length > 0) line[line.length - 1].value = h.value;
+    }
+  }
   const inPeriod = (r: InvestmentRow) => (!from || r.time >= from) && (!to || r.time < nextDay(to));
   const periodRows = rows.filter(inPeriod);
   const flows = buildPortfolio(periodRows);
@@ -405,8 +412,8 @@ export default async function InvestingPage({
               title={to ? `Wat je had op ${formatDay(to)}` : "Wat je nu hebt"}
               description={
                 from
-                  ? `Wat het kostte, wat het waard is en het resultaat ${periodLabel}.`
-                  : "Wat het kostte, wat het nu waard is en het verschil."
+                  ? `Wat het kostte, wat het waard is en het resultaat ${periodLabel}. Tik op een regel voor de grafiek.`
+                  : "Wat het kostte, wat het nu waard is en het verschil. Tik op een regel voor de grafiek."
               }
             />
             {/* Three columns, so it fits without scrolling sideways: the count,
@@ -421,29 +428,46 @@ export default async function InvestingPage({
               </thead>
               <tbody className="divide-y divide-border">
                 {holdings.map((x) => (
-                  <tr key={x.assetId}>
-                    <td className="py-2.5 align-top">
-                      <p className="line-clamp-2 break-words font-medium" title={x.name}>
-                        {x.name}
-                      </p>
-                      <p className="break-words text-xs text-muted-foreground">
-                        {quantity.format(x.quantity)} ×{" "}
-                        {x.price
-                          ? `${quantity.format(x.price.price)} ${x.price.currency}`
-                          : "geen koers"}
-                      </p>
-                    </td>
-                    <td className="py-2.5 pl-2 text-right align-top tabular-nums sm:pl-3">
-                      <p className="font-medium">{formatEUR(x.value)}</p>
-                      <p className="truncate text-xs text-muted-foreground">
-                        {x.cost > 0 ? `betaald ${formatEUR(x.cost)}` : "gratis gekregen"}
-                      </p>
-                    </td>
-                    <td className={cn("py-2.5 pl-2 text-right align-top tabular-nums sm:pl-3", tone(x.gain))}>
-                      <p>{signedEUR(x.gain)}</p>
-                      {x.base > 0 ? <p className="text-xs">{percent.format(x.gain / x.base)}</p> : null}
-                    </td>
-                  </tr>
+                  <HoldingRow
+                    key={x.assetId}
+                    label={x.name}
+                    points={perAsset.get(x.assetId) ?? []}
+                    investedLabel={from ? "Start + ingelegd" : "Ingelegd"}
+                    name={
+                      <>
+                        <span className="line-clamp-2 block break-words font-medium" title={x.name}>
+                          {x.name}
+                        </span>
+                        <span className="block break-words text-xs text-muted-foreground">
+                          {quantity.format(x.quantity)} ×{" "}
+                          {x.price
+                            ? `${quantity.format(x.price.price)} ${x.price.currency}`
+                            : "geen koers"}
+                        </span>
+                      </>
+                    }
+                    cells={
+                      <>
+                        <td className="py-2.5 pl-2 text-right align-top tabular-nums sm:pl-3">
+                          <p className="font-medium">{formatEUR(x.value)}</p>
+                          <p className="truncate text-xs text-muted-foreground">
+                            {x.cost > 0 ? `betaald ${formatEUR(x.cost)}` : "gratis gekregen"}
+                          </p>
+                        </td>
+                        <td
+                          className={cn(
+                            "py-2.5 pl-2 text-right align-top tabular-nums sm:pl-3",
+                            tone(x.gain),
+                          )}
+                        >
+                          <p>{signedEUR(x.gain)}</p>
+                          {x.base > 0 ? (
+                            <p className="text-xs">{percent.format(x.gain / x.base)}</p>
+                          ) : null}
+                        </td>
+                      </>
+                    }
+                  />
                 ))}
               </tbody>
               <tfoot>

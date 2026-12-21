@@ -32,7 +32,19 @@ export interface ChartPoint {
  * crosshair snaps to the nearest point and one tooltip lists both; arrow keys
  * do the same when the plot has focus. A table view lists every point.
  */
-export function ValueChart({ points, investedLabel }: { points: ChartPoint[]; investedLabel: string }) {
+export function ValueChart({
+  points,
+  investedLabel,
+  compact,
+  name,
+}: {
+  points: ChartPoint[];
+  investedLabel: string;
+  /** Lower, for inside a table row. */
+  compact?: boolean;
+  /** What the chart is about, for screen readers (default: the whole account). */
+  name?: string;
+}) {
   const [hover, setHover] = useState<number | null>(null);
   if (points.length < 2) return null;
 
@@ -81,7 +93,7 @@ export function ValueChart({ points, investedLabel }: { points: ChartPoint[]; in
       </div>
 
       <div className="flex">
-        <div className="relative h-64 w-16 shrink-0 sm:h-72" aria-hidden>
+        <div className={cn("relative w-16 shrink-0", compact ? "h-44" : "h-64 sm:h-72")} aria-hidden>
           {ticks.map((t) => (
             <span
               key={t}
@@ -96,8 +108,11 @@ export function ValueChart({ points, investedLabel }: { points: ChartPoint[]; in
         <div
           tabIndex={0}
           role="group"
-          aria-label="Waarde van je beleggingen door de tijd. Gebruik de pijltjestoetsen om een datum te kiezen."
-          className="relative h-64 flex-1 cursor-crosshair touch-pan-y rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-72"
+          aria-label={`Waarde van ${name ?? "je beleggingen"} door de tijd. Gebruik de pijltjestoetsen om een datum te kiezen.`}
+          className={cn(
+            "relative flex-1 cursor-crosshair touch-pan-y rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            compact ? "h-44" : "h-64 sm:h-72",
+          )}
           onPointerMove={(e) => {
             const rect = e.currentTarget.getBoundingClientRect();
             setHover(clamp(Math.round(((e.clientX - rect.left) / rect.width) * (n - 1))));

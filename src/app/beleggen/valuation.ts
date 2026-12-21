@@ -119,8 +119,8 @@ export async function valueSeries(
   from: string | null,
   to: string | null,
   today: string,
-): Promise<ValuePoint[]> {
-  if (rows.length === 0) return [];
+): Promise<{ total: ValuePoint[]; perAsset: Map<string, ValuePoint[]> }> {
+  if (rows.length === 0) return { total: [], perAsset: new Map() };
   const sorted = [...rows].sort((a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : 0));
   const first = sorted[0].time.slice(0, 10);
   const startDay = from ? previousDay(from) : first;
@@ -137,6 +137,8 @@ export async function valueSeries(
   // Walk the transactions once, taking a snapshot at the end of each day.
   const qty = new Map<string, number>();
   const lastEur = new Map<string, number>();
+  // Per share: euro put in by buying minus euro taken out by selling.
+  const netBought = new Map<string, number>();
   let cash = 0;
   let deposits = 0;
   let i = 0;
@@ -156,6 +158,7 @@ export async function valueSeries(
         const q = (qty.get(r.assetId) ?? 0) + (kind === "buy" ? r.quantity : -r.quantity);
         qty.set(r.assetId, q < 1e-6 ? 0 : q);
         lastEur.set(r.assetId, Math.abs(r.amount) / r.quantity);
+        netBought.set(r.assetId, (netBought.get(r.assetId) ?? 0) - r.amount);
       }
     }
     return {
@@ -164,6 +167,7 @@ export async function valueSeries(
       deposits,
       held: [...qty.entries()].filter(([, q]) => q > 1e-6),
       lastEur: new Map(lastEur),
+      netBought: new Map(netBought),
     };
   });
 
@@ -205,10 +209,17 @@ export async function valueSeries(
 
   const baseline = from ? null : 0;
   let startValue = 0;
-  return snaps.map((s, k) => {
+  const perAsset = new Map<string, ValuePoint[]>();
+  const assetStart = new Map<string, number>();
+  const total = snaps.map((s, k) => {
     const endUnix = Date.parse(`${nextDay(s.day)}T00:00:00Z`) / 1000;
     let value = s.cash;
-    for (const [id, q] of s.held) {
+    const heldNow = new Map(s.held);
+    // Every share held at some point in the period gets a point each day from
+    // its first one on (0 once sold), so its line can be drawn on its own.
+    for (const id of held) {
+      const q = heldNow.get(id) ?? 0;
+      if (!perAsset.has(id) && q === 0) continue;
       const ser = series.get(id);
       const price = at(ser, endUnix);
       let eur: number | null = null;
@@ -220,10 +231,30 @@ export async function valueSeries(
           if (rate) eur = price / (rate * (f?.scale ?? 1));
         }
       }
-      value += q * (eur ?? s.lastEur.get(id) ?? 0);
+      const worth = q * (eur ?? s.lastEur.get(id) ?? 0);
+      value += worth;
+      if (!perAsset.has(id)) {
+        perAsset.set(id, []);
+        // Money put in counts from here: in a period, the value at the start
+        // is the first "put in"; later, what was bought since its first day.
+        assetStart.set(
+          id,
+          k === 0
+            ? from
+              ? worth - (s.netBought.get(id) ?? 0)
+              : 0
+            : -(snaps[k - 1].netBought.get(id) ?? 0),
+        );
+      }
+      perAsset.get(id)!.push({
+        day: s.day,
+        value: worth,
+        invested: (assetStart.get(id) ?? 0) + (s.netBought.get(id) ?? 0),
+      });
     }
     if (k === 0) startValue = value;
     const invested = baseline === null ? startValue + (s.deposits - snaps[0].deposits) : s.deposits;
     return { day: s.day, value, invested };
   });
+  return { total, perAsset };
 }

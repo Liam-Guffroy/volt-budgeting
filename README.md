@@ -427,6 +427,21 @@ periods with a deposit and the largest period. Withdrawals are not stacked
 (that would add them up); they are named beside the chart. Check: the sum of all cash
 movements equals BUX's own cash balance.
 
+## Vermogen (net worth)
+
+`/vermogen` (in the menu) adds up the BUX account at live prices and the
+accounts filled in by hand, minus debts. `wealth_accounts` holds each account
+or debt and `wealth_balances` one amount per account per day, which holds until
+the next one; a debt is stored as a positive amount still owed. The math is in
+`src/lib/wealth.ts`. In these fields "15.000" is fifteen thousand.
+
+The chart (the same `value-chart.tsx` as Beleggen, without the grey line)
+starts at the first balance filled in, not at the first BUX trade: before that
+the total would be BUX alone and then jump. An account counts from its first
+balance, so older balances can be added to go further back. The difference with
+a month ago only shows when everything already counted then. What is set aside
+for bills (*Due dates*) isn't added: that money already sits on an account.
+
 ## Jaaroverzicht
 
 `/jaar?year=YYYY` puts a year side by side: what was left in total, income and

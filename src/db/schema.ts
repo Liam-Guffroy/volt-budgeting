@@ -300,3 +300,34 @@ export const assetSymbols = pgTable(
   },
   (t) => [uniqueIndex("asset_symbols_user_asset").on(t.userId, t.assetId)],
 );
+
+/**
+ * What someone owns or owes besides BUX, for /vermogen: a savings account, a
+ * house, a loan. `kind` is a key of WEALTH_KINDS in lib/wealth.ts.
+ */
+export const wealthAccounts = pgTable("wealth_accounts", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  kind: text("kind").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+/**
+ * What was on such an account on a day, one per day; it holds until the next
+ * one. A debt is stored as a positive amount still owed.
+ */
+export const wealthBalances = pgTable(
+  "wealth_balances",
+  {
+    id: serial("id").primaryKey(),
+    accountId: integer("account_id")
+      .notNull()
+      .references(() => wealthAccounts.id, { onDelete: "cascade" }),
+    day: date("day", { mode: "string" }).notNull(),
+    amount: numeric("amount", { precision: 14, scale: 2 }).notNull(),
+  },
+  (t) => [uniqueIndex("wealth_balances_account_day").on(t.accountId, t.day)],
+);

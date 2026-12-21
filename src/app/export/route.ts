@@ -13,6 +13,8 @@ import {
   quickAdds,
   settings,
   users,
+  wealthAccounts,
+  wealthBalances,
 } from "@/db/schema";
 import { FREQUENCIES, monthlyEquivalent } from "@/lib/budget";
 import { csvAmount, csvCell, csvDate, toCsv } from "@/lib/csv";
@@ -101,7 +103,7 @@ function csvResponse(filename: string, body: string): Response {
  */
 async function backup(userId: number, today: string): Promise<Response> {
   const mine = <T extends { userId: unknown }>(table: T) => eq(table.userId as never, userId);
-  const [account, setting, recurring, costs, incomes, budgetRows, links, own, quick, hidden, months, invest] =
+  const [account, setting, recurring, costs, incomes, budgetRows, links, own, quick, hidden, months, invest, wealth] =
     await Promise.all([
       db.select({ name: users.name }).from(users).where(eq(users.id, userId)),
       db.select().from(settings).where(mine(settings)),
@@ -115,6 +117,17 @@ async function backup(userId: number, today: string): Promise<Response> {
       db.select().from(hiddenQuickAdds).where(mine(hiddenQuickAdds)),
       db.select().from(monthSnapshots).where(mine(monthSnapshots)).orderBy(asc(monthSnapshots.month)),
       db.select().from(investmentRows).where(mine(investmentRows)).orderBy(asc(investmentRows.occurredAt)),
+      db
+        .select({
+          name: wealthAccounts.name,
+          kind: wealthAccounts.kind,
+          day: wealthBalances.day,
+          amount: wealthBalances.amount,
+        })
+        .from(wealthBalances)
+        .innerJoin(wealthAccounts, eq(wealthBalances.accountId, wealthAccounts.id))
+        .where(mine(wealthAccounts))
+        .orderBy(asc(wealthAccounts.id), asc(wealthBalances.day)),
     ]);
 
   // Drop the database's own bookkeeping from every row.
@@ -137,6 +150,7 @@ async function backup(userId: number, today: string): Promise<Response> {
     hiddenQuickAdds: clean(hidden),
     frozenMonths: clean(months),
     investmentTransactions: clean(invest),
+    wealthBalances: wealth,
   };
 
   return new Response(JSON.stringify(body, null, 2), {

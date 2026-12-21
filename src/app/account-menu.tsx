@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Download, LineChart, LogOut, Tags } from "lucide-react";
+import { Download, Landmark, LineChart, LogOut, Tags } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { logout } from "./actions";
 import { ThemeToggle } from "./theme-toggle";
@@ -14,6 +14,7 @@ import { ThemeToggle } from "./theme-toggle";
  */
 const LINK_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   beleggen: LineChart,
+  vermogen: Landmark,
   categorieen: Tags,
   gegevens: Download,
 };

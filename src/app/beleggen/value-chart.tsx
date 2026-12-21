@@ -23,7 +23,10 @@ const date = (day: string) => new Date(`${day}T00:00:00Z`);
 export interface ChartPoint {
   day: string;
   value: number;
-  invested: number;
+  /** Leave out on every point for a chart of the value alone. */
+  invested?: number;
+  /** What the value is made of, listed in the tooltip. */
+  parts?: { label: string; amount: number }[];
 }
 
 /**
@@ -34,12 +37,14 @@ export interface ChartPoint {
  */
 export function ValueChart({
   points,
-  investedLabel,
+  investedLabel = "Ingelegd",
+  valueLabel = "Waarde",
   compact,
   name,
 }: {
   points: ChartPoint[];
-  investedLabel: string;
+  investedLabel?: string;
+  valueLabel?: string;
   /** Lower, for inside a table row. */
   compact?: boolean;
   /** What the chart is about, for screen readers (default: the whole account). */
@@ -49,15 +54,17 @@ export function ValueChart({
   if (points.length < 2) return null;
 
   const n = points.length;
-  const { hi, ticks } = niceScale(points.flatMap((p) => [p.value, p.invested]));
+  const withInvested = points.some((p) => p.invested !== undefined);
+  // The scale always includes 0, and goes below it when the value does.
+  const { lo, hi, ticks } = niceScale(points.flatMap((p) => [p.value, p.invested ?? 0]));
   const x = (i: number) => (i / (n - 1)) * 100;
-  const y = (v: number) => (hi > 0 ? (v / hi) * 100 : 0);
+  const y = (v: number) => (hi > lo ? ((v - lo) / (hi - lo)) * 100 : 0);
   const path = (key: "value" | "invested") =>
     points
-      .map((p, i) => `${i === 0 ? "M" : "L"}${x(i).toFixed(3)} ${(100 - y(p[key])).toFixed(3)}`)
+      .map((p, i) => `${i === 0 ? "M" : "L"}${x(i).toFixed(3)} ${(100 - y(p[key] ?? 0)).toFixed(3)}`)
       .join(" ");
   const valuePath = path("value");
-  const areaPath = `${valuePath} L100 100 L0 100 Z`;
+  const areaPath = `${valuePath} L100 ${100 - y(0)} L0 ${100 - y(0)} Z`;
   const last = points[n - 1];
   const clamp = (i: number) => Math.max(0, Math.min(n - 1, i));
 
@@ -81,16 +88,18 @@ export function ValueChart({
 
   return (
     <figure className="space-y-3">
+      {withInvested ? (
       <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
         <span className="flex items-center gap-2">
           <span aria-hidden className="h-0.5 w-4 rounded-full bg-chart-up" />
-          Waarde
+          {valueLabel}
         </span>
         <span className="flex items-center gap-2 text-muted-foreground">
           <span aria-hidden className="h-0.5 w-4 rounded-full bg-muted-foreground/60" />
           {investedLabel}
         </span>
       </div>
+      ) : null}
 
       <div className="flex">
         <div className={cn("relative w-16 shrink-0", compact ? "h-44" : "h-64 sm:h-72")} aria-hidden>
@@ -108,7 +117,7 @@ export function ValueChart({
         <div
           tabIndex={0}
           role="group"
-          aria-label={`Waarde van ${name ?? "je beleggingen"} door de tijd. Gebruik de pijltjestoetsen om een datum te kiezen.`}
+          aria-label={`${valueLabel === "Waarde" ? `Waarde van ${name ?? "je beleggingen"}` : valueLabel} door de tijd. Gebruik de pijltjestoetsen om een datum te kiezen.`}
           className={cn(
             "relative flex-1 cursor-crosshair touch-pan-y rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring",
             compact ? "h-44" : "h-64 sm:h-72",
@@ -145,15 +154,17 @@ export function ValueChart({
             preserveAspectRatio="none"
             className="absolute inset-0 h-full w-full overflow-visible"
           >
-            <path
-              d={path("invested")}
-              fill="none"
-              strokeWidth={2}
-              strokeLinejoin="round"
-              strokeLinecap="round"
-              vectorEffect="non-scaling-stroke"
-              className="stroke-muted-foreground/60"
-            />
+            {withInvested ? (
+              <path
+                d={path("invested")}
+                fill="none"
+                strokeWidth={2}
+                strokeLinejoin="round"
+                strokeLinecap="round"
+                vectorEffect="non-scaling-stroke"
+                className="stroke-muted-foreground/60"
+              />
+            ) : null}
             <path d={areaPath} className="fill-chart-up/10" />
             <path
               d={valuePath}
@@ -202,22 +213,32 @@ export function ValueChart({
                 style={{ left: `${x(hover)}%`, marginLeft: x(hover) > 55 ? -10 : 10 }}
               >
                 <p className="mb-1 text-xs text-muted-foreground">{dayLabel.format(date(h.day))}</p>
-                <Row keyClass="bg-chart-up" value={euro.format(h.value)} name="waarde" />
-                <Row
-                  keyClass="bg-muted-foreground/60"
-                  value={euro.format(h.invested)}
-                  name={investedLabel.toLowerCase()}
-                />
-                <p
-                  className={cn(
-                    "mt-1 text-xs font-medium tabular-nums",
-                    h.value - h.invested >= 0
-                      ? "text-[var(--color-positive)]"
-                      : "text-[var(--color-negative)]",
-                  )}
-                >
-                  {signed(h.value - h.invested)} verschil
-                </p>
+                <Row keyClass="bg-chart-up" value={euro.format(h.value)} name={valueLabel.toLowerCase()} />
+                {h.invested !== undefined ? (
+                  <>
+                    <Row
+                      keyClass="bg-muted-foreground/60"
+                      value={euro.format(h.invested)}
+                      name={investedLabel.toLowerCase()}
+                    />
+                    <p
+                      className={cn(
+                        "mt-1 text-xs font-medium tabular-nums",
+                        h.value - h.invested >= 0
+                          ? "text-[var(--color-positive)]"
+                          : "text-[var(--color-negative)]",
+                      )}
+                    >
+                      {signed(h.value - h.invested)} verschil
+                    </p>
+                  </>
+                ) : null}
+                {h.parts?.map((p) => (
+                  <p key={p.label} className="mt-0.5 flex justify-between gap-4 text-xs tabular-nums">
+                    <span className="text-muted-foreground">{p.label}</span>
+                    <span>{euro.format(p.amount)}</span>
+                  </p>
+                ))}
               </div>
             </>
           ) : null}
@@ -242,12 +263,14 @@ export function ValueChart({
         </summary>
         <div className="mt-2 max-h-80 overflow-y-auto">
           <table className="w-full">
-            <caption className="sr-only">Waarde en ingelegd geld per datum</caption>
+            <caption className="sr-only">
+              {withInvested ? `${valueLabel} en ingelegd geld per datum` : `${valueLabel} per datum`}
+            </caption>
             <thead className="sticky top-0 bg-card">
               <tr className="text-left text-xs text-muted-foreground">
                 <th className="py-1 font-medium">Datum</th>
-                <th className="py-1 text-right font-medium">Waarde</th>
-                <th className="py-1 text-right font-medium">{investedLabel}</th>
+                <th className="py-1 text-right font-medium">{valueLabel}</th>
+                {withInvested ? <th className="py-1 text-right font-medium">{investedLabel}</th> : null}
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -255,7 +278,9 @@ export function ValueChart({
                 <tr key={p.day}>
                   <td className="py-1 tabular-nums">{dayLabel.format(date(p.day))}</td>
                   <td className="py-1 text-right tabular-nums">{euro.format(p.value)}</td>
-                  <td className="py-1 text-right tabular-nums">{euro.format(p.invested)}</td>
+                  {withInvested ? (
+                    <td className="py-1 text-right tabular-nums">{euro.format(p.invested ?? 0)}</td>
+                  ) : null}
                 </tr>
               ))}
             </tbody>

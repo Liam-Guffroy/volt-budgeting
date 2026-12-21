@@ -1,8 +1,5 @@
 import Link from "next/link";
 import { ChevronDown } from "lucide-react";
-import { asc, eq } from "drizzle-orm";
-import { db } from "@/db";
-import { investmentRows } from "@/db/schema";
 import { Card } from "@/components/ui/card";
 import type { InvestmentRow } from "@/lib/bux";
 import { formatDay, formatEUR } from "@/lib/format";
@@ -16,6 +13,7 @@ import { BarList } from "../statistieken/bar-list";
 import { CategoryPie, pieColor } from "../statistieken/category-pie";
 import { Heading, Tile } from "../statistieken/parts";
 import { ClearForm, ImportForm, PeriodPicker, SymbolForm } from "./forms";
+import { loadInvestmentRows } from "./rows";
 import { nextDay, periodReturn, previousDay, valueAt, valueSeries } from "./valuation";
 import { ValueChart } from "./value-chart";
 import { StackedColumns, type StackColumn, type StackSeries } from "./stacked-columns";
@@ -94,7 +92,6 @@ function PRESETS(today: string) {
   ] as { key: string; label: string; phrase: string; van?: string; tot?: string }[];
 }
 
-const n = (s: string | null) => (s === null ? null : Number(s));
 
 function label(r: InvestmentRow): string {
   if (r.type === "Subscription Fee") return "Abonnement";
@@ -116,28 +113,7 @@ export default async function InvestingPage({
 }) {
   const userId = await requireUser();
   const params = await searchParams;
-  const dbRows = await db
-    .select()
-    .from(investmentRows)
-    .where(eq(investmentRows.userId, userId))
-    .orderBy(asc(investmentRows.occurredAt));
-
-  const rows: InvestmentRow[] = dbRows.map((r) => ({
-    time: r.occurredAt,
-    category: r.category,
-    type: r.type,
-    transfer: r.transfer,
-    amount: Number(r.amount),
-    currency: r.currency,
-    cashBalance: n(r.cashBalance),
-    assetId: r.assetId,
-    assetName: r.assetName,
-    quantity: n(r.quantity),
-    price: n(r.price),
-    assetCurrency: r.assetCurrency,
-    profitLoss: n(r.profitLoss),
-    description: r.description,
-  }));
+  const rows = await loadInvestmentRows(userId);
 
   if (rows.length === 0) {
     return (

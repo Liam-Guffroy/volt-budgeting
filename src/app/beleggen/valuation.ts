@@ -14,6 +14,21 @@ export const previousDay = (day: string) => {
   return d.toISOString().slice(0, 10);
 };
 
+/**
+ * The days a chart from `start` to `end` has a point for: every day up to
+ * about a year, else one a week, always ending on `end`.
+ */
+export function sampleDays(start: string, end: string): string[] {
+  const step = (Date.parse(end) - Date.parse(start)) / 86400000 > 400 ? 7 : 1;
+  const days: string[] = [];
+  for (let d = start; d < end; ) {
+    days.push(d);
+    for (let i = 0; i < step; i++) d = nextDay(d);
+  }
+  days.push(end);
+  return days;
+}
+
 export interface Holding extends Position {
   price: Priced | null;
   /** In euro; from the price, else the last trade, else the cost. */
@@ -125,14 +140,7 @@ export async function valueSeries(
   const first = sorted[0].time.slice(0, 10);
   const startDay = from ? previousDay(from) : first;
   const endDay = to ?? today;
-  const spanDays = (Date.parse(endDay) - Date.parse(startDay)) / 86400000;
-  const step = spanDays > 400 ? 7 : 1;
-  const days: string[] = [];
-  for (let d = startDay; d < endDay; ) {
-    days.push(d);
-    for (let i = 0; i < step; i++) d = nextDay(d);
-  }
-  days.push(endDay);
+  const days = sampleDays(startDay, endDay);
 
   // Walk the transactions once, taking a snapshot at the end of each day.
   const qty = new Map<string, number>();

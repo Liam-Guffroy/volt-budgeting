@@ -1,12 +1,10 @@
-import { existsSync, mkdirSync, readdirSync, renameSync, unlinkSync, writeFileSync, appendFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
-import dotenv from "dotenv";
-import pg from "pg";
+import { existsSync, readdirSync, unlinkSync } from "node:fs";
+import { join } from "node:path";
+import { backupDir, dumpTables, log, pool, rowCount, writeBackup } from "./backup-lib.mjs";
 
 /**
  * Nightly backup of the whole database: every table in the public schema, all
- * rows, as one JSON file per day.
+ * rows, as one JSON file per day. Restore one with scripts/restore.mjs.
  *
  *   npm run backup                 write today's backup (skips if it exists)
  *   npm run backup -- --force      write it again anyway
@@ -19,63 +17,32 @@ import pg from "pg";
  */
 
 const KEEP = 30;
-const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-// The task starts in another folder, so load the project's .env explicitly.
-dotenv.config({ path: join(root, ".env") });
-
-const dir = process.env.VOLT_BACKUP_DIR || "D:\\Backups\\volt";
 const force = process.argv.includes("--force");
-const log = (msg) => {
-  const line = `${new Date().toISOString()} ${msg}\n`;
-  process.stdout.write(line);
-  try {
-    appendFileSync(join(dir, "backup.log"), line);
-  } catch {
-    // The folder may not exist yet on the very first error.
-  }
-};
-
 const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Brussels" }).format(new Date());
-const file = join(dir, `volt-${day}.json`);
+const file = join(backupDir, `volt-${day}.json`);
 
 async function main() {
-  mkdirSync(dir, { recursive: true });
   if (existsSync(file) && !force) {
     log(`skip: ${file} already exists`);
     return;
   }
-  if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is not set (.env)");
-
-  const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 1 });
+  const db = pool();
   try {
-    const { rows: names } = await pool.query(
-      `select table_name from information_schema.tables
-        where table_schema = 'public' and table_type = 'BASE TABLE'
-        order by table_name`,
-    );
-    const tables = {};
-    let total = 0;
-    for (const { table_name } of names) {
-      const { rows } = await pool.query(`select * from "${table_name.replaceAll('"', '""')}"`);
-      tables[table_name] = rows;
-      total += rows.length;
-    }
-    // Write to a temp name first, so a half-written file never looks finished.
-    const tmp = `${file}.tmp`;
-    writeFileSync(tmp, JSON.stringify({ createdAt: new Date().toISOString(), tables }));
-    renameSync(tmp, file);
-    log(`ok: ${file} (${names.length} tables, ${total} rows)`);
+    const tables = await dumpTables(db, "public");
+    writeBackup(file, tables);
+    log(`ok: ${file} (${Object.keys(tables).length} tables, ${rowCount(tables)} rows)`);
   } finally {
-    await pool.end();
+    await db.end();
   }
 
-  const old = readdirSync(dir)
+  // Only dated nightly files are pruned; "before restore" copies are kept.
+  const old = readdirSync(backupDir)
     .filter((f) => /^volt-\d{4}-\d{2}-\d{2}\.json$/.test(f))
     .sort()
     .reverse()
     .slice(KEEP);
   for (const f of old) {
-    unlinkSync(join(dir, f));
+    unlinkSync(join(backupDir, f));
     log(`removed old backup ${f}`);
   }
 }

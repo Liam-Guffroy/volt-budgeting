@@ -247,6 +247,25 @@ keeps the newest 30 and logs to `backup.log` there. It writes at most one file
 per day (Brussels date); `--force` writes again. The file holds password
 hashes and financial data, so the folder stays out of git and private.
 
+Dates and timestamps are stored as the exact text Postgres has (through
+`scripts/backup-lib.mjs`): as JS Dates they shift by the time zone.
+
+**Restoring** (`scripts/restore.mjs`):
+
+```bash
+npm run restore                          # list the backups
+npm run restore -- latest                # show what it would do, change nothing
+npm run restore -- volt-2026-12-20.json  # the same for that file
+npm run restore -- latest --yes          # do it
+```
+
+With `--yes` it first saves the current data as
+`volt-before-restore-<time>.json` (never pruned; restoring that undoes the
+restore), then empties and refills every table in one transaction, parents
+before children, and moves the id counters past the restored ids. Tables the
+backup lacks end up empty; columns added since get their defaults. Don't use
+the app meanwhile.
+
 On this PC a Windows scheduled task, **Volt backup**, runs it through
 `scripts/backup-hidden.vbs` (no console window) at 03:00 and two minutes
 after logon, with "run as soon as possible after a missed start". A night the

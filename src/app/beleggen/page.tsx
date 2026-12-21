@@ -273,6 +273,17 @@ export default async function InvestingPage({
         ? { series: 2, amount: -r.amount }
         : null,
   );
+  // Series 0 deposits, 1 bonus. Withdrawals are not stacked on top (that
+  // would add them); the card names them in words instead.
+  const depositColumns = buckets(periodRows, bucketFrom, bucketTo, (r, kind) =>
+    kind === "deposit" ? { series: 0, amount: r.amount } : kind === "bonus" ? { series: 1, amount: r.amount } : null,
+  );
+  const depositCount = periodRows.filter((r) => isCash(r) && kindOf(r) === "deposit").length;
+  const depositPeriods = depositColumns.filter((c) => c.values[0] > 0);
+  const biggestPeriod = depositPeriods.reduce<StackColumn | null>(
+    (best, c) => (!best || c.values[0] > best.values[0] ? c : best),
+    null,
+  );
   const allCosts = costs + flows.tax;
   const costBy: CategoryStat[] = [
     { label: "Abonnement", total: flows.subscriptionFees },
@@ -460,6 +471,68 @@ export default async function InvestingPage({
             {formatEUR(now.holdingsValue)} waard, {formatEUR(now.state.openCost)} betaald
           </Tile>
         </div>
+
+        {flows.deposited > 0 ? (
+          <Card className="min-w-0 p-6">
+            <Heading
+              title="Stortingen"
+              description={`${formatEUR(flows.deposited)} gestort ${periodLabel}, per ${
+                depositColumns[0]?.key.includes("Q") ? "kwartaal" : "maand"
+              }. Tik op een staaf voor het bedrag.`}
+            />
+            <div className="grid grid-cols-1 gap-8 lg:grid-cols-5">
+              <div className="min-w-0 lg:col-span-3">
+                <StackedColumns
+                  columns={depositColumns}
+                  series={flows.bonus > 0 ? DEPOSIT_SERIES : DEPOSIT_SERIES.slice(0, 1)}
+                  caption="Stortingen per periode"
+                />
+              </div>
+              <dl className="grid min-w-0 grid-cols-2 content-start gap-x-6 gap-y-4 lg:col-span-2">
+                <div>
+                  <dt className="text-sm text-muted-foreground">Aantal stortingen</dt>
+                  <dd className="text-lg font-semibold tabular-nums">{depositCount}</dd>
+                </div>
+                <div>
+                  <dt className="text-sm text-muted-foreground">Gemiddeld per storting</dt>
+                  <dd className="text-lg font-semibold tabular-nums">
+                    {formatEUR(depositCount > 0 ? flows.deposited / depositCount : 0)}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-sm text-muted-foreground">
+                    {depositColumns[0]?.key.includes("Q") ? "Kwartalen" : "Maanden"} met een storting
+                  </dt>
+                  <dd className="text-lg font-semibold tabular-nums">
+                    {depositPeriods.length} van {depositColumns.length}
+                  </dd>
+                </div>
+                {biggestPeriod ? (
+                  <div>
+                    <dt className="text-sm text-muted-foreground">
+                      Grootste {depositColumns[0]?.key.includes("Q") ? "kwartaal" : "maand"}
+                    </dt>
+                    <dd className="text-lg font-semibold tabular-nums">{formatEUR(biggestPeriod.values[0])}</dd>
+                    <dd className="text-xs text-muted-foreground">{biggestPeriod.fullLabel}</dd>
+                  </div>
+                ) : null}
+                {flows.bonus > 0 ? (
+                  <div>
+                    <dt className="text-sm text-muted-foreground">Bonus van BUX</dt>
+                    <dd className="text-lg font-semibold tabular-nums">{formatEUR(flows.bonus)}</dd>
+                  </div>
+                ) : null}
+                {flows.withdrawn > 0 ? (
+                  <div>
+                    <dt className="text-sm text-muted-foreground">Opgenomen</dt>
+                    <dd className="text-lg font-semibold tabular-nums">{formatEUR(flows.withdrawn)}</dd>
+                    <dd className="text-xs text-muted-foreground">niet in de grafiek</dd>
+                  </div>
+                ) : null}
+              </dl>
+            </div>
+          </Card>
+        ) : null}
 
         {income > 0 ? (
           <Card className="min-w-0 p-6">
@@ -837,6 +910,11 @@ const MONTHS_LONG = [
 const INCOME_SERIES: StackSeries[] = [
   { label: "Dividend", color: "var(--color-chart-up)" },
   { label: "Rente", color: "var(--color-chart-5)" },
+];
+
+const DEPOSIT_SERIES: StackSeries[] = [
+  { label: "Gestort", color: "var(--color-chart-1)" },
+  { label: "Bonus", color: "var(--color-chart-5)" },
 ];
 
 const COST_SERIES: StackSeries[] = [

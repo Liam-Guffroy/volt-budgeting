@@ -378,7 +378,10 @@ interest on cash stacked on top (amber) per month, or per quarter when the
 period is longer than two years, with who paid in each column's tooltip, and
 next to it the total per holding plus the interest. *Kosten en taks* uses the same chart for the
 subscription, trading fees and TOB (blue, orange, purple), with the split
-next to it and the total as a share of what was deposited. Check: the sum of all cash
+next to it and the total as a share of what was deposited. *Stortingen* uses it for
+deposits (blue) with BUX's bonus on top (amber), plus the count, average,
+periods with a deposit and the largest period. Withdrawals are not stacked
+(that would add them up); they are named beside the chart. Check: the sum of all cash
 movements equals BUX's own cash balance.
 
 ## Jaaroverzicht

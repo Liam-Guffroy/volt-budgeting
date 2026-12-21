@@ -102,7 +102,7 @@ export function StackedColumns({
                   key={c.key}
                   type="button"
                   aria-label={`${c.fullLabel}: ${formatEUR(sum)}${
-                    series.length > 1
+                    series.length > 1 && shown.length > 0
                       ? ` (${shown.map((x) => `${series[x.k].label.toLowerCase()} ${formatEUR(x.v)}`).join(", ")})`
                       : ""
                   }`}

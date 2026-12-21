@@ -18,6 +18,7 @@ import { Heading, Tile } from "../statistieken/parts";
 import { ClearForm, ImportForm, PeriodPicker, SymbolForm } from "./forms";
 import { nextDay, periodReturn, previousDay, valueAt, valueSeries } from "./valuation";
 import { ValueChart } from "./value-chart";
+import { DividendColumns, type DividendColumn } from "./dividend-columns";
 import { HoldingRow, SoldItem } from "./holding-row";
 
 export const metadata = { title: "Beleggen — Volt" };
@@ -254,6 +255,22 @@ export default async function InvestingPage({
   };
   const costs = flows.subscriptionFees + flows.tradingFees;
   const income = flows.dividends + flows.interest;
+  const dividendColumns = dividendBuckets(
+    periodRows,
+    (from ?? first).slice(0, 7),
+    (to ?? today).slice(0, 7),
+  );
+  const dividendBy: CategoryStat[] = [...flows.positions.values()]
+    .filter((x) => x.dividends > 0.005)
+    .sort((a, b) => b.dividends - a.dividends)
+    .map((x) => ({
+      label: x.name,
+      total: x.dividends,
+      count: 1,
+      share: flows.dividends > 0 ? x.dividends / flows.dividends : 0,
+      other: false,
+      previous: null,
+    }));
   const years = now.state.years.filter(
     (y) => y.year >= periodStart.slice(0, 4) && y.year <= end.slice(0, 4),
   );
@@ -406,6 +423,32 @@ export default async function InvestingPage({
             {formatEUR(now.holdingsValue)} waard, {formatEUR(now.state.openCost)} betaald
           </Tile>
         </div>
+
+        {flows.dividends > 0 ? (
+          <Card className="min-w-0 p-6">
+            <Heading
+              title="Dividend"
+              description={`${formatEUR(flows.dividends)} netto ontvangen ${periodLabel}, per ${
+                dividendColumns[0]?.key.includes("Q") ? "kwartaal" : "maand"
+              }. Tik op een staaf om te zien van wie.`}
+            />
+            <div className="grid grid-cols-1 gap-8 lg:grid-cols-5">
+              <div className="min-w-0 lg:col-span-3">
+                <DividendColumns columns={dividendColumns} />
+              </div>
+              <div className="min-w-0 lg:col-span-2">
+                <h3 className="mb-3 text-sm font-medium text-muted-foreground">Wie betaalde</h3>
+                <BarList rows={dividendBy.slice(0, 6)} />
+                {dividendBy.length > 6 ? (
+                  <p className="mt-3 text-xs text-muted-foreground">
+                    en {dividendBy.length - 6} andere samen{" "}
+                    {formatEUR(dividendBy.slice(6).reduce((n, x) => n + x.total, 0))}
+                  </p>
+                ) : null}
+              </div>
+            </div>
+          </Card>
+        ) : null}
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
           <Card className="min-w-0 p-6 lg:col-span-2">
@@ -709,4 +752,73 @@ export default async function InvestingPage({
       </div>
     </div>
   );
+}
+
+const MONTHS_SHORT = ["jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"];
+const MONTHS_LONG = [
+  "januari", "februari", "maart", "april", "mei", "juni",
+  "juli", "augustus", "september", "oktober", "november", "december",
+];
+
+/**
+ * Dividend per month between two "YYYY-MM" months (inclusive), or per quarter
+ * when that is more than two years. Empty buckets stay, so gaps show.
+ */
+function dividendBuckets(rows: InvestmentRow[], fromMonth: string, toMonth: string): DividendColumn[] {
+  const [fy, fm] = fromMonth.split("-").map(Number);
+  const [ty, tm] = toMonth.split("-").map(Number);
+  const months = (ty - fy) * 12 + (tm - fm) + 1;
+  const quarters = months > 24;
+  const keyOf = (y: number, m: number) =>
+    quarters ? `${y}-Q${Math.floor((m - 1) / 3) + 1}` : `${y}-${String(m).padStart(2, "0")}`;
+
+  const columns = new Map<string, DividendColumn & { byName: Map<string, number> }>();
+  let y = fy;
+  let m = quarters ? Math.floor((fm - 1) / 3) * 3 + 1 : fm;
+  let n = 0;
+  while (y < ty || (y === ty && m <= tm)) {
+    const key = keyOf(y, m);
+    const q = Math.floor((m - 1) / 3) + 1;
+    const label = quarters
+      ? q === 1 || (n === 0 && q <= 2)
+        ? String(y)
+        : ""
+      : months > 12
+        ? m === 1 || (n === 0 && m <= 10)
+          ? String(y)
+          : m % 3 === 1
+            ? MONTHS_SHORT[m - 1]
+            : ""
+        : MONTHS_SHORT[m - 1];
+    columns.set(key, {
+      key,
+      label,
+      fullLabel: quarters ? `${q}e kwartaal ${y}` : `${MONTHS_LONG[m - 1]} ${y}`,
+      total: 0,
+      parts: [],
+      byName: new Map(),
+    });
+    m += quarters ? 3 : 1;
+    if (m > 12) {
+      m -= 12;
+      y += 1;
+    }
+    n += 1;
+  }
+
+  for (const r of rows) {
+    if (!isCash(r) || kindOf(r) !== "dividend") continue;
+    const c = columns.get(keyOf(Number(r.time.slice(0, 4)), Number(r.time.slice(5, 7))));
+    if (!c) continue;
+    c.total += r.amount;
+    const name = r.assetName || "Onbekend";
+    c.byName.set(name, (c.byName.get(name) ?? 0) + r.amount);
+  }
+
+  return [...columns.values()].map(({ byName, ...c }) => ({
+    ...c,
+    parts: [...byName]
+      .map(([name, amount]) => ({ name, amount }))
+      .sort((a, b) => b.amount - a.amount),
+  }));
 }

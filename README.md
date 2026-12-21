@@ -371,7 +371,11 @@ weekly points: a weekly bar that straddles a split mixed before and after. Each 
 *Wat je nu hebt* opens the same chart for that holding (`holding-row.tsx`):
 its value against the euro put into it (buys minus sales, plus its value at
 the start of a period). Items under *Verkocht* open it too, cut off a week
-after the last sale; at the end the gap between the lines is the result. Check: the sum of all cash
+after the last sale; at the end the gap between the lines is the result.
+
+*Dividend* (`dividend-columns.tsx`) shows the net dividend per month, or per
+quarter when the period is longer than two years, with who paid in each
+column's tooltip, and next to it the total per holding. Check: the sum of all cash
 movements equals BUX's own cash balance.
 
 ## Jaaroverzicht

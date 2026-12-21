@@ -16,6 +16,7 @@ const PAGES = [
   { key: "beheer", href: "/beheer", label: "Beheer" },
   // Less used: in the account menu (desktop) and the drawer (phones), not
   // in the page tabs.
+  { key: "beleggen", href: "/beleggen", label: "Beleggen", menu: true },
   { key: "categorieen", href: "/categorieen", label: "Categorieën", menu: true },
   { key: "gegevens", href: "/gegevens", label: "Gegevens", menu: true },
 ] as const;

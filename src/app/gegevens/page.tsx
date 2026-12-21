@@ -12,7 +12,7 @@ const DOWNLOADS = [
     href: "/export?soort=alles",
     Icon: FileJson,
     title: "Volledige back-up",
-    text: "Alles in één bestand: inkomen, vaste en eenmalige posten, budgetten, categorieën, snelknoppen en afgesloten maanden.",
+    text: "Alles in één bestand: inkomen, vaste en eenmalige posten, budgetten, categorieën, snelknoppen, afgesloten maanden en je ingelezen BUX-transacties.",
     file: "JSON",
   },
   {

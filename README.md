@@ -333,6 +333,23 @@ lightness, chroma, colour-blind separation and contrast on the card surface —
 `--color-chart-1..4` are validated *in that order*, so re-run the checks before
 reordering or changing one.
 
+## Beleggen (BUX import)
+
+`/beleggen` (in the account menu / drawer) reads the transaction history CSV
+that the BUX Zero app exports. Rows are stored in `investment_rows`; a row key
+(time to the millisecond, transfer type, type, amount, asset) makes a re-import
+of the same or a newer, overlapping export add only what is new. *Ingelezen
+gegevens wissen* removes them all again.
+
+The overview (`src/lib/portfolio.ts`, pure) uses the euro cash rows: BUX writes
+a trade as a share row plus a cash row, and the cash row carries the share and
+quantity too. It shows net deposits, cash, BUX's realised result on sales,
+dividend and interest, fees, beurstaks (TOB), the holdings at average cost
+(with a donut), a per-year table, what was sold, and a filterable list of
+transactions. Shares from splits and spin-offs count at no cost. The export has
+no current prices, so there is no market value. Check: the sum of all cash
+movements equals BUX's own cash balance.
+
 ## Jaaroverzicht
 
 `/jaar?year=YYYY` puts a year side by side: what was left in total, income and

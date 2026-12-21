@@ -6,6 +6,7 @@ import {
   BarChart3,
   CalendarDays,
   Download,
+  LineChart,
   LogOut,
   Search,
   ShieldCheck,
@@ -33,6 +34,7 @@ const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   zoeken: Search,
   samen: Users,
   beheer: ShieldCheck,
+  beleggen: LineChart,
   categorieen: Tags,
   gegevens: Download,
 };

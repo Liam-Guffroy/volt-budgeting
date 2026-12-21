@@ -6,6 +6,7 @@ import {
   categoryLinks,
   expenses,
   hiddenQuickAdds,
+  investmentRows,
   monthSnapshots,
   oneTimeExpenses,
   oneTimeIncomes,
@@ -100,7 +101,7 @@ function csvResponse(filename: string, body: string): Response {
  */
 async function backup(userId: number, today: string): Promise<Response> {
   const mine = <T extends { userId: unknown }>(table: T) => eq(table.userId as never, userId);
-  const [account, setting, recurring, costs, incomes, budgetRows, links, own, quick, hidden, months] =
+  const [account, setting, recurring, costs, incomes, budgetRows, links, own, quick, hidden, months, invest] =
     await Promise.all([
       db.select({ name: users.name }).from(users).where(eq(users.id, userId)),
       db.select().from(settings).where(mine(settings)),
@@ -113,6 +114,7 @@ async function backup(userId: number, today: string): Promise<Response> {
       db.select().from(quickAdds).where(mine(quickAdds)),
       db.select().from(hiddenQuickAdds).where(mine(hiddenQuickAdds)),
       db.select().from(monthSnapshots).where(mine(monthSnapshots)).orderBy(asc(monthSnapshots.month)),
+      db.select().from(investmentRows).where(mine(investmentRows)).orderBy(asc(investmentRows.occurredAt)),
     ]);
 
   // Drop the database's own bookkeeping from every row.
@@ -134,6 +136,7 @@ async function backup(userId: number, today: string): Promise<Response> {
     quickAdds: clean(quick),
     hiddenQuickAdds: clean(hidden),
     frozenMonths: clean(months),
+    investmentTransactions: clean(invest),
   };
 
   return new Response(JSON.stringify(body, null, 2), {

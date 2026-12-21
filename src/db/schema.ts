@@ -237,3 +237,35 @@ export const categories = pgTable(
   },
   (t) => [uniqueIndex("categories_user_key").on(t.userId, t.key)],
 );
+
+/**
+ * Transactions imported from a broker's export (BUX, see lib/bux.ts), for the
+ * /beleggen overview. `rowKey` makes a re-import of an overlapping export add
+ * only the new rows.
+ */
+export const investmentRows = pgTable(
+  "investment_rows",
+  {
+    id: serial("id").primaryKey(),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    rowKey: text("row_key").notNull(),
+    occurredAt: text("occurred_at").notNull(),
+    category: text("category").notNull(),
+    type: text("type").notNull(),
+    transfer: text("transfer").notNull(),
+    amount: numeric("amount", { precision: 14, scale: 4 }).notNull(),
+    currency: text("currency").notNull(),
+    cashBalance: numeric("cash_balance", { precision: 14, scale: 4 }),
+    assetId: text("asset_id"),
+    assetName: text("asset_name"),
+    quantity: numeric("quantity", { precision: 20, scale: 8 }),
+    price: numeric("price", { precision: 20, scale: 8 }),
+    assetCurrency: text("asset_currency"),
+    profitLoss: numeric("profit_loss", { precision: 14, scale: 4 }),
+    description: text("description"),
+    importedAt: timestamp("imported_at").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("investment_rows_user_key").on(t.userId, t.rowKey)],
+);

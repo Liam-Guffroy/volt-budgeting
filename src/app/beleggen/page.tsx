@@ -210,6 +210,7 @@ export default async function InvestingPage({
         : h.cost,
     }))
     .sort((a, b) => b.value - a.value);
+  const holdingsGain = holdings.reduce((t, h) => t + h.gain, 0);
   const guessed = holdings.filter((h) => h.source !== "koers");
   const unrealized = now.holdingsValue - now.state.openCost;
   const sold = flows.positions
@@ -388,66 +389,58 @@ export default async function InvestingPage({
                   : "Wat het kostte, wat het nu waard is en het verschil."
               }
             />
-            <div className="-mx-6 overflow-x-auto px-6">
-              <table className="w-full min-w-[32rem] text-sm">
-                <thead>
-                  <tr className="border-b border-border text-left text-xs text-muted-foreground">
-                    <th className="pb-2 font-medium">Naam</th>
-                    <th className="pb-2 pl-4 text-right font-medium">Aantal</th>
-                    <th className="pb-2 pl-4 text-right font-medium">Kostprijs</th>
-                    <th className="pb-2 pl-4 text-right font-medium">Waarde</th>
-                    <th className="pb-2 pl-4 text-right font-medium">Resultaat</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {holdings.map((x) => (
-                    <tr key={x.assetId}>
-                      <td className="max-w-[14rem] py-2.5 pr-3">
-                        <p className="truncate font-medium" title={x.name}>
-                          {x.name}
-                        </p>
-                        <p className="truncate text-xs text-muted-foreground">
-                          {x.price
-                            ? `koers ${quantity.format(x.price.price)} ${x.price.currency}`
-                            : "geen koers"}
-                          {x.cost > 0 ? ` · betaald ${formatEUR(x.cost / x.quantity)}/stuk` : ""}
-                        </p>
-                      </td>
-                      <td className="py-2.5 pl-4 text-right tabular-nums">{quantity.format(x.quantity)}</td>
-                      <td className="py-2.5 pl-4 text-right tabular-nums text-muted-foreground">
-                        {formatEUR(x.cost)}
-                      </td>
-                      <td className="py-2.5 pl-4 text-right font-medium tabular-nums">
-                        {x.value === null ? "—" : formatEUR(x.value)}
-                      </td>
-                      <td className={cn("py-2.5 pl-4 text-right tabular-nums", tone(x.gain ?? 0))}>
-                        {x.gain === null ? (
-                          "—"
-                        ) : (
-                          <>
-                            <span className="block">{signedEUR(x.gain)}</span>
-                            {x.base > 0 ? (
-                              <span className="block text-xs">{percent.format(x.gain / x.base)}</span>
-                            ) : null}
-                          </>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-                <tfoot>
-                  <tr className="border-t border-border font-semibold">
-                    <td className="pt-2.5">Samen</td>
-                    <td />
-                    <td className="pt-2.5 pl-4 text-right tabular-nums">{formatEUR(now.state.openCost)}</td>
-                    <td className="pt-2.5 pl-4 text-right tabular-nums">{formatEUR(now.holdingsValue)}</td>
-                    <td className={cn("pt-2.5 pl-4 text-right tabular-nums", tone(unrealized))}>
-                      {signedEUR(unrealized)}
+            {/* Three columns, so it fits without scrolling sideways: the count,
+                price and cost go in the small lines under the name and value. */}
+            <table className="w-full table-fixed text-sm">
+              <thead>
+                <tr className="border-b border-border text-left text-xs text-muted-foreground">
+                  <th className="pb-2 font-medium">Naam</th>
+                  <th className="w-[6.75rem] pb-2 pl-2 text-right font-medium sm:w-32 sm:pl-3">Waarde</th>
+                  <th className="w-[5.25rem] pb-2 pl-2 text-right font-medium sm:w-28 sm:pl-3">Resultaat</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {holdings.map((x) => (
+                  <tr key={x.assetId}>
+                    <td className="py-2.5 align-top">
+                      <p className="line-clamp-2 break-words font-medium" title={x.name}>
+                        {x.name}
+                      </p>
+                      <p className="break-words text-xs text-muted-foreground">
+                        {quantity.format(x.quantity)} ×{" "}
+                        {x.price
+                          ? `${quantity.format(x.price.price)} ${x.price.currency}`
+                          : "geen koers"}
+                      </p>
+                    </td>
+                    <td className="py-2.5 pl-2 text-right align-top tabular-nums sm:pl-3">
+                      <p className="font-medium">{formatEUR(x.value)}</p>
+                      <p className="truncate text-xs text-muted-foreground">
+                        {x.cost > 0 ? `betaald ${formatEUR(x.cost)}` : "gratis gekregen"}
+                      </p>
+                    </td>
+                    <td className={cn("py-2.5 pl-2 text-right align-top tabular-nums sm:pl-3", tone(x.gain))}>
+                      <p>{signedEUR(x.gain)}</p>
+                      {x.base > 0 ? <p className="text-xs">{percent.format(x.gain / x.base)}</p> : null}
                     </td>
                   </tr>
-                </tfoot>
-              </table>
-            </div>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr className="border-t border-border font-semibold">
+                  <td className="pt-2.5">Samen</td>
+                  <td className="pt-2.5 pl-2 text-right align-top tabular-nums sm:pl-3">
+                    <p>{formatEUR(now.holdingsValue)}</p>
+                    <p className="truncate text-xs font-normal text-muted-foreground">
+                      betaald {formatEUR(now.state.openCost)}
+                    </p>
+                  </td>
+                  <td className={cn("pt-2.5 pl-2 text-right align-top tabular-nums sm:pl-3", tone(holdingsGain))}>
+                    {signedEUR(holdingsGain)}
+                  </td>
+                </tr>
+              </tfoot>
+            </table>
             <p className="mt-4 text-xs text-muted-foreground">
               Koersen van Yahoo Finance, tot een kwartier vertraagd en omgerekend naar euro. Aandelen
               uit een splitsing of spin-off hebben geen kostprijs.

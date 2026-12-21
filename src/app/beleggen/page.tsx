@@ -18,7 +18,7 @@ import { Heading, Tile } from "../statistieken/parts";
 import { ClearForm, ImportForm, PeriodPicker, SymbolForm } from "./forms";
 import { nextDay, periodReturn, previousDay, valueAt, valueSeries } from "./valuation";
 import { ValueChart } from "./value-chart";
-import { HoldingRow } from "./holding-row";
+import { HoldingRow, SoldItem } from "./holding-row";
 
 export const metadata = { title: "Beleggen — Volt" };
 
@@ -34,6 +34,11 @@ const clock = new Intl.DateTimeFormat("nl-BE", {
   hour: "2-digit",
   minute: "2-digit",
   timeZone: "Europe/Brussels",
+});
+const wholeEUR = new Intl.NumberFormat("nl-BE", {
+  style: "currency",
+  currency: "EUR",
+  maximumFractionDigits: 0,
 });
 const signedEUR = (n: number) => (n > 0.005 ? "+" : "") + formatEUR(n);
 const tone = (n: number) =>
@@ -236,6 +241,17 @@ export default async function InvestingPage({
     }))
     .filter((x) => !from || !now.holdings.some((h) => h.assetId === x.assetId))
     .sort((a, b) => Math.abs(b.gain) - Math.abs(a.gain));
+  // A sold holding's line, cut a week after its last sale (not flat at 0 until today).
+  const soldLine = (assetId: string) => {
+    const line = perAsset.get(assetId) ?? [];
+    let lastHeld = -1;
+    line.forEach((p, i) => {
+      if (p.value > 0) lastHeld = i;
+    });
+    const weekly =
+      line.length > 1 && Date.parse(line[1].day) - Date.parse(line[0].day) > 2 * 86400000;
+    return line.slice(0, lastHeld + (weekly ? 2 : 8));
+  };
   const costs = flows.subscriptionFees + flows.tradingFees;
   const income = flows.dividends + flows.interest;
   const years = now.state.years.filter(
@@ -533,32 +549,31 @@ export default async function InvestingPage({
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <Card className="min-w-0 p-6">
             <Heading title="Per jaar" description="Wat er elk jaar in en uit ging." />
-            <div className="-mx-6 overflow-x-auto px-6">
-              <table className="w-full min-w-[28rem] text-sm">
-                <thead>
-                  <tr className="border-b border-border text-left text-xs text-muted-foreground">
-                    <th className="pb-2 font-medium">Jaar</th>
-                    <th className="pb-2 text-right font-medium">Gestort</th>
-                    <th className="pb-2 text-right font-medium">Gekocht</th>
-                    <th className="pb-2 text-right font-medium">Verkocht</th>
-                    <th className="pb-2 text-right font-medium">Dividend</th>
-                    <th className="pb-2 text-right font-medium">Kosten</th>
+            {/* Whole euros, so six columns fit without scrolling sideways. */}
+            <table className="w-full text-xs tabular-nums sm:text-sm">
+              <thead>
+                <tr className="border-b border-border text-left text-xs text-muted-foreground">
+                  <th className="pb-2 font-medium">Jaar</th>
+                  <th className="pb-2 pl-2 text-right font-medium">Gestort</th>
+                  <th className="pb-2 pl-2 text-right font-medium">Gekocht</th>
+                  <th className="pb-2 pl-2 text-right font-medium">Verkocht</th>
+                  <th className="pb-2 pl-2 text-right font-medium">Dividend</th>
+                  <th className="pb-2 pl-2 text-right font-medium">Kosten</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {years.map((y) => (
+                  <tr key={y.year}>
+                    <td className="py-2.5 font-medium">{y.year}</td>
+                    <td className="py-2.5 pl-2 text-right">{wholeEUR.format(y.deposited)}</td>
+                    <td className="py-2.5 pl-2 text-right">{wholeEUR.format(y.bought)}</td>
+                    <td className="py-2.5 pl-2 text-right">{y.sold > 0 ? wholeEUR.format(y.sold) : "—"}</td>
+                    <td className="py-2.5 pl-2 text-right">{wholeEUR.format(y.dividends + y.interest)}</td>
+                    <td className="py-2.5 pl-2 text-right">{wholeEUR.format(y.costs)}</td>
                   </tr>
-                </thead>
-                <tbody className="divide-y divide-border tabular-nums">
-                  {years.map((y) => (
-                    <tr key={y.year}>
-                      <td className="py-2.5 font-medium">{y.year}</td>
-                      <td className="py-2.5 text-right">{formatEUR(y.deposited)}</td>
-                      <td className="py-2.5 text-right">{formatEUR(y.bought)}</td>
-                      <td className="py-2.5 text-right">{y.sold > 0 ? formatEUR(y.sold) : "—"}</td>
-                      <td className="py-2.5 text-right">{formatEUR(y.dividends + y.interest)}</td>
-                      <td className="py-2.5 text-right">{formatEUR(y.costs)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                ))}
+              </tbody>
+            </table>
             <p className="mt-4 text-xs text-muted-foreground">
               Dividend is inclusief rente op je cash, netto na bronheffing. Kosten zijn abonnement,
               transactiekosten en beurstaks.
@@ -579,18 +594,26 @@ export default async function InvestingPage({
             ) : (
               <ul className="divide-y divide-border">
                 {sold.map((x) => (
-                  <li key={x.assetId} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium">{x.name}</p>
-                      <p className="text-xs text-muted-foreground">
-                        verkocht voor {formatEUR(x.sold)}
-                        {x.open ? ", deels nog in bezit" : ""}
-                      </p>
-                    </div>
-                    <p className={cn("text-sm font-medium tabular-nums", tone(x.gain))}>
-                      {signedEUR(x.gain)}
-                    </p>
-                  </li>
+                  <SoldItem
+                    key={x.assetId}
+                    label={x.name}
+                    points={soldLine(x.assetId)}
+                    investedLabel={from ? "Start + ingelegd" : "Ingelegd"}
+                    summary={
+                      <>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-medium">{x.name}</span>
+                          <span className="block text-xs text-muted-foreground">
+                            verkocht voor {formatEUR(x.sold)}
+                            {x.open ? ", deels nog in bezit" : ""}
+                          </span>
+                        </span>
+                        <span className={cn("text-sm font-medium tabular-nums", tone(x.gain))}>
+                          {signedEUR(x.gain)}
+                        </span>
+                      </>
+                    }
+                  />
                 ))}
               </ul>
             )}

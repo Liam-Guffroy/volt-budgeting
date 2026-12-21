@@ -370,7 +370,8 @@ transactions for share counts and cash and uses daily Yahoo closes even for
 weekly points: a weekly bar that straddles a split mixed before and after. Each row of
 *Wat je nu hebt* opens the same chart for that holding (`holding-row.tsx`):
 its value against the euro put into it (buys minus sales, plus its value at
-the start of a period). Check: the sum of all cash
+the start of a period). Items under *Verkocht* open it too, cut off a week
+after the last sale; at the end the gap between the lines is the result. Check: the sum of all cash
 movements equals BUX's own cash balance.
 
 ## Jaaroverzicht

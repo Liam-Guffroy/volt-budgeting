@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { axisEUR } from "@/lib/format";
 import { niceScale } from "@/lib/stats";
 import { cn } from "@/lib/utils";
 
@@ -57,6 +58,7 @@ export function ValueChart({
   const withInvested = points.some((p) => p.invested !== undefined);
   // The scale always includes 0, and goes below it when the value does.
   const { lo, hi, ticks } = niceScale(points.flatMap((p) => [p.value, p.invested ?? 0]));
+  const axisLabel = axisEUR(ticks);
   const x = (i: number) => (i / (n - 1)) * 100;
   const y = (v: number) => (hi > lo ? ((v - lo) / (hi - lo)) * 100 : 0);
   const path = (key: "value" | "invested") =>
@@ -109,7 +111,7 @@ export function ValueChart({
               className="absolute right-2 translate-y-1/2 text-xs tabular-nums text-muted-foreground"
               style={{ bottom: `${y(t)}%` }}
             >
-              {euroRound.format(t)}
+              {axisLabel(t)}
             </span>
           ))}
         </div>
@@ -258,7 +260,7 @@ export function ValueChart({
       </div>
 
       <details className="text-sm">
-        <summary className="cursor-pointer text-muted-foreground hover:text-foreground">
+        <summary className="-mx-2 w-fit cursor-pointer rounded-lg px-2 text-muted-foreground hover:text-foreground pointer-coarse:py-3">
           Bekijk als tabel
         </summary>
         <div className="mt-2 max-h-80 overflow-y-auto">

@@ -134,7 +134,7 @@ function SortBar({
               size="sm"
               variant={sort === o.value ? "outline" : "ghost"}
               aria-pressed={sort === o.value}
-              className="h-7 px-2 text-xs"
+              className="h-7 px-2 text-xs pointer-coarse:h-11 pointer-coarse:px-3"
             >
               {o.label}
             </Button>

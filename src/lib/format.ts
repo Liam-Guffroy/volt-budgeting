@@ -31,3 +31,12 @@ export function formatDay(day: DayKey, today: DayKey = todayKey()): string {
     ? shortDay.format(date)
     : shortDayWithYear.format(date);
 }
+
+const axisWhole = new Intl.NumberFormat("nl-BE", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
+const axisCents = new Intl.NumberFormat("nl-BE", { style: "currency", currency: "EUR" });
+
+/** Labels for a chart's axis: whole euros, or cents when a step is smaller. */
+export function axisEUR(ticks: number[]): (t: number) => string {
+  const f = ticks.every(Number.isInteger) ? axisWhole : axisCents;
+  return (t) => f.format(t);
+}

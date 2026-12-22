@@ -283,7 +283,7 @@ export function StopRule({ id, name }: { id: number; name: string }) {
       action={deleteRule}
       id={id}
       label="Stoppen"
-      question={`"${name}" niet langer automatisch overschrijven? Wat al gebeurd is, blijft staan.`}
+      question={`“${name}” niet langer automatisch overschrijven? Wat al gebeurd is, blijft staan.`}
       confirmLabel="Ja, stoppen"
     />
   );
@@ -298,7 +298,7 @@ export function UndoMovement({ id, label }: { id: number; label: string }) {
         variant="ghost"
         size="icon"
         aria-label={`${label} ongedaan maken`}
-        className="size-8 text-muted-foreground"
+        className="hit-lg size-8 text-muted-foreground"
       >
         <X aria-hidden />
       </Button>

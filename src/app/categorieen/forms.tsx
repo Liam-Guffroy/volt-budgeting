@@ -119,7 +119,7 @@ export function CategoryLinker({
                       setName(n);
                       categoryRef.current?.focus();
                     }}
-                    className="press h-9 rounded-full border border-border bg-card px-3.5 text-sm hover:bg-muted"
+                    className="press h-9 rounded-full pointer-coarse:h-11 border border-border bg-card px-3.5 text-sm hover:bg-muted"
                   >
                     {n}
                   </button>

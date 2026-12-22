@@ -63,10 +63,10 @@ export function MonthPicker({ month, basePath }: { month: MonthKey; basePath: st
         onClick={toggle}
         aria-expanded={open}
         aria-haspopup="dialog"
-        aria-label={`${formatMonth(month)} — andere maand kiezen`}
+        aria-label={`${formatMonth(month)}, andere maand kiezen`}
         className={cn(
           buttonVariants({ variant: "ghost" }),
-          "h-9 min-w-44 px-3 tabular-nums [&_svg]:text-muted-foreground",
+          "h-10 min-w-44 px-3 tabular-nums [&_svg]:text-muted-foreground",
         )}
       >
         <CalendarDays />
@@ -94,7 +94,7 @@ export function MonthPicker({ month, basePath }: { month: MonthKey; basePath: st
                 <button
                   type="button"
                   onClick={() => setView("years")}
-                  aria-label={`${year} — ander jaar kiezen`}
+                  aria-label={`${year}, ander jaar kiezen`}
                   className={cn(
                     buttonVariants({ variant: "ghost", size: "sm" }),
                     "tabular-nums text-base [&_svg]:text-muted-foreground",

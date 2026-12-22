@@ -15,7 +15,7 @@ import { formatDay } from "@/lib/format";
 import { requireAdmin } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import { AppHeader } from "../app-header";
-import { Heading } from "../statistieken/parts";
+import { FoldCard } from "../fold-card";
 import { deleteAccount, deleteHousehold } from "./actions";
 import {
   CreateAccountForm,
@@ -87,11 +87,11 @@ export default async function AdminPage({
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="min-w-0 space-y-6">
-          <Card className="p-6">
-            <Heading
-              title="Accounts"
-              description="Wie kan inloggen. Kies bij elk account het huishouden waarmee het de pagina Samen deelt."
-            />
+          <FoldCard
+            id="beheer-accounts"
+            title="Accounts"
+            description="Wie kan inloggen. Kies bij elk account het huishouden waarmee het de pagina Samen deelt."
+          >
             <ul className="divide-y divide-border border-y border-border">
               {accounts.map((a) => (
                 <li key={a.id} className="py-3">
@@ -187,22 +187,23 @@ export default async function AdminPage({
                 </li>
               ))}
             </ul>
-          </Card>
+          </FoldCard>
 
-          <Card className="p-6">
-            <Heading
-              title="Nieuw account"
-              description="Inloggen gaat met het wachtwoord alleen, dus elk account krijgt een eigen wachtwoord. Geef het daarna door; je kunt het later niet meer bekijken, alleen vervangen."
-            />
+          <FoldCard
+            id="beheer-nieuw"
+            title="Nieuw account"
+            description="Inloggen gaat met het wachtwoord alleen, dus elk account krijgt een eigen wachtwoord. Geef het daarna door; je kunt het later niet meer bekijken, alleen vervangen."
+          >
             <CreateAccountForm />
-          </Card>
+          </FoldCard>
         </div>
 
-        <Card className="min-w-0 p-6 lg:self-start">
-          <Heading
-            title="Huishoudens"
-            description="Accounts in hetzelfde huishouden krijgen de pagina Samen, met elkaars totalen — nooit elkaars losse uitgaven. Ze verschijnt vanaf twee leden."
-          />
+        <FoldCard
+          id="beheer-huishoudens"
+          className="lg:self-start"
+          title="Huishoudens"
+          description="Accounts in hetzelfde huishouden krijgen de pagina Samen, met elkaars totalen, nooit elkaars losse uitgaven. Ze verschijnt vanaf twee leden."
+        >
           {households.length === 0 ? (
             <p className="mb-5 text-sm text-muted-foreground">Nog geen huishoudens.</p>
           ) : (
@@ -239,7 +240,7 @@ export default async function AdminPage({
             Een huishouden verwijderen koppelt alleen de leden los; hun accounts en gegevens
             blijven.
           </p>
-        </Card>
+        </FoldCard>
       </div>
     </div>
   );

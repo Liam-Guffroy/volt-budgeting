@@ -14,7 +14,7 @@ import { addDays, monthlyDays, needsDueDate, nextOccurrence } from "@/lib/wealth
 import { listIncomes } from "@/lib/incomes";
 import { lastPlan } from "../beleggen/planned";
 import { dayLabel } from "../day-select";
-import { Heading } from "../statistieken/parts";
+import { FoldCard } from "../fold-card";
 import { LinkForm, RuleForm, StopRule, UndoMovement, type Rule } from "./auto-forms";
 
 const SUMMARY =
@@ -116,8 +116,11 @@ export async function AutoCard({
     from && to ? `${from} naar ${to}` : to ? `naar ${to}` : from ? `van ${from}` : "";
 
   return (
-    <Card className="min-w-0 p-6">
-      <Heading title="Automatisch bijwerken" description="Laat je saldo's vanzelf meelopen met je budget." />
+    <FoldCard
+      id="vermogen-automatisch"
+      title="Automatisch bijwerken"
+      description="Laat je saldo's vanzelf meelopen met je budget."
+    >
 
       <section>
         <h3 className="text-sm font-medium">Rekening van je budget</h3>
@@ -212,6 +215,6 @@ export async function AutoCard({
           </ul>
         </details>
       ) : null}
-    </Card>
+    </FoldCard>
   );
 }

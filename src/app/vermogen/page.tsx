@@ -16,11 +16,11 @@ import {
 } from "@/lib/wealth";
 import { ensureSnapshots } from "@/lib/history";
 import { AppHeader } from "../app-header";
+import { FoldCard } from "../fold-card";
 import { withPlanned } from "../beleggen/planned";
 import { loadInvestmentRows } from "../beleggen/rows";
 import { nextDay, sampleDays, valueAt, valueSeries } from "../beleggen/valuation";
 import { ValueChart, type ChartPoint } from "../beleggen/value-chart";
-import { Heading } from "../statistieken/parts";
 import { loadAccounts } from "./accounts";
 import { AutoCard } from "./auto-card";
 import { AccountEditor, AddAccountForm } from "./forms";
@@ -130,15 +130,15 @@ export default async function WealthPage() {
         )}
 
         {empty ? null : (
-          <Card className="min-w-0 p-6">
-            <Heading
-              title="Vermogen door de tijd"
-              description={
-                accounts.length > 0
-                  ? "Alles samen, min je schulden. Een rekening telt mee vanaf het eerste bedrag dat je invulde."
-                  : "Voorlopig alleen je BUX-rekening. Voeg hieronder je andere rekeningen toe."
-              }
-            />
+          <FoldCard
+            id="vermogen-grafiek"
+            title="Vermogen door de tijd"
+            description={
+              accounts.length > 0
+                ? "Alles samen, min je schulden. Een rekening telt mee vanaf het eerste bedrag dat je invulde."
+                : "Voorlopig alleen je BUX-rekening. Voeg hieronder je andere rekeningen toe."
+            }
+          >
             {points.length > 1 ? (
               <ValueChart points={points} valueLabel="Vermogen" name="je vermogen" />
             ) : (
@@ -147,18 +147,18 @@ export default async function WealthPage() {
                 rekeningen ook een bedrag van een eerdere datum in.
               </p>
             )}
-          </Card>
+          </FoldCard>
         )}
 
-        <Card className="min-w-0 p-6">
-          <Heading
-            title="Je rekeningen"
-            description={
-              accounts.length > 0
-                ? "Tik op een rekening om het saldo bij te werken."
-                : "Voeg toe wat je hebt en wat je nog moet betalen. Daarna werk je het saldo af en toe bij."
-            }
-          />
+        <FoldCard
+          id="vermogen-rekeningen"
+          title="Je rekeningen"
+          description={
+            accounts.length > 0
+              ? "Tik op een rekening om het saldo bij te werken."
+              : "Voeg toe wat je hebt en wat je nog moet betalen. Daarna werk je het saldo af en toe bij."
+          }
+        >
           {empty ? null : (
             <ul className="mb-6 divide-y divide-border border-b border-border">
               {buxNow ? (
@@ -224,7 +224,7 @@ export default async function WealthPage() {
               en die waarde telt hier vanzelf mee.
             </p>
           ) : null}
-        </Card>
+        </FoldCard>
 
         {accounts.length > 0 ? (
           <AutoCard userId={userId} accounts={accounts} bux={imported} today={today} />

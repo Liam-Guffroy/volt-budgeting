@@ -131,7 +131,7 @@ function Chip({
   const custom = item.customId !== undefined;
 
   return (
-    <span className="inline-flex h-9 items-stretch rounded-lg border border-border bg-card text-sm font-medium">
+    <span className="inline-flex h-9 items-stretch pointer-coarse:h-11 rounded-lg border border-border bg-card text-sm font-medium">
       <button
         type="button"
         title={item.frequency ? frequencyLabel(item.frequency) : undefined}
@@ -202,14 +202,14 @@ function AddQuickAddForm({
         placeholder="Naam van je snelknop"
         maxLength={40}
         autoFocus
-        className="h-9 min-w-[10rem] flex-1"
+        className="h-9 min-w-[10rem] flex-1 pointer-coarse:h-11"
       />
 
       {recurring ? (
         <FrequencySelect
           name="frequency"
           defaultValue={draft.frequency ?? "monthly"}
-          className="h-9 w-auto"
+          className="h-9 w-auto pointer-coarse:h-11"
         />
       ) : null}
 

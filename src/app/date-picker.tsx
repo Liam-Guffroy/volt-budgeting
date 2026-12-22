@@ -266,7 +266,7 @@ export function DatePicker({
                 <button
                   type="button"
                   onClick={() => setView("months")}
-                  aria-label={`${monthTitle.format(toDate(first))} — andere maand kiezen`}
+                  aria-label={`${monthTitle.format(toDate(first))}, andere maand kiezen`}
                   className={cn(
                     buttonVariants({ variant: "ghost", size: "sm" }),
                     "text-sm [&_svg]:text-muted-foreground",

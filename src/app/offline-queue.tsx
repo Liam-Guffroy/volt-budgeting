@@ -127,7 +127,7 @@ export function OfflineSync({ account }: { account: number | null }) {
         else
           showToast({
             tone: "danger",
-            message: `"${entry.name}" niet bewaard: ${result.error ?? "ongeldig"}`,
+            message: `“${entry.name}” niet bewaard: ${result.error ?? "ongeldig"}`,
           });
       }
     } finally {

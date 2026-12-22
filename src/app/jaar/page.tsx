@@ -28,8 +28,9 @@ import {
 } from "@/lib/year";
 import { yearWhere } from "@/lib/where";
 import { AppHeader } from "../app-header";
+import { FoldCard } from "../fold-card";
 import { BarList } from "../statistieken/bar-list";
-import { Empty, Heading, Tile } from "../statistieken/parts";
+import { Empty, Tile } from "../statistieken/parts";
 import { YearColumns } from "./year-columns";
 import { categoryParts, inCategories } from "@/lib/categories";
 import { getCategoryLinks } from "@/lib/category-links";
@@ -191,7 +192,7 @@ export default async function YearPage({
             van {formatEUR(totals.income)} inkomen over {months.length}{" "}
             {months.length === 1 ? "maand" : "maanden"}
             {span ? ` (${span})` : ""}
-            {running ? ` — ${longName(running.month)} loopt nog` : ""}
+            {running ? `, ${longName(running.month)} loopt nog` : ""}
           </p>
         </Card>
 
@@ -216,26 +217,30 @@ export default async function YearPage({
           </Tile>
         </div>
 
-        <Card className="p-6">
-          <Heading
-            title="Over per maand"
-            description={
-              months.length > 1
-                ? `Wat er elke maand overbleef, gemiddeld ${formatEUR(totals.averageRemaining)}. Klik op een maand om ze te openen.`
-                : "Wat er elke maand overbleef. Klik op een maand om ze te openen."
-            }
-          />
+        <FoldCard
+          id="jaar-over"
+          title="Over per maand"
+          description={
+            months.length > 1
+              ? `Wat er elke maand overbleef, gemiddeld ${formatEUR(totals.averageRemaining)}. Klik op een maand om ze te openen.`
+              : "Wat er elke maand overbleef. Klik op een maand om ze te openen."
+          }
+        >
           <YearColumns columns={columns} />
           {running ? (
             <p className="mt-3 text-xs text-muted-foreground">
               {capitalize(longName(running.month))} is lichter getekend: die maand loopt nog.
             </p>
           ) : null}
-        </Card>
+        </FoldCard>
 
         {/* The same figures as a table: every number readable, with totals. */}
-        <Card className="p-4 sm:p-6">
-          <Heading title="Maand per maand" description="Inkomen, kosten en wat er overbleef." />
+        <FoldCard
+          id="jaar-maanden"
+          className="p-4 sm:p-6"
+          title="Maand per maand"
+          description="Inkomen, kosten en wat er overbleef."
+        >
           <div className="overflow-x-auto">
             <table className="w-full text-sm tabular-nums">
               <thead>
@@ -294,14 +299,15 @@ export default async function YearPage({
               </tfoot>
             </table>
           </div>
-        </Card>
+        </FoldCard>
 
         <div className="grid gap-6 lg:grid-cols-2">
-          <Card className="p-6">
-            <Heading
-              title="Waar ging het naartoe?"
-              description={`Eenmalige kosten per categorie, samen ${formatEUR(totals.oneTime)}.`}
-            />
+          <FoldCard
+            id="jaar-categorieen"
+            summary={formatEUR(totals.oneTime)}
+            title="Waar ging het naartoe?"
+            description={`Eenmalige kosten per categorie, samen ${formatEUR(totals.oneTime)}.`}
+          >
             {categories.length === 0 ? (
               <Empty action={{ href: "/#eenmalige-kosten", label: "Kosten toevoegen" }}>
                 Nog geen eenmalige kosten in {year}.
@@ -314,10 +320,13 @@ export default async function YearPage({
                 otherParts={foldedParts(inCategories(costs, links), categories)}
               />
             )}
-          </Card>
+          </FoldCard>
 
-          <Card className="p-6">
-            <Heading title="Grootste uitgaven" description={`De duurste posten van ${year}.`} />
+          <FoldCard
+            id="jaar-grootste"
+            title="Grootste uitgaven"
+            description={`De duurste posten van ${year}.`}
+          >
             {biggest.length === 0 ? (
               <Empty action={{ href: "/#eenmalige-kosten", label: "Kosten toevoegen" }}>
                 Nog geen eenmalige kosten in {year}.
@@ -336,7 +345,7 @@ export default async function YearPage({
                 ))}
               </ol>
             )}
-          </Card>
+          </FoldCard>
         </div>
 
         <p className="text-xs text-muted-foreground">

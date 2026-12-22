@@ -7,6 +7,7 @@ import { quickAddKey } from "@/lib/quick-adds";
 import { requireUser } from "@/lib/session";
 import { unlinkCategory } from "../actions";
 import { AppHeader } from "../app-header";
+import { FoldCard } from "../fold-card";
 import { DraggableName } from "./drag";
 import { AddToCategory, CategoryLinker, CategoryTitle, NewCategory } from "./forms";
 
@@ -77,15 +78,14 @@ export default async function CategoriesPage() {
       </p>
 
       <div className="space-y-8">
-        <Card className="p-6">
-          <h2 className="mb-4 font-display text-lg font-bold">Naam koppelen</h2>
+        <FoldCard id="categorie-koppelen" title="Naam koppelen">
           <CategoryLinker
             names={allNames}
             categories={categoryNames}
             loose={loose}
             anyLinked={links.length > 0}
           />
-        </Card>
+        </FoldCard>
 
         <section className="space-y-3">
           <h2 className="font-display text-lg font-bold">Je categorieën</h2>
@@ -122,7 +122,7 @@ export default async function CategoriesPage() {
                               <DraggableName name={labelOf(m)} from={g.label}>
                                 <form
                                   action={unlinkCategory}
-                                  className="flex h-9 items-center gap-1 rounded-full bg-muted pl-3.5 pr-1 text-sm"
+                                  className="flex h-9 items-center pointer-coarse:h-11 gap-1 rounded-full bg-muted pl-3.5 pr-1 text-sm"
                                 >
                                   <input type="hidden" name="key" value={m} />
                                   {labelOf(m)}

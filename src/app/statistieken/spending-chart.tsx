@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { axisEUR } from "@/lib/format";
 import { niceScale } from "@/lib/stats";
 import { cn } from "@/lib/utils";
 
@@ -41,6 +42,7 @@ export function SpendingChart({
   const reached = current.filter((v): v is number => v !== null);
   const lastIdx = reached.length - 1;
   const { hi, ticks } = niceScale([...reached, ...previous]);
+  const axisLabel = axisEUR(ticks);
 
   const x = (i: number) => (days > 1 ? (i / (days - 1)) * 100 : 0);
   const y = (v: number) => (v / hi) * 100;
@@ -78,7 +80,7 @@ export function SpendingChart({
               className="absolute right-2 translate-y-1/2 text-xs tabular-nums text-muted-foreground"
               style={{ bottom: `${y(t)}%` }}
             >
-              {euroRound.format(t)}
+              {axisLabel(t)}
             </span>
           ))}
         </div>
@@ -217,7 +219,7 @@ export function SpendingChart({
       </div>
 
       <details className="text-sm">
-        <summary className="cursor-pointer text-muted-foreground hover:text-foreground">
+        <summary className="-mx-2 w-fit cursor-pointer rounded-lg px-2 text-muted-foreground hover:text-foreground pointer-coarse:py-3">
           Bekijk als tabel
         </summary>
         <table className="mt-2 w-full">

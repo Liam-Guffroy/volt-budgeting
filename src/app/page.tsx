@@ -26,7 +26,7 @@ import {
 } from "@/lib/list-sort";
 import { formatDay, formatEUR } from "@/lib/format";
 import { ensureSnapshots, basisFrom, frozenMonth } from "@/lib/history";
-import { currentMonth, formatMonth, todayKey, toMonth, type MonthKey } from "@/lib/month";
+import { currentMonth, formatMonth, monthText, todayKey, toMonth, type MonthKey } from "@/lib/month";
 import {
   SECTION_LABELS,
   parseLayout,
@@ -96,7 +96,7 @@ export default async function PlannerPage({
   const userId = await requireUser();
   const params = await searchParams;
   const month = toMonth(params.month);
-  const monthLabel = formatMonth(month);
+  const monthLabel = monthText(month);
   // The layout editor is open while the URL says so: no client state needed,
   // and every change keeps it open.
   const editing = params.indeling === "1";
@@ -214,7 +214,7 @@ export default async function PlannerPage({
   const summary = summarize(basis.income, basis.expenses, oneTime, oneTimeIncome);
   const currentSummary = basis.frozen ? summarize(income, parsed) : summary;
   const frozenNote = basis.frozen
-    ? ` ${monthLabel} is afgesloten en rekent met de bedragen van toen.`
+    ? ` ${formatMonth(month)} is afgesloten en rekent met de bedragen van toen.`
     : "";
 
   // Budgets against this month's one-time costs, by category ("Lidl"
@@ -241,7 +241,7 @@ export default async function PlannerPage({
     <Collapsible
           id="eenmalige-kosten"
           title="Eenmalige kosten"
-          description={`Alleen voor ${monthLabel} — telt niet mee in andere maanden.`}
+          description={`Alleen voor ${monthLabel}, telt niet mee in andere maanden.`}
           summary={formatEUR(summary.oneTimeTotal)}
           defaultOpen={isOpen("eenmalige-kosten")}
         >

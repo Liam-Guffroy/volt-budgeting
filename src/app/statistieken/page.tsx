@@ -16,7 +16,7 @@ import { formatDay, formatEUR } from "@/lib/format";
 import { ensureSnapshots, basisFrom, frozenMonth } from "@/lib/history";
 import {
   daysIn,
-  formatMonth,
+  formatMonth, monthText,
   shiftMonth,
   todayKey,
   toMonth,
@@ -38,13 +38,14 @@ import {
 import { cn } from "@/lib/utils";
 import { monthWhere } from "@/lib/where";
 import { AppHeader } from "../app-header";
+import { FoldCard } from "../fold-card";
 import { BudgetMeter } from "../budget-meter";
 import { MonthNav } from "../month-nav";
 import { BarList } from "./bar-list";
 import { CategoryPie, pieColor } from "./category-pie";
 import { MoneyBar, type MoneyPart } from "./money-bar";
 import { MonthColumns } from "./month-columns";
-import { Empty, Heading, Tile } from "./parts";
+import { Empty, Tile } from "./parts";
 import { SpendingChart } from "./spending-chart";
 import { categoryParts, inCategories } from "@/lib/categories";
 import { getCategoryLinks } from "@/lib/category-links";
@@ -75,7 +76,7 @@ export default async function StatisticsPage({
   await ensureSnapshots(userId);
   const month = toMonth((await searchParams).month);
   const prev = shiftMonth(month, -1);
-  const monthLabel = formatMonth(month);
+  const monthLabel = monthText(month);
   const monthName = longMonth.format(monthDate(month));
   const prevName = longMonth.format(monthDate(prev));
 
@@ -245,7 +246,7 @@ export default async function StatisticsPage({
             {summary.oneTimeIncomeTotal > 0
               ? ` (waarvan ${formatEUR(summary.oneTimeIncomeTotal)} eenmalig)`
               : ""}
-            {shortfall > 0 ? ` — je gaf ${formatEUR(shortfall)} meer uit dan er binnenkwam` : ""}
+            {shortfall > 0 ? `. Je gaf ${formatEUR(shortfall)} meer uit dan er binnenkwam` : ""}
           </p>
 
           <div className="mt-6">
@@ -313,30 +314,32 @@ export default async function StatisticsPage({
         </div>
 
         {budgets.length > 0 ? (
-          <Card className="p-6">
-            <Heading
-              title="Budgetten"
-              description={`Waar je in ${monthName} staat per categorie. Aanpassen kan op de planner.`}
-            />
+          <FoldCard
+            id="stat-budgetten"
+            title="Budgetten"
+            description={`Waar je in ${monthName} staat per categorie. Aanpassen kan op de planner.`}
+          >
             <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
               {budgets.map((b) => (
                 <BudgetMeter key={b.id} budget={b} />
               ))}
             </div>
-          </Card>
+          </FoldCard>
         ) : null}
 
         {/* Pace + categories */}
         <div className="grid gap-6 lg:grid-cols-5">
-          <Card className="p-6 lg:col-span-3">
-            <Heading
-              title="Uitgaven door de maand"
-              description={
-                prevRunning.length > 0
-                  ? `Je eenmalige kosten opgeteld per dag, naast ${prevName}.`
-                  : "Je eenmalige kosten opgeteld per dag."
-              }
-            />
+          <FoldCard
+            id="stat-tempo"
+            className="lg:col-span-3"
+            summary={formatEUR(spent)}
+            title="Uitgaven door de maand"
+            description={
+              prevRunning.length > 0
+                ? `Je eenmalige kosten opgeteld per dag, naast ${prevName}.`
+                : "Je eenmalige kosten opgeteld per dag."
+            }
+          >
             {costs.length === 0 && prevRunning.length === 0 ? (
               <Empty action={{ href: `/?month=${month}#eenmalige-kosten`, label: "Kosten toevoegen" }}>
                 Nog geen eenmalige kosten in {monthLabel}.
@@ -349,19 +352,20 @@ export default async function StatisticsPage({
                 previousName={prevName}
               />
             )}
-          </Card>
+          </FoldCard>
 
-          <Card className="p-6 lg:col-span-2">
-            <Heading
-              title="Waar ging het naartoe?"
-              description={
-                prevCosts.length === 0
-                  ? "Eenmalige kosten per categorie."
-                  : isCurrent
-                    ? `Eenmalige kosten per categorie, naast ${prevName} tot en met dag ${reachedDay}.`
-                    : `Eenmalige kosten per categorie, naast ${prevName}.`
-              }
-            />
+          <FoldCard
+            id="stat-categorieen"
+            className="lg:col-span-2"
+            title="Waar ging het naartoe?"
+            description={
+              prevCosts.length === 0
+                ? "Eenmalige kosten per categorie."
+                : isCurrent
+                  ? `Eenmalige kosten per categorie, naast ${prevName} tot en met dag ${reachedDay}.`
+                  : `Eenmalige kosten per categorie, naast ${prevName}.`
+            }
+          >
             {categories.length === 0 ? (
               <Empty action={{ href: `/?month=${month}#eenmalige-kosten`, label: "Kosten toevoegen" }}>
                 Nog geen eenmalige kosten in {monthLabel}.
@@ -379,29 +383,32 @@ export default async function StatisticsPage({
               />
               </div>
             )}
-          </Card>
+          </FoldCard>
         </div>
 
         {/* Trend, biggest, fixed */}
         <div className="grid gap-6 lg:grid-cols-3">
-          <Card className="p-6">
-            <Heading
-              title="Per maand"
-              description={
-                trend.length > 1
-                  ? `Eenmalige kosten, gemiddeld ${formatEUR(trendAverage)}. Klik op een maand om ze te openen.`
-                  : "Eenmalige kosten per maand."
-              }
-            />
+          <FoldCard
+            id="stat-maanden"
+            title="Per maand"
+            description={
+              trend.length > 1
+                ? `Eenmalige kosten, gemiddeld ${formatEUR(trendAverage)}. Klik op een maand om ze te openen.`
+                : "Eenmalige kosten per maand."
+            }
+          >
             {trend.every((m) => m.total === 0) ? (
               <Empty>Nog geen eenmalige kosten in de voorbije maanden.</Empty>
             ) : (
               <MonthColumns columns={trend} active={month} />
             )}
-          </Card>
+          </FoldCard>
 
-          <Card className="p-6">
-            <Heading title="Grootste uitgaven" description={`De duurste posten van ${monthName}.`} />
+          <FoldCard
+            id="stat-grootste"
+            title="Grootste uitgaven"
+            description={`De duurste posten van ${monthName}.`}
+          >
             {biggest.length === 0 ? (
               <Empty action={{ href: `/?month=${month}#eenmalige-kosten`, label: "Kosten toevoegen" }}>
                 Nog geen eenmalige kosten in {monthLabel}.
@@ -420,13 +427,14 @@ export default async function StatisticsPage({
                 ))}
               </ol>
             )}
-          </Card>
+          </FoldCard>
 
-          <Card className="p-6">
-            <Heading
-              title="Vaste kosten"
-              description={`Samen ${formatEUR(summary.regularTotal + summary.reserveTotal)} per maand, reserveringen inbegrepen.`}
-            />
+          <FoldCard
+            id="stat-vast"
+            summary={formatEUR(summary.regularTotal + summary.reserveTotal)}
+            title="Vaste kosten"
+            description={`Samen ${formatEUR(summary.regularTotal + summary.reserveTotal)} per maand, reserveringen inbegrepen.`}
+          >
             {recurring.length === 0 ? (
               <Empty action={{ href: "/#terugkerende-kosten", label: "Vaste kosten toevoegen" }}>
                 Nog geen terugkerende kosten.
@@ -439,12 +447,12 @@ export default async function StatisticsPage({
                 otherParts={foldedParts(recurringMonthly, recurring)}
               />
             )}
-          </Card>
+          </FoldCard>
         </div>
 
         <p className="text-xs text-muted-foreground">
           {basis.frozen
-            ? `${monthLabel} is afgesloten: dit rekent met het inkomen en de vaste kosten van toen. Herberekenen kan op de planner.`
+            ? `${formatMonth(month)} is afgesloten: dit rekent met het inkomen en de vaste kosten van toen. Herberekenen kan op de planner.`
             : "Een maand die voorbij is, wordt vastgelegd met het inkomen en de vaste kosten van dat moment; latere aanpassingen veranderen ze niet meer."}
         </p>
       </div>

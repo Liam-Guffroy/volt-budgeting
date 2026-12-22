@@ -100,7 +100,7 @@ export function SymbolForm({
         autoCapitalize="characters"
         autoComplete="off"
         spellCheck={false}
-        className="h-9 w-32 rounded-xl border border-border bg-card px-3 text-sm uppercase placeholder:normal-case focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="h-9 w-32 pointer-coarse:h-11 rounded-xl border border-border bg-card px-3 text-sm uppercase placeholder:normal-case focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       />
       <Button type="submit" variant="outline" size="sm" disabled={pending}>
         {pending ? "Bezig…" : "Opslaan"}
@@ -136,7 +136,7 @@ export function PeriodPicker({
   const ids = { from: useId(), to: useId() };
   const chip = (active: boolean) =>
     cn(
-      "rounded-full border px-3 py-1.5 text-sm transition-colors",
+      "rounded-full border px-3 py-1.5 text-sm transition-colors pointer-coarse:py-2.5",
       active
         ? "border-primary bg-primary text-primary-foreground"
         : "border-border bg-card hover:bg-muted",

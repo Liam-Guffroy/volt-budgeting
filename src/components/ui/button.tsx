@@ -17,7 +17,7 @@ export const buttonVariants = cva(
       },
       size: {
         default: "h-11 px-5",
-        sm: "h-9 px-4",
+        sm: "h-9 px-4 pointer-coarse:h-11",
         // 40px to look at, 48px to hit (.hit in globals.css).
         icon: "hit h-10 w-10",
       },

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { formatEUR } from "@/lib/format";
+import { axisEUR, formatEUR } from "@/lib/format";
 import { niceScale } from "@/lib/stats";
 import { cn } from "@/lib/utils";
 
@@ -12,12 +12,6 @@ export interface MonthColumn {
   fullLabel: string;
   total: number;
 }
-
-const tick = new Intl.NumberFormat("nl-BE", {
-  style: "currency",
-  currency: "EUR",
-  maximumFractionDigits: 0,
-});
 
 /**
  * One-time costs per month as columns. Emphasis form: the month being viewed
@@ -32,6 +26,7 @@ export function MonthColumns({
   active: string;
 }) {
   const { hi, ticks } = niceScale(columns.map((c) => c.total), 3);
+  const axisLabel = axisEUR(ticks);
   const pct = (v: number) => (v / hi) * 100;
   const last = columns.length - 1;
 
@@ -45,7 +40,7 @@ export function MonthColumns({
               className="absolute right-2 translate-y-1/2 text-xs tabular-nums text-muted-foreground"
               style={{ bottom: `${pct(t)}%` }}
             >
-              {tick.format(t)}
+              {axisLabel(t)}
             </span>
           ))}
         </div>

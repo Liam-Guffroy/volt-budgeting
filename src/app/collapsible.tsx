@@ -1,28 +1,10 @@
 "use client";
 
-import { useId, useEffect, useState } from "react";
+import { useId } from "react";
 import { ChevronRight } from "lucide-react";
-import {
-  COLLAPSE_COOKIE,
-  parseCollapsed,
-  serializeCollapsed,
-  type SectionId,
-} from "@/lib/collapse";
+import type { SectionId } from "@/lib/collapse";
 import { cn } from "@/lib/utils";
-
-/** Read the cookie fresh on each toggle, so two sections never clobber each other. */
-function rememberCollapsed(id: SectionId, collapsed: boolean) {
-  const current = document.cookie
-    .split("; ")
-    .find((c) => c.startsWith(`${COLLAPSE_COOKIE}=`))
-    ?.slice(COLLAPSE_COOKIE.length + 1);
-
-  const ids = parseCollapsed(current);
-  if (collapsed) ids.add(id);
-  else ids.delete(id);
-
-  document.cookie = `${COLLAPSE_COOKIE}=${serializeCollapsed(ids)}; path=/; max-age=31536000; samesite=lax`;
-}
+import { useFold } from "./use-fold";
 
 /**
  * A planner section that folds away to its header line.
@@ -52,33 +34,8 @@ export function Collapsible({
   defaultOpen: boolean;
   children: React.ReactNode;
 }) {
-  const [open, setOpen] = useState(defaultOpen);
-  // "Settled" once the slide has finished: only then may content (focus
-  // rings, shadows) show past the edges.
-  const [settled, setSettled] = useState(true);
+  const { open, toggle, fold } = useFold(id, defaultOpen);
   const contentId = useId();
-
-  function toggle() {
-    const next = !open;
-    setOpen(next);
-    // With reduced motion there is no slide, so no transitionend to wait for.
-    setSettled(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-    rememberCollapsed(id, !next);
-  }
-
-  // A link to "#<id>" (the budget warning) opens the section it points at.
-  useEffect(() => {
-    const onHash = () => {
-      if (window.location.hash === `#${id}`) {
-        setOpen(true);
-        setSettled(true);
-        rememberCollapsed(id, false);
-      }
-    };
-    onHash();
-    window.addEventListener("hashchange", onHash);
-    return () => window.removeEventListener("hashchange", onHash);
-  }, [id]);
 
   return (
     // scroll-margin keeps a linked section clear of the sticky header.
@@ -110,12 +67,7 @@ export function Collapsible({
       <div
         id={contentId}
         className="fold"
-        data-open={open}
-        data-settled={settled}
-        inert={!open}
-        onTransitionEnd={(e) => {
-          if (e.target === e.currentTarget) setSettled(true);
-        }}
+        {...fold}
       >
         <div>
           <div className="space-y-4 pt-4">

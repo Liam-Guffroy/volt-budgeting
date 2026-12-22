@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { formatEUR } from "@/lib/format";
+import { axisEUR, formatEUR } from "@/lib/format";
 import { niceScale } from "@/lib/stats";
 import { cn } from "@/lib/utils";
 
@@ -16,12 +16,6 @@ export interface YearColumn {
   inProgress: boolean;
 }
 
-const tick = new Intl.NumberFormat("nl-BE", {
-  style: "currency",
-  currency: "EUR",
-  maximumFractionDigits: 0,
-});
-
 /**
  * What was left per month, as columns around a zero line: above it the month
  * closed with money over, below it with a shortfall. Direction carries the
@@ -33,6 +27,7 @@ export function YearColumns({ columns }: { columns: YearColumn[] }) {
     columns.flatMap((c) => (c.value === null ? [] : [c.value])),
     4,
   );
+  const axisLabel = axisEUR(ticks);
   const pct = (v: number) => ((v - lo) / (hi - lo)) * 100;
   const zero = pct(0);
   const last = columns.length - 1;
@@ -47,7 +42,7 @@ export function YearColumns({ columns }: { columns: YearColumn[] }) {
               className="absolute right-2 translate-y-1/2 whitespace-nowrap text-xs tabular-nums text-muted-foreground"
               style={{ bottom: `${pct(t)}%` }}
             >
-              {tick.format(t)}
+              {axisLabel(t)}
             </span>
           ))}
         </div>

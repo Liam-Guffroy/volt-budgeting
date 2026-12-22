@@ -11,12 +11,13 @@ import { summarize, type BudgetExpense, type BudgetSummary } from "@/lib/budget"
 import { formatEUR } from "@/lib/format";
 import { ensureSnapshots, basisFrom, frozenMonth } from "@/lib/history";
 import { householdOf } from "@/lib/household";
-import { formatMonth, toMonth, type MonthKey } from "@/lib/month";
+import { monthText, toMonth, type MonthKey } from "@/lib/month";
 import { requireUser } from "@/lib/session";
 import { topCategories } from "@/lib/stats";
 import { cn } from "@/lib/utils";
 import { monthWhere } from "@/lib/where";
 import { AppHeader } from "../app-header";
+import { FoldCard } from "../fold-card";
 import { MonthNav } from "../month-nav";
 import { BarList } from "../statistieken/bar-list";
 import { MoneyBar, type MoneyPart } from "../statistieken/money-bar";
@@ -95,7 +96,7 @@ export default async function HouseholdPage({
 }) {
   const userId = await requireUser();
   const month = toMonth((await searchParams).month);
-  const monthLabel = formatMonth(month);
+  const monthLabel = monthText(month);
   const household = await householdOf(userId);
 
   if (!household) {
@@ -180,11 +181,11 @@ export default async function HouseholdPage({
           </div>
         </Card>
 
-        <Card className="p-6">
-          <h2 className="font-display text-lg font-bold">Per persoon</h2>
-          <p className="mb-4 text-sm text-muted-foreground">
-            Ieders eigen maand, zoals op de eigen planner.
-          </p>
+        <FoldCard
+          id="samen-personen"
+          title="Per persoon"
+          description="Ieders eigen maand, zoals op de eigen planner."
+        >
           <div className="overflow-x-auto">
             <table className="w-full min-w-[36rem] text-sm">
               <thead>
@@ -242,13 +243,14 @@ export default async function HouseholdPage({
               </tfoot>
             </table>
           </div>
-        </Card>
+        </FoldCard>
 
-        <Card className="p-6">
-          <h2 className="font-display text-lg font-bold">Samen uitgegeven per categorie</h2>
-          <p className="mb-5 text-sm text-muted-foreground">
-            Ieders eenmalige kosten in {monthLabel}, opgeteld per categorie.
-          </p>
+        <FoldCard
+          id="samen-categorieen"
+          title="Samen uitgegeven per categorie"
+          description={`Ieders eenmalige kosten in ${monthLabel}, opgeteld per categorie.`}
+          summary={formatEUR(oneTime)}
+        >
           {categories.length === 0 ? (
             <p className="text-sm text-muted-foreground">
               Nog geen eenmalige kosten in {monthLabel}.
@@ -258,7 +260,7 @@ export default async function HouseholdPage({
               <BarList rows={categories} showCount />
             </div>
           )}
-        </Card>
+        </FoldCard>
 
         <p className="text-xs text-muted-foreground">
           Hier staan alleen totalen: per persoon en per categorie. Afzonderlijke posten

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { and, eq, gte, lte, sql } from "drizzle-orm";
-import { ArrowDownRight, ArrowUpRight, Sparkles, X } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, CalendarCheck, X } from "lucide-react";
 import { db } from "@/db";
 import { oneTimeExpenses, oneTimeIncomes, users } from "@/db/schema";
 import { Card } from "@/components/ui/card";
@@ -100,14 +100,14 @@ export async function MonthRecap({
         <button
           type="submit"
           aria-label={`Terugblik op ${lastName} sluiten`}
-          className="flex size-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex hit-lg size-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <X className="size-4" />
         </button>
       </form>
 
       <p className="flex items-center gap-2 text-sm font-medium text-primary">
-        <Sparkles className="size-4" aria-hidden />
+        <CalendarCheck className="size-4" aria-hidden />
         Terugblik op {lastName}
       </p>
 

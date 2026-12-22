@@ -10,6 +10,7 @@ import { requireUser } from "@/lib/session";
 import { ensureSnapshots } from "@/lib/history";
 import { cn } from "@/lib/utils";
 import { AppHeader } from "../app-header";
+import { FoldCard } from "../fold-card";
 import { BarList } from "../statistieken/bar-list";
 import { CategoryPie, pieColor } from "../statistieken/category-pie";
 import { Heading, Tile } from "../statistieken/parts";
@@ -456,17 +457,17 @@ export default async function InvestingPage({
           </p>
         </Card>
 
-        <Card className="p-6">
-          <Heading
-            title="Waarde door de tijd"
-            description={
-              from
-                ? `Wat alles waard was, naast de startwaarde plus wat je sindsdien inlegde (${periodLabel}).`
-                : "Wat alles waard was, naast wat je in totaal inlegde. Het verschil is je resultaat."
-            }
-          />
+        <FoldCard
+          id="beleg-waarde"
+          title="Waarde door de tijd"
+          description={
+            from
+              ? `Wat alles waard was, naast de startwaarde plus wat je sindsdien inlegde (${periodLabel}).`
+              : "Wat alles waard was, naast wat je in totaal inlegde. Het verschil is je resultaat."
+          }
+        >
           <ValueChart points={series} investedLabel={from ? "Start + ingelegd" : "Ingelegd"} />
-        </Card>
+        </FoldCard>
 
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           <Tile label="Dividend en rente" value={formatEUR(income)}>
@@ -484,13 +485,14 @@ export default async function InvestingPage({
         </div>
 
         {flows.deposited > 0 ? (
-          <Card className="min-w-0 p-6">
-            <Heading
-              title="Stortingen"
-              description={`${formatEUR(flows.deposited)} gestort ${periodLabel}, per ${
-                depositColumns[0]?.key.includes("Q") ? "kwartaal" : "maand"
-              }. Tik op een staaf voor het bedrag.`}
-            />
+          <FoldCard
+            id="beleg-stortingen"
+            summary={formatEUR(flows.deposited)}
+            title="Stortingen"
+            description={`${formatEUR(flows.deposited)} gestort ${periodLabel}, per ${
+              depositColumns[0]?.key.includes("Q") ? "kwartaal" : "maand"
+            }. Tik op een staaf voor het bedrag.`}
+          >
             <div className="grid grid-cols-1 gap-8 lg:grid-cols-5">
               <div className="min-w-0 lg:col-span-3">
                 <StackedColumns
@@ -542,17 +544,18 @@ export default async function InvestingPage({
                 ) : null}
               </dl>
             </div>
-          </Card>
+          </FoldCard>
         ) : null}
 
         {income > 0 ? (
-          <Card className="min-w-0 p-6">
-            <Heading
-              title="Dividend en rente"
-              description={`${formatEUR(income)} netto ontvangen ${periodLabel}, per ${
-                dividendColumns[0]?.key.includes("Q") ? "kwartaal" : "maand"
-              }. Tik op een staaf om te zien van wie.`}
-            />
+          <FoldCard
+            id="beleg-dividend"
+            summary={formatEUR(income)}
+            title="Dividend en rente"
+            description={`${formatEUR(income)} netto ontvangen ${periodLabel}, per ${
+              dividendColumns[0]?.key.includes("Q") ? "kwartaal" : "maand"
+            }. Tik op een staaf om te zien van wie.`}
+          >
             <div className="grid grid-cols-1 gap-8 lg:grid-cols-5">
               <div className="min-w-0 lg:col-span-3">
                 <StackedColumns
@@ -579,24 +582,28 @@ export default async function InvestingPage({
                 ) : null}
               </div>
             </div>
-          </Card>
+          </FoldCard>
         ) : null}
 
         {allCosts > 0 ? (
-          <Card className="min-w-0 p-6">
-            <Heading
-              title="Kosten en taks"
-              description={`${formatEUR(allCosts)} betaald ${periodLabel}, per ${
-                costColumns[0]?.key.includes("Q") ? "kwartaal" : "maand"
-              }. Tik op een staaf voor de verdeling.`}
-            />
+          <FoldCard
+            id="beleg-kosten"
+            summary={formatEUR(allCosts)}
+            title="Kosten en taks"
+            description={`${formatEUR(allCosts)} betaald ${periodLabel}, per ${
+              costColumns[0]?.key.includes("Q") ? "kwartaal" : "maand"
+            }. Tik op een staaf voor de verdeling.`}
+          >
             <div className="grid grid-cols-1 gap-8 lg:grid-cols-5">
               <div className="min-w-0 lg:col-span-3">
                 <StackedColumns columns={costColumns} series={COST_SERIES} caption="Kosten en taks per periode" />
               </div>
               <div className="min-w-0 lg:col-span-2">
                 <h3 className="mb-3 text-sm font-medium text-muted-foreground">Waaraan</h3>
-                <BarList rows={costBy} colors={COST_SERIES.map((x) => x.color)} />
+                <BarList
+                  rows={costBy.filter((x) => x.total > 0)}
+                  colors={COST_SERIES.filter((_, i) => costBy[i].total > 0).map((x) => x.color)}
+                />
                 {flows.deposited > 0 ? (
                   <p className="mt-4 text-xs text-muted-foreground">
                     Samen {percentPlain.format(allCosts / flows.deposited)} van de{" "}
@@ -605,15 +612,16 @@ export default async function InvestingPage({
                 ) : null}
               </div>
             </div>
-          </Card>
+          </FoldCard>
         ) : null}
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
-          <Card className="min-w-0 p-6 lg:col-span-2">
-            <Heading
-              title="Verdeling"
-              description={to ? `Naar waarde op ${formatDay(to)}.` : "Wat je nu hebt, naar wat het nu waard is."}
-            />
+          <FoldCard
+            id="beleg-verdeling"
+            className="lg:col-span-2"
+            title="Verdeling"
+            description={to ? `Naar waarde op ${formatDay(to)}.` : "Wat je nu hebt, naar wat het nu waard is."}
+          >
             <div className="space-y-6">
               <CategoryPie rows={slices} />
               <BarList
@@ -622,17 +630,19 @@ export default async function InvestingPage({
                 otherParts={rest.map((x) => ({ name: x.name, total: x.value, count: 1 }))}
               />
             </div>
-          </Card>
+          </FoldCard>
 
-          <Card className="min-w-0 p-6 lg:col-span-3">
-            <Heading
-              title={to ? `Wat je had op ${formatDay(to)}` : "Wat je nu hebt"}
-              description={
-                from
-                  ? `Wat het kostte, wat het waard is en het resultaat ${periodLabel}. Tik op een regel voor de grafiek.`
-                  : "Wat het kostte, wat het nu waard is en het verschil. Tik op een regel voor de grafiek."
-              }
-            />
+          <FoldCard
+            id="beleg-bezit"
+            className="lg:col-span-3"
+            summary={formatEUR(now.holdingsValue)}
+            title={to ? `Wat je had op ${formatDay(to)}` : "Wat je nu hebt"}
+            description={
+              from
+                ? `Wat het kostte, wat het waard is en het resultaat ${periodLabel}. Tik op een regel voor de grafiek.`
+                : "Wat het kostte, wat het nu waard is en het verschil. Tik op een regel voor de grafiek."
+            }
+          >
             {/* Three columns, so it fits without scrolling sideways: the count,
                 price and cost go in the small lines under the name and value. */}
             <table className="w-full table-fixed text-sm">
@@ -706,25 +716,16 @@ export default async function InvestingPage({
               Koersen van Yahoo Finance, tot een kwartier vertraagd en omgerekend naar euro. Aandelen
               uit een splitsing of spin-off hebben geen kostprijs.
             </p>
-          </Card>
+          </FoldCard>
         </div>
 
-        <Card className="p-6">
-          <details className="group">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
-              <span>
-                <span className="block font-display text-lg font-bold">Koersbronnen</span>
-                <span className="block text-sm text-muted-foreground">
-                  Welke beursnotering bij welk aandeel hoort. Klopt er een niet, vul dan de
-                  Yahoo-ticker in (bv. VWCE.DE); leeg laten is automatisch.
-                </span>
-              </span>
-              <ChevronDown
-                aria-hidden
-                className="size-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180"
-              />
-            </summary>
-            <ul className="mt-5 divide-y divide-border">
+        <FoldCard
+          id="beleg-koersbronnen"
+          closed
+          title="Koersbronnen"
+          description="Welke beursnotering bij welk aandeel hoort. Klopt er een niet, vul dan de Yahoo-ticker in (bv. VWCE.DE); leeg laten is automatisch."
+        >
+            <ul className="divide-y divide-border">
               {holdings.map((x) => (
                 <li key={x.assetId} className="flex flex-wrap items-center justify-between gap-3 py-3">
                   <div className="min-w-0 flex-1 basis-56">
@@ -732,8 +733,8 @@ export default async function InvestingPage({
                     <p className="text-xs text-muted-foreground">
                       {x.assetId}
                       {x.price
-                        ? ` · ${x.price.symbol} op ${x.price.exchange}, ${quantity.format(x.price.price)} ${x.price.currency}${x.price.manual ? " (zelf gekozen)" : ""}`
-                        : " · geen koers gevonden"}
+                        ? `, ${x.price.symbol} op ${x.price.exchange}, ${quantity.format(x.price.price)} ${x.price.currency}${x.price.manual ? " (zelf gekozen)" : ""}`
+                        : ", geen koers gevonden"}
                     </p>
                   </div>
                   <SymbolForm
@@ -744,12 +745,14 @@ export default async function InvestingPage({
                 </li>
               ))}
             </ul>
-          </details>
-        </Card>
+        </FoldCard>
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <Card className="min-w-0 p-6">
-            <Heading title="Per jaar" description="Wat er elk jaar in en uit ging." />
+          <FoldCard
+            id="beleg-jaren"
+            title="Per jaar"
+            description="Wat er elk jaar in en uit ging."
+          >
             {/* Whole euros, so six columns fit without scrolling sideways. */}
             <table className="w-full text-xs tabular-nums sm:text-sm">
               <thead>
@@ -779,17 +782,17 @@ export default async function InvestingPage({
               Dividend is inclusief rente op je cash, netto na bronheffing. Kosten zijn abonnement,
               transactiekosten en beurstaks.
             </p>
-          </Card>
+          </FoldCard>
 
-          <Card className="p-6">
-            <Heading
-              title="Verkocht"
-              description={
-                from
-                  ? `Wat je ${periodLabel} helemaal verkocht, met het resultaat in die periode.`
-                  : "Wat je verkocht en het resultaat volgens BUX, grootste eerst."
-              }
-            />
+          <FoldCard
+            id="beleg-verkocht"
+            title="Verkocht"
+            description={
+              from
+                ? `Wat je ${periodLabel} helemaal verkocht, met het resultaat in die periode.`
+                : "Wat je verkocht en het resultaat volgens BUX, grootste eerst."
+            }
+          >
             {sold.length === 0 ? (
               <p className="text-sm text-muted-foreground">Niets verkocht in deze periode.</p>
             ) : (
@@ -814,25 +817,18 @@ export default async function InvestingPage({
                 ) : null}
               </>
             )}
-          </Card>
+          </FoldCard>
         </div>
 
-        <Card className="scroll-mt-24 p-6" id="transacties">
-          {/* Closed by default; a filter or "Alle tonen" link opens it again. */}
-          <details className="group" open={Boolean(params.soort) || showAll}>
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
-            <span>
-              <span className="block font-display text-lg font-bold">Transacties</span>
-              <span className="block text-sm text-muted-foreground">
-                {history.length} {history.length === 1 ? "beweging" : "bewegingen"}, nieuwste eerst.
-              </span>
-            </span>
-            <ChevronDown
-              aria-hidden
-              className="size-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180"
-            />
-          </summary>
-          <nav aria-label="Soort transactie" className="mb-4 mt-5 flex flex-wrap gap-2">
+        {/* Starts folded; a filter or "Alle tonen" link opens it again. */}
+        <FoldCard
+          id="transacties"
+          closed
+          show={Boolean(params.soort) || showAll}
+          title="Transacties"
+          description={`${history.length} ${history.length === 1 ? "beweging" : "bewegingen"}, nieuwste eerst.`}
+        >
+          <nav aria-label="Soort transactie" className="mb-4 flex flex-wrap gap-2">
             {FILTERS.map((f) => (
               <Link
                 key={f.key}
@@ -840,7 +836,7 @@ export default async function InvestingPage({
                 scroll={false}
                 aria-current={f.key === filter.key ? "page" : undefined}
                 className={cn(
-                  "rounded-full border px-3 py-1.5 text-sm transition-colors",
+                  "rounded-full border px-3 py-1.5 text-sm transition-colors pointer-coarse:py-2.5",
                   f.key === filter.key
                     ? "border-primary bg-primary text-primary-foreground"
                     : "border-border bg-card hover:bg-muted",
@@ -862,19 +858,19 @@ export default async function InvestingPage({
                       <p className="truncate text-sm font-medium">
                         {label(r)}
                         {r.assetName ? (
-                          <span className="font-normal text-muted-foreground"> · {r.assetName}</span>
+                          <span className="font-normal text-muted-foreground"> {r.assetName}</span>
                         ) : null}
                       </p>
                       <p className="text-xs text-muted-foreground">
                         {formatDay(r.time.slice(0, 10))}
-                        {r.estimated ? " · geschat" : ""}
+                        {r.estimated ? ", geschat" : ""}
                         {r.quantity && (r.category === "trades" || shares)
-                          ? ` · ${quantity.format(r.quantity)} stuks`
+                          ? `, ${quantity.format(r.quantity)} stuks`
                           : ""}
                         {r.category === "trades" && r.price
                           ? ` à ${quantity.format(r.price)} ${r.assetCurrency ?? ""}`
                           : ""}
-                        {shares && r.description ? ` · ${r.description}` : ""}
+                        {shares && r.description ? `, ${r.description}` : ""}
                       </p>
                     </div>
                     <p
@@ -899,14 +895,13 @@ export default async function InvestingPage({
               Alle {history.length} tonen
             </Link>
           ) : null}
-          </details>
-        </Card>
+        </FoldCard>
 
-        <Card className="p-6">
-          <Heading
-            title="Nieuwe export inlezen"
-            description="Exporteer je transacties opnieuw in de BUX-app en kies het bestand. Wat er al stond, wordt overgeslagen."
-          />
+        <FoldCard
+          id="beleg-inlezen"
+          title="Nieuwe export inlezen"
+          description="Exporteer je transacties opnieuw in de BUX-app en kies het bestand. Wat er al stond, wordt overgeslagen."
+        >
           <ImportForm compact />
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
             <p className="text-xs text-muted-foreground">
@@ -915,7 +910,7 @@ export default async function InvestingPage({
             </p>
             <ClearForm />
           </div>
-        </Card>
+        </FoldCard>
       </div>
     </div>
   );

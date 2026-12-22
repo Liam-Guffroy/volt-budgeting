@@ -223,14 +223,29 @@ html:has(.nav-drawer[open]) {
 
 /* Small icon buttons keep their look but get a 44px+ hit area. */
 @layer components {
-  .hit {
+  .hit,
+  .hit-lg {
     position: relative;
   }
 }
-.hit::before {
+.hit::before,
+.hit-lg::before {
   content: "";
   position: absolute;
   inset: -2px;
+}
+/* The same for 32px ones. */
+.hit-lg::before {
+  inset: -6px;
+}
+
+@media (pointer: coarse) {
+  /* iOS zooms the whole page in on a field with smaller text. */
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
 }
 
 /* Switching theme: every colour changes at once (theme-toggle.tsx). */
@@ -317,6 +332,33 @@ html:has(.nav-drawer[open]) {
 /* Once fully open, let focus rings and shadows show past the edge. */
 .fold[data-open="true"][data-settled="true"] > div {
   overflow: visible;
+}
+
+/* The browser's own disclosures (<details>) slide the same way. */
+:root {
+  interpolate-size: allow-keywords;
+}
+details::details-content {
+  height: 0;
+  overflow: clip;
+  transition:
+    height 240ms cubic-bezier(0.645, 0.045, 0.355, 1),
+    content-visibility 240ms allow-discrete;
+}
+details[open]::details-content {
+  height: auto;
+  /* Once fully open, pickers and focus rings may show past the edge. */
+  overflow: visible;
+  transition:
+    height 240ms cubic-bezier(0.645, 0.045, 0.355, 1),
+    content-visibility 240ms allow-discrete,
+    overflow 0s 240ms allow-discrete;
+}
+@media (prefers-reduced-motion: reduce) {
+  details::details-content,
+  details[open]::details-content {
+    transition: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

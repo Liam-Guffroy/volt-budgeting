@@ -59,7 +59,7 @@ export function BudgetMeter({
           {budget.state === "over"
             ? `${formatEUR(-budget.remaining)} over budget`
             : budget.state === "near"
-              ? `bijna op — nog ${formatEUR(budget.remaining)}`
+              ? `bijna op, nog ${formatEUR(budget.remaining)}`
               : `nog ${formatEUR(budget.remaining)}`}
         </span>
       </p>

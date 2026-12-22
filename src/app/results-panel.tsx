@@ -82,7 +82,7 @@ export function ResultsPanel({
           <p className="flex items-start gap-2 text-sm text-muted-foreground">
             <Lock aria-hidden className="mt-0.5 size-4 shrink-0" />
             <span>
-              {monthLabel} is afgesloten. Dit rekent met het inkomen (
+              {monthLabel.charAt(0).toUpperCase() + monthLabel.slice(1)} is afgesloten. Dit rekent met het inkomen (
               {formatEUR(frozen.income)}) en de vaste kosten van toen, ook als je die
               later aanpaste.
             </span>

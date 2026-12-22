@@ -1,4 +1,4 @@
-import { formatEUR } from "@/lib/format";
+import { axisEUR, formatEUR } from "@/lib/format";
 import { niceScale } from "@/lib/stats";
 import { cn } from "@/lib/utils";
 
@@ -21,12 +21,6 @@ export interface StackColumn {
   parts: { name: string; amount: number }[];
 }
 
-const tick = new Intl.NumberFormat("nl-BE", {
-  style: "currency",
-  currency: "EUR",
-  maximumFractionDigits: 0,
-});
-
 /**
  * Amounts per month or quarter as stacked columns: the first series at the
  * bottom, a 2px gap between segments, a 4px rounded top. Each slot is a
@@ -47,16 +41,19 @@ export function StackedColumns({
 }) {
   const total = (c: StackColumn) => c.values.reduce((n, v) => n + Math.max(0, v), 0);
   const { hi, ticks } = niceScale(columns.map(total), 3);
+  const axisLabel = axisEUR(ticks);
   const pct = (v: number) => (hi > 0 ? (v / hi) * 100 : 0);
   const last = columns.length - 1;
   const filled = columns.filter((c) => total(c) > 0);
+  // The legend only names what is in the chart.
+  const used = series.filter((_, k) => columns.some((c) => (c.values[k] ?? 0) > 0));
   const hasParts = filled.some((c) => c.parts.length > 0);
 
   return (
     <div>
-      {series.length > 1 ? (
+      {series.length > 1 && used.length > 0 ? (
         <div className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-          {series.map((s) => (
+          {used.map((s) => (
             <span key={s.label} className="flex items-center gap-1.5">
               <span aria-hidden className="size-2.5 rounded-sm" style={{ background: s.color }} />
               {s.label}
@@ -73,7 +70,7 @@ export function StackedColumns({
               className="absolute right-2 translate-y-1/2 text-xs tabular-nums text-muted-foreground"
               style={{ bottom: `${pct(t)}%` }}
             >
-              {tick.format(t)}
+              {axisLabel(t)}
             </span>
           ))}
         </div>
@@ -191,7 +188,7 @@ export function StackedColumns({
 
       {filled.length > 0 ? (
         <details className="mt-4 text-sm">
-          <summary className="cursor-pointer text-muted-foreground">Bekijk als tabel</summary>
+          <summary className="-mx-2 w-fit cursor-pointer rounded-lg px-2 text-muted-foreground hover:text-foreground pointer-coarse:py-3">Bekijk als tabel</summary>
           <div className="-mx-1 overflow-x-auto px-1">
             <table className="mt-2 w-full tabular-nums">
               <caption className="sr-only">{caption}</caption>

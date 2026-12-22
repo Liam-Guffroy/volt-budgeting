@@ -165,7 +165,7 @@ export function AccountEditor({
                     variant="ghost"
                     size="icon"
                     aria-label={`Bedrag van ${formatDay(b.day)} verwijderen`}
-                    className="size-8 text-muted-foreground"
+                    className="hit-lg size-8 text-muted-foreground"
                   >
                     <X aria-hidden />
                   </Button>
@@ -192,7 +192,7 @@ export function AccountEditor({
           action={deleteAccount}
           id={accountId}
           label="Verwijderen"
-          question={`"${name}" en alle ingevulde bedragen verwijderen?`}
+          question={`“${name}” en alle ingevulde bedragen verwijderen?`}
           confirmLabel="Ja, verwijderen"
         />
       </div>

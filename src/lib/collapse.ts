@@ -1,38 +1,32 @@
 /**
- * Which planner sections are collapsed, remembered in a cookie.
+ * Which sections and cards are folded, remembered in a cookie.
  *
  * A cookie rather than localStorage because the server can read it: a section
- * you collapsed renders collapsed from the first byte, instead of flashing
- * open and snapping shut after hydration (very visible on a 30-row list).
+ * you folded renders folded from the first byte, instead of flashing open and
+ * snapping shut after hydration (very visible on a 30-row list).
  *
- * Format: section ids joined by "." — every character is cookie-safe, so the
- * value never needs URL-encoding.
+ * The cookie lists the ids that are not in their usual state: folded for most,
+ * open for the few cards that start folded. Joined by "." since every
+ * character is cookie-safe, so the value never needs URL-encoding.
  */
 
 export const COLLAPSE_COOKIE = "vlot_collapsed";
 
-export const SECTION_IDS = [
-  "eenmalige-kosten",
-  "budgetten",
-  "eenmalige-inkomsten",
-  "terugkerende-kosten",
-  "inkomen",
-  "reservering",
-] as const;
+/** The planner's sections. Other pages' cards have an id like "jaar-maanden". */
+export type SectionId =
+  | "eenmalige-kosten"
+  | "budgetten"
+  | "eenmalige-inkomsten"
+  | "terugkerende-kosten"
+  | "inkomen"
+  | "reservering";
 
-export type SectionId = (typeof SECTION_IDS)[number];
-
-const KNOWN = new Set<string>(SECTION_IDS);
-
-/** Parse the cookie value, ignoring anything that isn't a known section id. */
-export function parseCollapsed(raw: string | undefined): Set<SectionId> {
-  const out = new Set<SectionId>();
-  for (const part of (raw ?? "").split(".")) {
-    if (KNOWN.has(part)) out.add(part as SectionId);
-  }
-  return out;
+/** Parse the cookie value, ignoring anything that can't be an id. */
+export function parseCollapsed(raw: string | undefined): Set<string> {
+  const ids = (raw ?? "").split(".").filter((id) => /^[a-z][a-z-]{2,39}$/.test(id));
+  return new Set(ids.slice(0, 80));
 }
 
-export function serializeCollapsed(ids: Iterable<SectionId>): string {
+export function serializeCollapsed(ids: Iterable<string>): string {
   return [...ids].join(".");
 }

@@ -96,6 +96,11 @@ const monthFormat = new Intl.DateTimeFormat("nl-BE", {
 });
 
 /** "2026-07" -> "Juli 2026" */
+export function monthText(month: MonthKey): string {
+  return formatMonth(month).toLowerCase();
+}
+
+/** The same as a title: "December 2026". */
 export function formatMonth(month: MonthKey): string {
   const [year, mon] = month.split("-").map(Number);
   const label = monthFormat.format(new Date(Date.UTC(year, mon - 1, 1)));

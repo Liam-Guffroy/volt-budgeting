@@ -135,7 +135,7 @@ export function HouseholdSelect({
         defaultValue={householdId ?? ""}
         onChange={(e) => e.currentTarget.form?.requestSubmit()}
         className={cn(
-          "h-9 max-w-[11rem] rounded-lg border border-border bg-card px-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          "h-9 pointer-coarse:h-11 max-w-[11rem] rounded-lg border border-border bg-card px-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
           householdId === null && "text-muted-foreground",
         )}
       >

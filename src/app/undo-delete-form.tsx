@@ -23,15 +23,15 @@ export function UndoDeleteForm({
     const token = await action(formData);
     if (!token) return;
     showToast({
-      message: `"${label}" verwijderd`,
+      message: `“${label}” verwijderd`,
       action: {
         label: "Ongedaan maken",
         run: async () => {
           const ok = await restoreDeleted(token);
           showToast(
             ok
-              ? { message: `"${label}" is terug`, tone: "success" }
-              : { message: `"${label}" kon niet terugkomen`, tone: "danger" },
+              ? { message: `“${label}” is terug`, tone: "success" }
+              : { message: `“${label}” kon niet terugkomen`, tone: "danger" },
           );
         },
       },

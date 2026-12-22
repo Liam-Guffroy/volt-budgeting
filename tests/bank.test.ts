@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { explain, nameFor, parseBank, parseDay } from "../src/lib/bank";
+import { bankText, explain, nameFor, parseBank, parseDay } from "../src/lib/bank";
 import { toCsv, csvCell } from "../src/lib/csv";
 
 test("dates as banks write them", () => {
@@ -25,6 +25,40 @@ test("headings below the bank's own lines, comma amounts and quotes", () => {
   ]);
   assert.equal(r.lines[0].details, "brood; melk");
   assert.equal(r.otherCurrency, 1);
+});
+
+test("an export of BNP Paribas Fortis or Fintro", () => {
+  // Made-up lines in the shape of a real export, byte order mark included.
+  const card = "6703 04XX XXXX 1234 5";
+  const file = [
+    "\ufeffVolgnummer;Uitvoeringsdatum;Valutadatum;Bedrag;Valuta rekening;Rekeningnummer;Type verrichting;Tegenpartij;Naam van de tegenpartij;Mededeling;Details;Status;Reden van weigering",
+    `2026-00006;29/12/2026;28/12/2026;-50,00;EUR;BE00;Geldopname met kaart;;GENT GENT;;GENT GENT ${card} GENT GENT;Geaccepteerd;`,
+    `2026-00005;17/12/2026;17/12/2026;-4,54;EUR;BE00;Kaartbetaling;;LIDL 216 GENT;;LIDL 216 GENT ${card} LIDL 216 GENT;Geaccepteerd;`,
+    `2026-00004;16/12/2026;16/12/2026;-7,10;EUR;BE00;Kaartbetaling;;Q8 AALST. AALST;;Q8 AALST. AALST ${card} Q8 AALST. AALST;Geaccepteerd;`,
+    `2026-00003;08/12/2026;08/12/2026;75,00;EUR;BE00;Geldstorting via kaart;;;;${card} ;Geaccepteerd;`,
+    "2026-00002;03/12/2026;03/12/2026;20,00;EUR;BE00;Overschrijving in euro;BE11;PEETERS AN;etentje;PEETERS AN etentje;Geaccepteerd;",
+    `2026-00001;02/12/2026;02/12/2026;-9,00;EUR;BE00;Kaartbetaling;;SHOP GENT;;SHOP GENT ${card} SHOP GENT;Geweigerd;saldo`,
+    "",
+  ].join("\r\n");
+  const r = parseBank(file);
+  assert.ok(r.ok);
+  assert.deepEqual(
+    r.lines.map((l) => [l.day, l.amount, nameFor(l, [])]),
+    [
+      ["2026-12-29", -50, "Geldopname"],
+      ["2026-12-17", -4.54, "Lidl"],
+      ["2026-12-16", -7.1, "Q8"],
+      ["2026-12-08", 75, "Geldstorting"],
+      ["2026-12-03", 20, "Peeters An"],
+    ],
+  );
+  assert.equal(bankText(r.lines[1]), "Kaartbetaling, LIDL 216 GENT");
+  assert.equal(bankText(r.lines[4]), "Overschrijving in euro, PEETERS AN, etentje");
+});
+
+test("only a bank that writes the town gets it taken off", () => {
+  assert.equal(nameFor({ kind: "Kaartbetaling", party: "ALBERT HEIJN", details: "contactloos" }, []), "Albert Heijn");
+  assert.equal(nameFor({ party: "FNAC BRUGGE", details: "" }, []), "Fnac Brugge");
 });
 
 test("something else than a bank export is refused", () => {

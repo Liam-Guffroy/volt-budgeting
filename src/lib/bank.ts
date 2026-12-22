@@ -12,6 +12,8 @@ export interface BankLine {
   day: DayKey;
   /** Negative for money that went out. */
   amount: number;
+  /** What the bank calls it ("Kaartbetaling"); empty when it doesn't say. */
+  kind: string;
   /** Who it went to or came from, as far as the bank says; may be empty. */
   party: string;
   /** Everything else the bank wrote with it. */
@@ -33,8 +35,11 @@ const COLUMNS = {
   party: [/^naam( van)?( de)? tegenpartij/, /^(nom|name).*(contrepartie|counterparty)/, /^(counterparty|begunstigde|merchant|payee) ?(name)?$/, /^tegenpartij$/],
   currency: [/^(munt|munteenheid|devies|valuta rekening|currency|devise)/],
   status: [/^(status|state|statut)$/],
+  kind: [/^(type|soort)( (verrichting|transactie|transaction))?$/, /^(transactietype|mutatiesoort|type d'operation)$/],
 };
 const DETAILS = /omschrijving|beschrijving|mededeling|bericht|detail|transactie$|communicat|description|libelle|reference|referentie/;
+/** A card number with its middle hidden: "6703 04XX XXXX 1234 5". */
+const CARD = /\b\d{4} ?\d{2}[x*]{2} ?[x*]{4} ?\d{4}( \d)?(?!\d)/gi;
 const REFUSED = /geweiger|refus|reject|reverted|failed|declined/i;
 
 const plain = (s: string) =>
@@ -115,7 +120,7 @@ function headings(cells: string[]): { at: Partial<Record<Field, number>>; detail
   }
   const money = at.amount !== undefined || (at.debit !== undefined && at.credit !== undefined);
   if (at.day === undefined || !money) return null;
-  return { at, details: names.flatMap((n, i) => (DETAILS.test(n) && i !== at.party ? [i] : [])) };
+  return { at, details: names.flatMap((n, i) => (DETAILS.test(n) && i !== at.party && i !== at.kind ? [i] : [])) };
 }
 
 export function parseBank(text: string): BankParse {
@@ -144,8 +149,13 @@ export function parseBank(text: string): BankParse {
       lines.push({
         day,
         amount: Math.round(amount * 100) / 100,
+        kind: get("kind").replace(/\s+/g, " ").trim(),
         party: get("party").replace(/\s+/g, " ").trim(),
-        details: details.map((i) => cells[i] ?? "").filter(Boolean).join(" ").replace(/\s+/g, " ").trim(),
+        details: details
+          .map((i) => cells[i] ?? "")
+          // Some banks repeat the message in a longer column.
+          .filter((c, i, all) => c && !all.some((o, j) => j !== i && o.includes(c) && (o.length > c.length || j < i)))
+          .join(" ").replace(/\s+/g, " ").trim(),
         raw,
       });
     }
@@ -167,11 +177,38 @@ const titleCase = (s: string) =>
   s.toLowerCase().replace(/(^|[\s\-'(])(\p{L})/gu, (_, before: string, letter: string) => before + letter.toUpperCase());
 
 /**
- * A short name for a line. A name used before that appears in it wins (so
+ * BNP Paribas Fortis and Fintro write a card payment as shop, then town
+ * ("QUICK LIER LIER"), and repeat that around the card number in the details.
+ * Only then is the last word surely the town, which the name can do without.
+ */
+function withoutTown({ party, details }: Pick<BankLine, "party" | "details">): string {
+  const words = party.split(" ");
+  if (words.length < 2 || !details.startsWith(party) || details.search(CARD) < 0) return party;
+  const bare = (w: string) => plain(w).replace(/[^\p{L}\p{N}]/gu, "");
+  const town = bare(words[words.length - 1]);
+  const shop = words.filter((w) => bare(w) !== town).join(" ");
+  return shop || party;
+}
+
+/** What the bank wrote with a line, without repeating itself or the card. */
+export function bankText({ kind, party, details }: Pick<BankLine, "kind" | "party" | "details">): string {
+  const rest = (party ? details.split(party).join(" ") : details).replace(CARD, " ").replace(/\s+/g, " ").trim();
+  return [kind, party, rest].filter(Boolean).join(", ");
+}
+
+/**
+ * A short name for a line. Cash is just that, wherever the machine was. A name used before that appears in it wins (so
  * "COLRUYT GENT 3456" becomes "Colruyt" again), the longest first; otherwise
  * what the bank says, without card numbers, times and the like.
  */
-export function nameFor(line: Pick<BankLine, "party" | "details">, known: string[]): string {
+export function nameFor(
+  line: Pick<BankLine, "party" | "details"> & { kind?: string },
+  known: string[],
+): string {
+  const kind = plain(line.kind ?? "");
+  if (/^(geldopname|geldopneming|geldautomaat|retrait|cash withdrawal|atm\b)/.test(kind)) return "Geldopname";
+  if (/^(geldstorting|cash ?storting|versement d'especes|cash deposit)/.test(kind)) return "Geldstorting";
+
   const hay = ` ${plain(`${line.party} ${line.details}`).replace(/[^\p{L}\p{N}]+/gu, " ")} `;
   const match = [...known]
     .filter((k) => plain(k).length >= 3)
@@ -179,7 +216,7 @@ export function nameFor(line: Pick<BankLine, "party" | "details">, known: string
     .find((k) => hay.includes(` ${plain(k).replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `));
   if (match) return match;
 
-  const source = line.party || line.details;
+  const source = withoutTown(line) || line.details.replace(CARD, " ").trim() || line.kind || "";
   const words = source
     .replace(/\d{1,2}[./:-]\d{2}([./:-]\d{2,4})?/g, " ")
     .replace(/\b\w*\d{3,}\w*\b/g, " ")

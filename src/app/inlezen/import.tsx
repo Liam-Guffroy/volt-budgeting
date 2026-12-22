@@ -6,7 +6,7 @@ import { FileUp } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { explain, nameFor, parseBank, type BankLine } from "@/lib/bank";
+import { bankText, explain, nameFor, parseBank, type BankLine } from "@/lib/bank";
 import { formatDay, formatEUR } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { ShowMore } from "../show-more";
@@ -275,7 +275,7 @@ export function BankImport() {
 }
 
 function Line({ row, onChange }: { row: Row; onChange: (key: string, patch: Partial<Row>) => void }) {
-  const said = [row.party, row.details].filter(Boolean).join(", ");
+  const said = bankText(row);
   return (
     <li className={cn("flex items-start gap-3 px-6 py-3", !row.picked && "text-muted-foreground")}>
       <label className="-m-3 flex size-11 shrink-0 cursor-pointer items-center justify-center">

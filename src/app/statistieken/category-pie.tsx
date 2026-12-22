@@ -18,7 +18,7 @@ export const PIE_COLORS = [
 export const OTHER_COLOR = "color-mix(in oklab, var(--color-muted-foreground) 50%, transparent)";
 
 export const pieColor = (rows: CategoryStat[], i: number) =>
-  rows[i].other ? OTHER_COLOR : PIE_COLORS[i % PIE_COLORS.length];
+  rows[i].other ? OTHER_COLOR : (PIE_COLORS[i] ?? OTHER_COLOR);
 
 const percent = new Intl.NumberFormat("nl-BE", { style: "percent", maximumFractionDigits: 0 });
 

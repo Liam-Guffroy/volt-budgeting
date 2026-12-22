@@ -212,3 +212,41 @@ export function foldedParts(
     .slice(shown)
     .map((r) => ({ name: r.label, total: r.total, count: r.count }));
 }
+
+export interface CategoryMonths {
+  label: string;
+  /** One total per month, in the order of `months`. */
+  totals: number[];
+  /** Per finished month (the last one doesn't count while it runs). */
+  average: number;
+}
+
+/**
+ * The biggest categories over several months, one total per month. `running`
+ * says the last month isn't over yet, so it's left out of the average.
+ */
+export function categoryMonths(
+  entries: DatedEntry[],
+  months: MonthKey[],
+  running: boolean,
+  limit = 8,
+): CategoryMonths[] {
+  const at = new Map(months.map((m, i) => [m, i]));
+  const rows = new Map<string, { label: string; totals: number[] }>();
+  for (const e of entries) {
+    const i = at.get(e.date.slice(0, 7));
+    if (i === undefined) continue;
+    const key = quickAddKey(e.name);
+    const row = rows.get(key) ?? { label: e.name.trim(), totals: months.map(() => 0) };
+    row.totals[i] += e.amount;
+    rows.set(key, row);
+  }
+  const counted = running ? months.length - 1 : months.length;
+  return [...rows.values()]
+    .map((r) => ({
+      ...r,
+      average: counted > 0 ? r.totals.slice(0, counted).reduce((a, b) => a + b, 0) / counted : 0,
+    }))
+    .sort((a, b) => totalOf(b.totals.map((amount) => ({ amount }))) - totalOf(a.totals.map((amount) => ({ amount }))))
+    .slice(0, limit);
+}

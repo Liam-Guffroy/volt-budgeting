@@ -30,9 +30,10 @@ self.addEventListener("activate", (event) => {
 
 const OFFLINE_PAGE = `<!doctype html><html lang="nl-BE"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Offline — Volt</title>
-<style>body{font-family:system-ui,sans-serif;background:#0b1220;color:#e5e7eb;display:grid;place-items:center;min-height:100vh;margin:0;padding:1.5rem;text-align:center}
-h1{color:#2dd4bf;font-size:1.5rem;margin:0 0 .5rem}p{color:#9ca3af;max-width:22rem;line-height:1.5}a{color:#2dd4bf}</style></head>
-<body><main><h1>Je bent offline</h1><p>Deze pagina was nog niet bewaard op dit toestel. Pagina's die je al eens opende, werken wel zonder verbinding.</p>
+<style>body{font-family:system-ui,sans-serif;background:#f3f4f1;color:#1a2420;display:grid;place-items:center;min-height:100vh;margin:0;padding:1.5rem;text-align:center}
+h1{color:#1f5e45;font-size:1.5rem;margin:0 0 .5rem}p{color:#5b6560;max-width:22rem;line-height:1.5}a{color:#1f5e45}
+@media (prefers-color-scheme:dark){body{background:#111315;color:#eceef0}h1,a{color:#7fc4a0}p{color:#a2a8ae}}</style></head>
+<body><main><h1>Je bent offline</h1><p>Deze pagina was nog niet bewaard op dit toestel. Pagina’s die je al eens opende, werken wel zonder verbinding.</p>
 <p><a href="/">Naar de planner</a></p></main></body></html>`;
 
 self.addEventListener("fetch", (event) => {

@@ -24,6 +24,7 @@ import {
 } from "@/lib/month";
 import { requireUser } from "@/lib/session";
 import {
+  categoryMonths,
   cumulativeByDay,
   dayOf,
   inMonth,
@@ -43,6 +44,7 @@ import { BudgetMeter } from "../budget-meter";
 import { MonthNav } from "../month-nav";
 import { BarList } from "./bar-list";
 import { CategoryPie, pieColor } from "./category-pie";
+import { CategoryTable } from "./category-table";
 import { MoneyBar, type MoneyPart } from "./money-bar";
 import { MonthColumns } from "./month-columns";
 import { Empty, Tile } from "./parts";
@@ -201,6 +203,7 @@ export default async function StatisticsPage({
     fullLabel: formatMonth(m),
     total: totalOf(inMonth(allCosts, m)),
   }));
+  const categoryRows = categoryMonths(inCategories(allCosts, links), trend.map((m) => m.month), isCurrent);
   const trendAverage = trend.reduce((t, m) => t + m.total, 0) / trend.length;
   const recurring = recurringBreakdown(inCategories(basis.expenses, links), 4);
   const recurringMonthly = inCategories(basis.expenses, links).map((e) => ({
@@ -386,6 +389,18 @@ export default async function StatisticsPage({
           </FoldCard>
         </div>
 
+        {trend.length > 1 && categoryRows.length > 0 ? (
+          <FoldCard
+            id="stat-verloop"
+            title="Categorieën door de maanden"
+            description={`Je grootste categorieën in hele euro’s.${
+              isCurrent ? ` ${monthName.charAt(0).toUpperCase()}${monthName.slice(1)} loopt nog en telt niet mee in het gemiddelde.` : ""
+            }`}
+          >
+            <CategoryTable rows={categoryRows} months={trend} running={isCurrent} />
+          </FoldCard>
+        ) : null}
+
         {/* Trend, biggest, fixed */}
         <div className="grid gap-6 lg:grid-cols-3">
           <FoldCard
@@ -433,7 +448,7 @@ export default async function StatisticsPage({
             id="stat-vast"
             summary={formatEUR(summary.regularTotal + summary.reserveTotal)}
             title="Vaste kosten"
-            description={`Samen ${formatEUR(summary.regularTotal + summary.reserveTotal)} per maand, reserveringen inbegrepen.`}
+            description={`Samen ${formatEUR(summary.regularTotal + summary.reserveTotal)} per maand of ${formatEUR((summary.regularTotal + summary.reserveTotal) * 12)} per jaar, reserveringen inbegrepen.`}
           >
             {recurring.length === 0 ? (
               <Empty action={{ href: "/#terugkerende-kosten", label: "Vaste kosten toevoegen" }}>

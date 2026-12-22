@@ -1,13 +1,14 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { FREQUENCY_KEYS } from "@/lib/budget";
+import { FREQUENCY_KEYS, type Frequency } from "@/lib/budget";
 import type { QuickAdd, QuickAddSet } from "@/lib/quick-adds";
 import { addExpense, type FormState } from "./actions";
 import { FrequencySelect } from "./frequency-select";
+import { PayWhen } from "./pay-when";
 import { QuickAddBar } from "./quick-add-bar";
 import { SubmitLabel, useJustSaved, useShakeOnError } from "./form-feedback";
 
@@ -22,13 +23,16 @@ export function ExpenseForm({ quickAdds }: { quickAdds: QuickAddSet }) {
   const [state, formAction, pending] = useActionState(addExpense, initial);
   const saved = useJustSaved(state);
 
+  const [frequency, setFrequency] = useState<Frequency>("monthly");
   const formRef = useRef<HTMLFormElement>(null);
   const nameRef = useRef<HTMLInputElement>(null);
   const amountRef = useRef<HTMLInputElement>(null);
   useShakeOnError(state, { name: nameRef, amount: amountRef });
 
   useEffect(() => {
-    if (state.ok) formRef.current?.reset();
+    if (!state.ok) return;
+    formRef.current?.reset();
+    setFrequency("monthly");
   }, [state]);
 
   function frequencySelect(): HTMLSelectElement | null {
@@ -39,7 +43,10 @@ export function ExpenseForm({ quickAdds }: { quickAdds: QuickAddSet }) {
   function applyQuickAdd(item: QuickAdd) {
     if (nameRef.current) nameRef.current.value = item.name;
     const select = frequencySelect();
-    if (select && item.frequency) select.value = item.frequency;
+    if (select && item.frequency) {
+      select.value = item.frequency;
+      setFrequency(item.frequency);
+    }
     amountRef.current?.focus();
   }
 
@@ -80,12 +87,16 @@ export function ExpenseForm({ quickAdds }: { quickAdds: QuickAddSet }) {
 
         <div className="space-y-2">
           <Label htmlFor="frequency">Frequentie</Label>
-          <FrequencySelect id="frequency" name="frequency" />
+          <FrequencySelect id="frequency" name="frequency" onChange={setFrequency} />
         </div>
 
         <Button type="submit" disabled={pending}>
           <SubmitLabel pending={pending} saved={saved} idle="Toevoegen" done="Toegevoegd" />
         </Button>
+
+        <div className="sm:col-span-4">
+          <PayWhen id="pay-when" frequency={frequency} />
+        </div>
 
         {state.error ? (
           <p className="sm:col-span-4 text-sm text-[var(--color-negative)]">

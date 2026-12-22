@@ -15,7 +15,7 @@ import {
   type FormState,
 } from "./actions";
 import { FrequencySelect } from "./frequency-select";
-import { DatePicker } from "./date-picker";
+import { PayWhen } from "./pay-when";
 import { SwipeRow } from "./swipe-row";
 
 const initial: FormState = {};
@@ -64,10 +64,11 @@ export function ExpenseRow({
   expense: NormalizedExpense;
   isFirst: boolean;
   isLast: boolean;
-  /** "vervalt 15 mrt" for a non-monthly bill with a due date; worked out on the server. */
+  /** "vervalt 15 mrt" or "gaat af op de 1e", when it's known; worked out on the server. */
   dueLabel?: string;
 }) {
   const [editing, setEditing] = useState(false);
+  const [frequency, setFrequency] = useState(expense.frequency);
   const deleteButton = useRef<HTMLButtonElement>(null);
   const [state, formAction, pending] = useActionState(updateExpense, initial);
 
@@ -90,7 +91,7 @@ export function ExpenseRow({
             defaultValue={toInput(expense.amount)}
             aria-label="Bedrag"
           />
-          <FrequencySelect name="frequency" defaultValue={expense.frequency} />
+          <FrequencySelect name="frequency" defaultValue={expense.frequency} onChange={setFrequency} />
           <div className="flex gap-2">
             <Button type="submit" size="sm" disabled={pending}>
               {pending ? "…" : "Bewaren"}
@@ -99,29 +100,21 @@ export function ExpenseRow({
               type="button"
               size="sm"
               variant="ghost"
-              onClick={() => setEditing(false)}
+              onClick={() => {
+                setEditing(false);
+                setFrequency(expense.frequency);
+              }}
             >
               Annuleer
             </Button>
           </div>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 sm:col-span-4">
-            <label
-              htmlFor={`next-due-${expense.id}`}
-              className="text-sm text-muted-foreground"
-            >
-              Volgende vervaldag
-            </label>
-            <DatePicker
-              id={`next-due-${expense.id}`}
-              name="nextDue"
-              defaultValue={expense.nextDue ?? ""}
-              optional
-              placeholder="Geen"
-              className="w-48"
+          <div className="sm:col-span-4">
+            <PayWhen
+              id={`pay-when-${expense.id}`}
+              frequency={frequency}
+              payDay={expense.payDay}
+              nextDue={expense.nextDue}
             />
-            <span className="text-xs text-muted-foreground">
-              optioneel — alleen voor kosten die niet elke maand komen
-            </span>
           </div>
           {state.error ? (
             <p className="sm:col-span-4 text-sm text-[var(--color-negative)]">

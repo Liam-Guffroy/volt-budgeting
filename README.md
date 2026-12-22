@@ -445,9 +445,10 @@ for bills (*Due dates*) isn't added: that money already sits on an account.
 ### Automatic updates
 
 One account can follow the budget: from after its last balance, one-time costs
-and income count on it by date, salary comes in and fixed costs go off on a
-chosen day. Less-than-monthly costs go off on their due date and are skipped
-without one. `wealth_rules` are transfers that repeat (pension saving on the
+and income count on it by date, and each fixed income (`fixed_incomes`, summed into
+`settings.monthly_income`) and monthly cost on its own `pay_day` (none = the
+1st). Other costs go by their date; less-than-monthly ones are skipped without
+one. Moving a day moves what was booked since the last balance. `wealth_rules` are transfers that repeat (pension saving on the
 1st, a deposit to BUX); one tied to a fixed cost uses its amount, and replaces
 that cost's normal payment so it goes off once.
 

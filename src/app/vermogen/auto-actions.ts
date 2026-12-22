@@ -17,7 +17,6 @@ import { loadAccounts } from "./accounts";
 import type { WealthState } from "./actions";
 
 const firstError = (e: z.ZodError) => e.issues[0]?.message ?? "Er ging iets mis.";
-const dayOfMonth = z.coerce.number().int().min(1, "Kies een dag.").max(31, "Kies een dag.");
 /** An optional id from a select; "" is none. */
 const optionalId = z.string().optional().transform((v) => (v ? Number(v) : null)).pipe(z.number().int().positive().nullable());
 
@@ -25,10 +24,10 @@ const optionalId = z.string().optional().transform((v) => (v ? Number(v) : null)
 export async function linkBudget(_prev: WealthState, formData: FormData): Promise<WealthState> {
   const userId = await requireUser();
   const parsed = z
-    .object({ accountId: optionalId, incomeDay: dayOfMonth, costsDay: dayOfMonth })
+    .object({ accountId: optionalId })
     .safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: firstError(parsed.error) };
-  const { accountId, incomeDay, costsDay } = parsed.data;
+  const { accountId } = parsed.data;
 
   await bookMovements(userId);
   const accounts = await loadAccounts(userId);
@@ -52,16 +51,12 @@ export async function linkBudget(_prev: WealthState, formData: FormData): Promis
         .set({ linkedFrom: null, bookedThrough: null, incomeDay: null, costsDay: null })
         .where(and(eq(wealthAccounts.id, old.id), eq(wealthAccounts.userId, userId)));
     }
-    if (!target) return;
+    if (!target || target.linkedFrom) return;
     // Everything after the last balance is still missing from it.
     const from = target.balances.at(-1)?.day ?? today;
     await tx
       .update(wealthAccounts)
-      .set({
-        incomeDay,
-        costsDay,
-        ...(target.linkedFrom ? {} : { linkedFrom: from, bookedThrough: from }),
-      })
+      .set({ linkedFrom: from, bookedThrough: from })
       .where(and(eq(wealthAccounts.id, target.id), eq(wealthAccounts.userId, userId)));
   });
   await bookMovements(userId);
@@ -164,6 +159,13 @@ export async function saveRule(_prev: WealthState, formData: FormData): Promise<
     startDay: d.startDay,
   };
   await db.transaction(async (tx) => {
+    if (d.expenseId && what.frequency === "monthly") {
+      // One day for the cost, also shown in the planner.
+      await tx
+        .update(expenses)
+        .set({ payDay: Number(d.startDay.slice(8)) })
+        .where(and(eq(expenses.id, d.expenseId), eq(expenses.userId, userId)));
+    }
     if (d.ruleId) {
       await tx
         .update(wealthRules)
@@ -185,6 +187,7 @@ export async function saveRule(_prev: WealthState, formData: FormData): Promise<
     }
   });
   await bookMovements(userId);
+  revalidatePath("/");
   revalidatePath("/vermogen");
   revalidatePath("/beleggen");
   return { ok: true };

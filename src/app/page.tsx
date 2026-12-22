@@ -32,7 +32,9 @@ import {
   parseLayout,
   type PlannerSection,
 } from "@/lib/planner-layout";
+import { listIncomes } from "@/lib/incomes";
 import { reserveStatus } from "@/lib/reserve";
+import { addDays, nextOccurrence } from "@/lib/wealth-rules";
 import {
   BUILT_IN_QUICK_ADDS,
   type QuickAddKind,
@@ -54,7 +56,8 @@ import { BudgetSection } from "./budget-section";
 import { Collapsible } from "./collapsible";
 import { ExpenseForm } from "./expense-form";
 import { ExpenseRow } from "./expense-row";
-import { IncomeForm } from "./income-form";
+import { dayLabel } from "./day-select";
+import { IncomeList } from "./income-list";
 import { LayoutPanel } from "./layout-panel";
 import { MonthNav } from "./month-nav";
 import { MonthRecap } from "./month-recap";
@@ -121,6 +124,7 @@ export default async function PlannerPage({
     quickAddRows,
     hiddenRows,
     budgetRows,
+    incomeRows,
   ] = await Promise.all([
     db
       .select()
@@ -157,6 +161,7 @@ export default async function PlannerPage({
       .from(budgetsTable)
       .where(eq(budgetsTable.userId, userId))
       .orderBy(asc(budgetsTable.id)),
+    listIncomes(userId),
   ]);
 
   // Un-hidden built-ins first, then this account's own buttons; hidden
@@ -190,6 +195,7 @@ export default async function PlannerPage({
     amount: Number(r.amount),
     frequency: r.frequency,
     nextDue: r.nextDue,
+    payDay: r.payDay,
   }));
   const reserveBalance = settingRow[0] ? Number(settingRow[0].reserveBalance) : 0;
   const layout = parseLayout(settingRow[0]?.plannerLayout);
@@ -206,7 +212,6 @@ export default async function PlannerPage({
   const frozenNote = basis.frozen
     ? ` ${monthLabel} is afgesloten en rekent met de bedragen van toen.`
     : "";
-  const incomeInput = income ? String(income).replace(".", ",") : "";
 
   // Budgets against this month's one-time costs, by category ("Lidl"
   // counts toward "Boodschappen" when linked).
@@ -340,7 +345,15 @@ export default async function PlannerPage({
                         expense={e}
                         isFirst={i === 0}
                         isLast={i === currentSummary.all.length - 1}
-                        dueLabel={due ? `vervalt ${formatDay(due.due, today)}` : undefined}
+                        dueLabel={
+                          due
+                            ? `vervalt ${formatDay(due.due, today)}`
+                            : e.payDay
+                              ? `gaat af op ${dayLabel(e.payDay)}`
+                              : e.nextDue
+                                ? `gaat af op ${formatDay(nextOccurrence(e.nextDue, e.frequency, addDays(today, -1)), today)}`
+                                : undefined
+                        }
                       />
                     );
                   })}
@@ -359,7 +372,9 @@ export default async function PlannerPage({
           defaultOpen={isOpen("inkomen")}
         >
           <Card className="p-6">
-            <IncomeForm defaultValue={incomeInput} />
+            <IncomeList
+              incomes={incomeRows.map((r) => ({ id: r.id, name: r.name, amount: Number(r.amount), payDay: r.payDay }))}
+            />
           </Card>
         </Collapsible>
     ),

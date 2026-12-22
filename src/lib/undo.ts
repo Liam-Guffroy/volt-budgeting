@@ -1,6 +1,6 @@
 import "server-only";
 import { db } from "@/db";
-import { budgets, expenses, oneTimeExpenses, oneTimeIncomes } from "@/db/schema";
+import { budgets, expenses, fixedIncomes, oneTimeExpenses, oneTimeIncomes, wealthRules } from "@/db/schema";
 import { seal, unseal } from "./session";
 
 /**
@@ -16,6 +16,7 @@ const TABLES = {
   oneTimeExpense: oneTimeExpenses,
   oneTimeIncome: oneTimeIncomes,
   budget: budgets,
+  fixedIncome: fixedIncomes,
 } as const;
 
 export type UndoKind = keyof typeof TABLES;
@@ -28,11 +29,13 @@ interface Payload {
   k: UndoKind;
   t: number;
   r: Record<string, unknown>;
+  /** The automatic transfer that went along with a fixed cost. */
+  w?: Record<string, unknown>;
 }
 
 /** Wrap a just-deleted row (from `.returning()`) in a signed undo token. */
-export function undoToken(userId: number, kind: UndoKind, row: object): string {
-  const payload: Payload = { u: userId, k: kind, t: Date.now(), r: { ...row } };
+export function undoToken(userId: number, kind: UndoKind, row: object, rule?: object): string {
+  const payload: Payload = { u: userId, k: kind, t: Date.now(), r: { ...row }, w: rule && { ...rule } };
   return seal(Buffer.from(JSON.stringify(payload)).toString("base64url"));
 }
 
@@ -67,5 +70,9 @@ export async function restoreFromToken(userId: number, token: string): Promise<b
     .values(row as typeof table.$inferInsert)
     .onConflictDoNothing()
     .returning({ id: table.id });
+  if (inserted.length > 0 && payload.w) {
+    const rule = { ...payload.w, userId, createdAt: new Date(String(payload.w.createdAt)) };
+    await db.insert(wealthRules).values(rule as unknown as typeof wealthRules.$inferInsert).onConflictDoNothing();
+  }
   return inserted.length > 0;
 }

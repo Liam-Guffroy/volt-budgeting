@@ -59,6 +59,8 @@ export interface BudgetExpense {
    * set aside by now".
    */
   nextDue?: string | null;
+  /** The day of the month a monthly bill goes off, if the user set it. */
+  payDay?: number | null;
 }
 
 /** The monthly-equivalent cost of one expense. */

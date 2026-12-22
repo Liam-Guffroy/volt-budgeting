@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ChevronDown } from "lucide-react";
 import { asc, desc, eq } from "drizzle-orm";
 import { db } from "@/db";
@@ -9,8 +10,10 @@ import { formatDay, formatEUR } from "@/lib/format";
 import type { DayKey } from "@/lib/month";
 import { buildPortfolio } from "@/lib/portfolio";
 import type { WealthAccount } from "@/lib/wealth";
-import { needsDueDate, nextOccurrence } from "@/lib/wealth-rules";
+import { addDays, monthlyDays, needsDueDate, nextOccurrence } from "@/lib/wealth-rules";
+import { listIncomes } from "@/lib/incomes";
 import { lastPlan } from "../beleggen/planned";
+import { dayLabel } from "../day-select";
 import { Heading } from "../statistieken/parts";
 import { LinkForm, RuleForm, StopRule, UndoMovement, type Rule } from "./auto-forms";
 
@@ -39,7 +42,7 @@ export async function AutoCard({
   bux: InvestmentRow[];
   today: DayKey;
 }) {
-  const [costRows, ruleRows, moves] = await Promise.all([
+  const [costRows, ruleRows, moves, incomes] = await Promise.all([
     db.select().from(expenses).where(eq(expenses.userId, userId)).orderBy(asc(expenses.position), asc(expenses.id)),
     db.select().from(wealthRules).where(eq(wealthRules.userId, userId)).orderBy(asc(wealthRules.id)),
     db
@@ -48,12 +51,19 @@ export async function AutoCard({
       .where(eq(wealthMovements.userId, userId))
       .orderBy(desc(wealthMovements.day), desc(wealthMovements.id))
       .limit(30),
+    listIncomes(userId),
   ]);
 
   const linked = accounts.find((a) => a.linkedFrom) ?? null;
   const names = new Map(accounts.map((a) => [a.id, a.name]));
   const options = accounts.map((a) => ({ id: a.id, name: a.name }));
-  const costs = costRows.map((c) => ({ id: c.id, name: c.name, amount: Number(c.amount), frequency: c.frequency }));
+  const costs = costRows.map((c) => ({ id: c.id, name: c.name, amount: Number(c.amount), frequency: c.frequency,
+    next: c.payDay
+      ? monthlyDays(c.payDay, addDays(today, -1), addDays(today, 62))[0]
+      : c.nextDue
+        ? nextOccurrence(c.nextDue, c.frequency, addDays(today, -1))
+        : today,
+  }));
   const rules: Rule[] = ruleRows.map((r) => {
     const cost = costs.find((c) => c.id === r.expenseId);
     return {
@@ -72,6 +82,17 @@ export async function AutoCard({
   const free = costs.filter((c) => !rules.some((r) => r.expenseId === c.id));
   const undated = linked
     ? costRows.filter((c) => needsDueDate(c) && !rules.some((r) => r.expenseId === c.id)).map((c) => c.name)
+    : [];
+
+  const dayless = linked
+    ? [
+        ...incomes
+          .filter((i) => !i.payDay)
+          .map((i) => `${i.name} (${dayLabel(linked.incomeDay ?? 1)})`),
+        ...costRows
+          .filter((c) => c.frequency === "monthly" && !c.payDay && !rules.some((r) => r.expenseId === c.id))
+          .map((c) => `${c.name} (${dayLabel(linked.costsDay ?? 1)})`),
+      ]
     : [];
 
   // Shares you hold first, plus any a transfer still buys.
@@ -101,19 +122,26 @@ export async function AutoCard({
       <section>
         <h3 className="text-sm font-medium">Rekening van je budget</h3>
         <p className="mb-3 mt-1 text-sm text-muted-foreground">
-          Kosten en inkomsten die je in de planner toevoegt, tellen meteen mee op deze rekening. Je maandinkomen
-          en vaste kosten hebben daar geen datum, dus kies hier op welke dag die komen en gaan.
+          Kosten en inkomsten die je in de planner toevoegt, tellen meteen mee op deze rekening. Vaste
+          inkomsten en kosten tellen mee op hun eigen dag, die je bij elk ervan instelt in de{" "}
+          <Link href="/" className="text-primary hover:underline">
+            planner
+          </Link>
+          .
         </p>
         <LinkForm
           key={linked?.id ?? 0}
           accounts={accounts.filter((a) => a.kind !== "schuld").map((a) => ({ id: a.id, name: a.name }))}
           linkedId={linked?.id ?? null}
-          incomeDay={linked?.incomeDay ?? 1}
-          costsDay={linked?.costsDay ?? 1}
         />
+        {dayless.length > 0 ? (
+          <p className="mt-3 text-xs text-muted-foreground">
+            Nog geen eigen dag gekozen, telt voorlopig mee op: {dayless.join(", ")}.
+          </p>
+        ) : null}
         {undated.length > 0 ? (
           <p className="mt-3 text-xs text-muted-foreground">
-            Telt nog niet mee, want er is geen vervaldatum ingevuld: {undated.join(", ")}.
+            Telt nog niet mee, want er is geen datum ingevuld: {undated.join(", ")}.
           </p>
         ) : null}
       </section>

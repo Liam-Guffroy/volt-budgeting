@@ -28,6 +28,8 @@ export interface Option {
 export interface CostOption extends Option {
   amount: number;
   frequency: Frequency;
+  /** The next day it goes off, to start a transfer on. */
+  next: DayKey;
 }
 export interface Rule {
   id: number;
@@ -42,28 +44,12 @@ export interface Rule {
   startDay: DayKey;
 }
 
-function DaySelect({ id, name, value }: { id: string; name: string; value: number }) {
-  return (
-    <select id={id} name={name} defaultValue={value} className={SELECT}>
-      {Array.from({ length: 31 }, (_, i) => (
-        <option key={i} value={i + 1}>
-          {i === 30 ? "Laatste dag" : `De ${i + 1}e`}
-        </option>
-      ))}
-    </select>
-  );
-}
-
 export function LinkForm({
   accounts,
   linkedId,
-  incomeDay,
-  costsDay,
 }: {
   accounts: Option[];
   linkedId: number | null;
-  incomeDay: number;
-  costsDay: number;
 }) {
   const [state, action, pending] = useActionState(linkBudget, initial);
   const saved = useJustSaved(state);
@@ -71,7 +57,7 @@ export function LinkForm({
   return (
     <form
       onSubmit={keepFields(action)}
-      className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_11rem_11rem_auto] lg:items-end"
+      className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_auto] sm:items-end"
     >
       <div className="space-y-2">
         <Label htmlFor={`${id}-account`}>Rekening</Label>
@@ -83,14 +69,6 @@ export function LinkForm({
             </option>
           ))}
         </select>
-      </div>
-      <div className="space-y-2">
-        <Label htmlFor={`${id}-income`}>Maandinkomen komt op</Label>
-        <DaySelect id={`${id}-income`} name="incomeDay" value={incomeDay} />
-      </div>
-      <div className="space-y-2">
-        <Label htmlFor={`${id}-costs`}>Vaste kosten gaan af op</Label>
-        <DaySelect id={`${id}-costs`} name="costsDay" value={costsDay} />
       </div>
       <Button type="submit" disabled={pending}>
         <SubmitLabel pending={pending} saved={saved} idle="Opslaan" done="Opgeslagen" />
@@ -233,7 +211,12 @@ export function RuleForm({
         </div>
         <div className="space-y-2">
           <Label htmlFor={`${id}-start`}>Eerste keer op</Label>
-          <DatePicker id={`${id}-start`} name="startDay" defaultValue={rule?.startDay ?? today} />
+          <DatePicker
+            key={rule ? rule.startDay : expenseId}
+            id={`${id}-start`}
+            name="startDay"
+            defaultValue={rule?.startDay ?? cost?.next ?? today}
+          />
         </div>
       </div>
 

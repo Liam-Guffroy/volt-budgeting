@@ -11,11 +11,13 @@ import {
   categories,
   categoryLinks,
   expenses,
+  fixedIncomes,
   hiddenQuickAdds,
   oneTimeExpenses,
   oneTimeIncomes,
   quickAdds,
   settings,
+  wealthRules,
 } from "@/db/schema";
 import { FREQUENCIES, FREQUENCY_KEYS } from "@/lib/budget";
 import {
@@ -28,6 +30,8 @@ import { ensureSnapshots, refreeze } from "@/lib/history";
 import { budgetProgress } from "@/lib/budgets";
 import { formatEUR } from "@/lib/format";
 import { restoreFromToken, undoToken } from "@/lib/undo";
+import { syncIncome } from "@/lib/incomes";
+import { moveCost, moveIncome } from "@/lib/wealth-book";
 import { RECAP_COOKIE } from "@/lib/recap";
 import {
   DEFAULT_LAYOUT,
@@ -72,7 +76,17 @@ const amount = z
       .nonnegative("Bedrag mag niet negatief zijn."),
   );
 
-const incomeSchema = z.object({ monthlyIncome: amount });
+// A day of the month: empty means "none", 31 the last day.
+const payDaySchema = z
+  .union([z.literal(""), z.coerce.number().int().min(1).max(31)])
+  .nullish()
+  .transform((v) => v || null);
+
+const incomeSchema = z.object({
+  name: z.string().trim().min(1, "Vul een naam in.").max(120),
+  amount: amount.pipe(z.number().positive("Bedrag moet groter zijn dan nul.")),
+  payDay: payDaySchema,
+});
 
 const expenseSchema = z.object({
   name: z.string().trim().min(1, "Vul een naam in.").max(120),
@@ -150,31 +164,76 @@ function fail(parsed: z.SafeParseReturnType<unknown, unknown>): FormState {
   };
 }
 
-export async function setIncome(
-  _prev: FormState,
-  formData: FormData,
-): Promise<FormState> {
-  const userId = await requireUser();
+/**
+ * When a fixed cost goes off: a monthly one on a day of the month, any other
+ * from a date. Only the one that fits the frequency is kept.
+ */
+function parseWhen(frequency: (typeof FREQUENCY_KEYS)[number], formData: FormData) {
+  return z
+    .object({ payDay: payDaySchema, nextDue: dueSchema })
+    .transform((d) =>
+      frequency === "monthly" ? { payDay: d.payDay, nextDue: null } : { payDay: null, nextDue: d.nextDue },
+    )
+    .safeParse({ payDay: formData.get("payDay"), nextDue: formData.get("nextDue") });
+}
 
-  const parsed = incomeSchema.safeParse({
-    monthlyIncome: formData.get("monthlyIncome"),
-  });
+/** Add a fixed monthly income. */
+export async function addIncome(_prev: FormState, formData: FormData): Promise<FormState> {
+  const userId = await requireUser();
+  const parsed = incomeSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return fail(parsed);
 
   // Finished months keep the income they had: freeze them before it changes.
   await ensureSnapshots(userId);
-
-  const value = parsed.data.monthlyIncome.toFixed(2);
-  await db
-    .insert(settings)
-    .values({ userId, monthlyIncome: value })
-    .onConflictDoUpdate({
-      target: settings.userId,
-      set: { monthlyIncome: value },
-    });
-
+  await db.transaction(async (tx) => {
+    await tx.insert(fixedIncomes).values({ userId, ...parsed.data, amount: parsed.data.amount.toFixed(2) });
+    await syncIncome(tx, userId);
+  });
   revalidatePath("/");
   return { ok: true };
+}
+
+export async function updateIncome(_prev: FormState, formData: FormData): Promise<FormState> {
+  const userId = await requireUser();
+  const id = idSchema.safeParse({ id: formData.get("id") });
+  if (!id.success) return fail(id);
+  const parsed = incomeSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return fail(parsed);
+
+  await ensureSnapshots(userId);
+  const mine = and(eq(fixedIncomes.id, id.data.id), eq(fixedIncomes.userId, userId));
+  const [before] = await db.select().from(fixedIncomes).where(mine);
+  if (!before) return { error: "Dit inkomen bestaat niet meer." };
+  const after = await db.transaction(async (tx) => {
+    const [row] = await tx
+      .update(fixedIncomes)
+      .set({ ...parsed.data, amount: parsed.data.amount.toFixed(2) })
+      .where(mine)
+      .returning();
+    await syncIncome(tx, userId);
+    return row;
+  });
+  if (after && after.payDay !== before.payDay) await moveIncome(userId, after, before.amount);
+  revalidatePath("/");
+  return { ok: true };
+}
+
+export async function deleteIncome(formData: FormData): Promise<string | null> {
+  const userId = await requireUser();
+  const id = idSchema.safeParse({ id: formData.get("id") });
+  if (!id.success) return null;
+
+  await ensureSnapshots(userId);
+  const row = await db.transaction(async (tx) => {
+    const [gone] = await tx
+      .delete(fixedIncomes)
+      .where(and(eq(fixedIncomes.id, id.data.id), eq(fixedIncomes.userId, userId)))
+      .returning();
+    if (gone) await syncIncome(tx, userId);
+    return gone;
+  });
+  revalidatePath("/");
+  return row ? undoToken(userId, "fixedIncome", row) : null;
 }
 
 export async function addExpense(
@@ -189,6 +248,8 @@ export async function addExpense(
     frequency: formData.get("frequency"),
   });
   if (!parsed.success) return fail(parsed);
+  const when = parseWhen(parsed.data.frequency, formData);
+  if (!when.success) return fail(when);
 
   await ensureSnapshots(userId);
 
@@ -203,6 +264,7 @@ export async function addExpense(
     name: parsed.data.name,
     amount: parsed.data.amount.toFixed(2),
     frequency: parsed.data.frequency,
+    ...when.data,
     position: next,
   });
 
@@ -226,22 +288,32 @@ export async function updateExpense(
   });
   if (!parsed.success) return fail(parsed);
 
-  const due = dueSchema.safeParse(formData.get("nextDue"));
-  if (!due.success) return fail(due);
+  const when = parseWhen(parsed.data.frequency, formData);
+  if (!when.success) return fail(when);
 
   await ensureSnapshots(userId);
 
-  await db
+  const mine = and(eq(expenses.id, id.data.id), eq(expenses.userId, userId));
+  const [before] = await db.select().from(expenses).where(mine);
+  const [after] = await db
     .update(expenses)
     .set({
       name: parsed.data.name,
       amount: parsed.data.amount.toFixed(2),
       frequency: parsed.data.frequency,
-      // A due date only means something for a bill that isn't monthly.
-      nextDue:
-        FREQUENCIES[parsed.data.frequency].group === "reserve" ? due.data : null,
+      ...when.data,
     })
-    .where(and(eq(expenses.id, id.data.id), eq(expenses.userId, userId)));
+    .where(mine)
+    .returning();
+  if (
+    before &&
+    after &&
+    (before.payDay !== after.payDay ||
+      before.nextDue !== after.nextDue ||
+      before.frequency !== after.frequency)
+  ) {
+    await moveCost(userId, after, before.amount);
+  }
 
   revalidatePath("/");
   return { ok: true };
@@ -330,12 +402,17 @@ export async function deleteExpense(formData: FormData): Promise<string | null> 
 
   await ensureSnapshots(userId);
 
+  // Its automatic transfer goes along; keep it for the undo.
+  const [rule] = await db
+    .select()
+    .from(wealthRules)
+    .where(and(eq(wealthRules.expenseId, id.data.id), eq(wealthRules.userId, userId)));
   const [row] = await db
     .delete(expenses)
     .where(and(eq(expenses.id, id.data.id), eq(expenses.userId, userId)))
     .returning();
   revalidatePath("/");
-  return row ? undoToken(userId, "expense", row) : null;
+  return row ? undoToken(userId, "expense", row, rule) : null;
 }
 
 /** Put back what a delete removed, from the token that delete returned. */
@@ -346,6 +423,7 @@ export async function restoreDeleted(token: string): Promise<boolean> {
   // Like any other change to the recurring costs: freeze finished months first.
   await ensureSnapshots(userId);
   const ok = await restoreFromToken(userId, token);
+  if (ok) await db.transaction((tx) => syncIncome(tx, userId));
   revalidatePath("/");
   return ok;
 }

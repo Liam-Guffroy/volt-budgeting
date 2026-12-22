@@ -61,7 +61,24 @@ export const expenses = pgTable("expenses", {
   position: integer("position").notNull().default(0),
   // Optional: when a non-monthly bill is next due. A date in the past simply
   // means that one was paid — lib/reserve.ts rolls it forward by the frequency.
+  // For weekly ones: a day it goes off, to count on from.
   nextDue: date("next_due", { mode: "string" }),
+  // Optional: the day of the month a monthly one goes off (31 = last day).
+  payDay: integer("pay_day"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+// Fixed monthly incomes, e.g. a salary and child benefit, each with the day of
+// the month it comes in (31 = last day). lib/incomes.ts keeps their sum in
+// settings.monthly_income, which everything else calculates with.
+export const fixedIncomes = pgTable("fixed_incomes", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  amount: numeric("amount", { precision: 12, scale: 2 }).notNull(),
+  payDay: integer("pay_day"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
@@ -314,8 +331,9 @@ export const wealthAccounts = pgTable("wealth_accounts", {
   name: text("name").notNull(),
   kind: text("kind").notNull(),
   // Set on the one account that follows the budget: from after `linkedFrom`
-  // one-time entries count on it, salary comes in on `incomeDay` and fixed
-  // costs go off on `costsDay` (31 = last day), booked up to `bookedThrough`.
+  // one-time entries count on it, and fixed incomes and costs on their own day,
+  // booked up to `bookedThrough`. `incomeDay`/`costsDay` are the fallback for
+  // ones without a day (null = the 1st).
   linkedFrom: date("linked_from", { mode: "string" }),
   incomeDay: integer("income_day"),
   costsDay: integer("costs_day"),
@@ -353,7 +371,7 @@ export const wealthRules = pgTable("wealth_rules", {
 
 /**
  * Movements that happened by themselves (lib/wealth-book.ts writes them).
- * `source` is what made it: "rule:4", "income" or "expense:12". Stopping a
+ * `source` is what made it: "rule:4", "income:2" or "expense:12". Stopping a
  * rule keeps what it already did.
  */
 export const wealthMovements = pgTable(

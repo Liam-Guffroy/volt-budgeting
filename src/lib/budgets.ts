@@ -50,3 +50,30 @@ export function budgetProgress(
     };
   });
 }
+
+/**
+ * Budgets to suggest: categories without one, by what they cost on average
+ * over the last `months` months, rounded up to the next five euros. Small or
+ * one-off spending isn't worth a budget and is left out.
+ */
+export function budgetProposals(
+  costs: { name: string; amount: number; months: number }[],
+  budgets: { key: string }[],
+  months: number,
+): { name: string; amount: number }[] {
+  const have = new Set(budgets.map((b) => b.key));
+  const totals = new Map<string, { name: string; amount: number; months: number }>();
+  for (const c of costs) {
+    const key = quickAddKey(c.name);
+    const row = totals.get(key) ?? { name: c.name, amount: 0, months: 0 };
+    row.amount += c.amount;
+    // At least this many different months had something in this category.
+    row.months = Math.max(row.months, c.months);
+    totals.set(key, row);
+  }
+  return [...totals]
+    .filter(([key, t]) => !have.has(key) && t.months > 1 && t.amount / months >= 15)
+    .sort((a, b) => b[1].amount - a[1].amount)
+    .slice(0, 4)
+    .map(([, t]) => ({ name: t.name, amount: Math.ceil(t.amount / months / 5) * 5 }));
+}

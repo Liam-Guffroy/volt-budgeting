@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { BudgetProgress } from "@/lib/budgets";
+import { formatEUR } from "@/lib/format";
 import { deleteBudget, saveBudget, type FormState } from "./actions";
 import { BudgetMeter } from "./budget-meter";
 import { UndoDeleteForm } from "./undo-delete-form";
@@ -28,11 +29,14 @@ function toInput(amount: number): string {
 export function BudgetSection({
   budgets,
   suggestions,
+  proposals,
   monthLabel,
 }: {
   budgets: BudgetProgress[];
   /** Category names to offer while typing. */
   suggestions: string[];
+  /** Budgets to start from, for categories without one. */
+  proposals: { name: string; amount: number }[];
   monthLabel: string;
 }) {
   const [state, formAction, pending] = useActionState(saveBudget, initial);
@@ -47,7 +51,7 @@ export function BudgetSection({
     if (state.ok) formRef.current?.reset();
   }, [state]);
 
-  function edit(budget: BudgetProgress) {
+  function edit(budget: { name: string; amount: number }) {
     if (nameRef.current) nameRef.current.value = budget.name;
     if (amountRef.current) {
       amountRef.current.value = toInput(budget.amount);
@@ -105,6 +109,20 @@ export function BudgetSection({
               </p>
             ) : null}
           </form>
+          {proposals.length > 0 ? (
+            <div className="mt-4">
+              <p className="mb-2 text-xs text-muted-foreground">
+                Voorstellen, naar wat je de voorbije drie maanden gemiddeld uitgaf
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {proposals.map((p) => (
+                  <Button key={p.name} type="button" variant="outline" size="sm" onClick={() => edit(p)}>
+                    {p.name} <span className="tabular-nums text-muted-foreground">{formatEUR(p.amount)}</span>
+                  </Button>
+                ))}
+              </div>
+            </div>
+          ) : null}
           <p className="mt-3 text-xs text-muted-foreground">
             Een budget telt alle eenmalige kosten met die naam, en de namen die je in die{" "}
             <Link href="/categorieen" className="font-medium text-foreground underline underline-offset-4">

@@ -2,7 +2,7 @@ import { Fragment, Suspense } from "react";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { AlertTriangle, LayoutList } from "lucide-react";
-import { and, asc, desc, eq, type AnyColumn } from "drizzle-orm";
+import { and, asc, desc, eq, type AnyColumn, sum, countDistinct, gte, lt } from "drizzle-orm";
 import { db } from "@/db";
 import {
   budgets as budgetsTable,
@@ -16,7 +16,7 @@ import {
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { summarize, type BudgetExpense } from "@/lib/budget";
-import { budgetProgress } from "@/lib/budgets";
+import { budgetProgress, budgetProposals } from "@/lib/budgets";
 import { COLLAPSE_COOKIE, parseCollapsed, type SectionId } from "@/lib/collapse";
 import {
   SORT_COOKIE,
@@ -26,7 +26,7 @@ import {
 } from "@/lib/list-sort";
 import { formatDay, formatEUR } from "@/lib/format";
 import { ensureSnapshots, basisFrom, frozenMonth } from "@/lib/history";
-import { currentMonth, formatMonth, monthText, todayKey, toMonth, type MonthKey } from "@/lib/month";
+import { currentMonth, formatMonth, monthText, todayKey, toMonth, type MonthKey, shiftMonth } from "@/lib/month";
 import {
   SECTION_LABELS,
   parseLayout,
@@ -78,6 +78,9 @@ function plannerHref(month: MonthKey, editing: boolean): string {
 }
 
 /** DB numeric rows -> entries for the budget math, keeping their day. */
+/** How many finished months the budget suggestions look back. */
+const PROPOSAL_MONTHS = 3;
+
 function toEntries(
   rows: { id: number; name: string; amount: string; entryDate: string; shared?: boolean }[],
 ): DatedOneTimeEntry[] {
@@ -129,6 +132,7 @@ export default async function PlannerPage({
     incomeRows,
     links,
     snapshot,
+    recentRows,
   ] = await Promise.all([
     db
       .select()
@@ -168,6 +172,22 @@ export default async function PlannerPage({
     listIncomes(userId),
     getCategoryLinks(userId),
     frozenMonth(userId, month),
+    // The last finished months by name, for the budget suggestions.
+    db
+      .select({
+        name: oneTimeExpenses.name,
+        total: sum(oneTimeExpenses.amount),
+        months: countDistinct(oneTimeExpenses.month),
+      })
+      .from(oneTimeExpenses)
+      .where(
+        and(
+          eq(oneTimeExpenses.userId, userId),
+          gte(oneTimeExpenses.month, shiftMonth(currentMonth(), -PROPOSAL_MONTHS)),
+          lt(oneTimeExpenses.month, currentMonth()),
+        ),
+      )
+      .groupBy(oneTimeExpenses.name),
   ]);
 
   // Un-hidden built-ins first, then this account's own buttons; hidden
@@ -282,6 +302,14 @@ export default async function PlannerPage({
           <BudgetSection
             budgets={budgets}
             suggestions={budgetSuggestions}
+            proposals={budgetProposals(
+              inCategories(
+                recentRows.map((r) => ({ name: r.name, amount: Number(r.total), months: r.months })),
+                links,
+              ),
+              budgetRows,
+              PROPOSAL_MONTHS,
+            )}
             monthLabel={monthLabel}
           />
         </Collapsible>

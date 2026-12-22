@@ -1,15 +1,16 @@
 "use client";
 
-import { useActionState, useEffect, useState, useRef } from "react";
-import { Pencil, Trash2 } from "lucide-react";
+import { useActionState, useEffect, useState, useRef, useTransition } from "react";
+import { CopyPlus, Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { OneTimeEntry } from "@/lib/budget";
 import { formatDay, formatEUR } from "@/lib/format";
-import type { DayKey } from "@/lib/month";
+import { todayKey, type DayKey } from "@/lib/month";
 import { cn } from "@/lib/utils";
 import { LetterTile } from "./letter-tile";
 import type { FormState } from "./actions";
+import { showToast } from "./toaster";
 import { UndoDeleteForm } from "./undo-delete-form";
 import { DatePicker } from "./date-picker";
 import { SharedBox } from "./shared-box";
@@ -33,6 +34,7 @@ function toInput(amount: number): string {
  */
 export function OneTimeRow({
   entry,
+  addAction,
   updateAction,
   deleteAction,
   variant,
@@ -40,6 +42,7 @@ export function OneTimeRow({
   canShare = false,
 }: {
   entry: DatedOneTimeEntry;
+  addAction: (prev: FormState, formData: FormData) => Promise<FormState>;
   updateAction: (prev: FormState, formData: FormData) => Promise<FormState>;
   deleteAction: (formData: FormData) => Promise<string | null>;
   variant: "expense" | "income";
@@ -51,6 +54,26 @@ export function OneTimeRow({
   const deleteButton = useRef<HTMLButtonElement>(null);
   const [state, formAction, pending] = useActionState(updateAction, initial);
   const income = variant === "income";
+  const [repeating, startRepeat] = useTransition();
+
+  /** The same again, today. */
+  function repeat() {
+    const today = todayKey();
+    const data = new FormData();
+    data.set("name", entry.name);
+    data.set("amount", String(entry.amount));
+    data.set("date", today);
+    if (entry.shared) data.set("shared", "on");
+    startRepeat(async () => {
+      const result = await addAction({}, data).catch(() => ({ error: "geen verbinding" }) as FormState);
+      showToast(
+        result.ok
+          ? { tone: "success", message: `“${entry.name}” nog eens toegevoegd, op ${formatDay(today)}` }
+          : { tone: "danger", message: `Niet toegevoegd: ${result.error ?? "er ging iets mis"}` },
+      );
+      if (result.ok) setEditing(false);
+    });
+  }
 
   useEffect(() => {
     if (state.ok) setEditing(false);
@@ -78,7 +101,7 @@ export function OneTimeRow({
             max={dates.max}
             aria-label="Datum"
           />
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button type="submit" size="sm" disabled={pending}>
               {pending ? "Bezig…" : "Bewaren"}
             </Button>
@@ -91,6 +114,17 @@ export function OneTimeRow({
               Annuleer
             </Button>
           </div>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={repeating}
+            onClick={repeat}
+            className="w-fit sm:col-span-4"
+          >
+            <CopyPlus aria-hidden />
+            {repeating ? "Bezig…" : "Nog eens, vandaag"}
+          </Button>
           {canShare ? <SharedBox defaultChecked={entry.shared} className="sm:col-span-4" /> : null}
           {state.error ? (
             <p role="alert" className="sm:col-span-4 text-sm text-[var(--color-negative)]">

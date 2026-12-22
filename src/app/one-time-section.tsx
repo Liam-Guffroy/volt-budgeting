@@ -65,6 +65,7 @@ export function OneTimeSection({
     <OneTimeRow
       key={e.id}
       entry={e}
+      addAction={addAction}
       updateAction={updateAction}
       deleteAction={deleteAction}
       variant={variant}

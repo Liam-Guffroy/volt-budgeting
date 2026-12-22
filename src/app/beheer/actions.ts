@@ -7,7 +7,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { households, users } from "@/db/schema";
 import { hashPassword, verifyPassword } from "@/lib/password";
-import { requireAdmin } from "@/lib/session";
+import { requireAdmin, startSession } from "@/lib/session";
 
 /**
  * Admin actions: accounts and households. Every one starts with
@@ -75,14 +75,14 @@ export async function createAccount(
 
   await db.insert(users).values({ name, passwordHash: hashPassword(password) });
   revalidatePath("/beheer");
-  return { ok: `Account "${name}" is aangemaakt.` };
+  return { ok: `Account “${name}” is aangemaakt.` };
 }
 
 export async function resetPassword(
   _prev: AdminFormState,
   formData: FormData,
 ): Promise<AdminFormState> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const parsed = z
     .object({ id: idSchema, password: passwordSchema })
     .safeParse({ id: formData.get("id"), password: formData.get("password") });
@@ -94,10 +94,12 @@ export async function resetPassword(
 
   const [updated] = await db
     .update(users)
-    .set({ passwordHash: hashPassword(password) })
+    .set({ passwordHash: hashPassword(password), sessionsFrom: new Date() })
     .where(eq(users.id, id))
     .returning({ name: users.name });
   if (!updated) return { error: "Dat account bestaat niet meer." };
+  // Everyone using the old password is logged out, except you here.
+  if (id === admin.id) await startSession(id);
   return { ok: `Het wachtwoord van ${updated.name} is gewijzigd.` };
 }
 

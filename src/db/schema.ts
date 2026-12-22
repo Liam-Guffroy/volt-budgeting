@@ -28,6 +28,8 @@ export const users = pgTable("users", {
   id: serial("id").primaryKey(),
   name: text("name").notNull().unique(),
   passwordHash: text("password_hash").notNull(),
+  // Logins from before this moment no longer count (password changed since).
+  sessionsFrom: timestamp("sessions_from"),
   // Optional: the household this account shares a combined view with.
   householdId: integer("household_id").references(() => households.id, {
     onDelete: "set null",

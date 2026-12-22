@@ -7,6 +7,7 @@ import {
   CalendarDays,
   Download,
   FileUp,
+  UserRound,
   Landmark,
   LineChart,
   LogOut,
@@ -41,6 +42,7 @@ const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   categorieen: Tags,
   inlezen: FileUp,
   gegevens: Download,
+  account: UserRound,
 };
 
 /**

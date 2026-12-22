@@ -62,7 +62,7 @@ function createToken(userId: number): string {
  * Verify a token's signature (constant-time) and expiry, and return the userId
  * it carries. Returns null for any missing, tampered, or expired token.
  */
-function readToken(token: string | undefined): number | null {
+function readToken(token: string | undefined): { userId: number; issuedAt: number } | null {
   if (!token) return null;
   const lastDot = token.lastIndexOf(".");
   if (lastDot < 0) return null;
@@ -78,7 +78,7 @@ function readToken(token: string | undefined): number | null {
   if (!Number.isFinite(issuedAt)) return null;
   if (Date.now() - issuedAt >= MAX_AGE_SECONDS * 1000) return null;
 
-  return userId;
+  return { userId, issuedAt };
 }
 
 /** Set the session cookie for a user (call from the login action after the password check). */
@@ -116,20 +116,24 @@ export interface Account {
  */
 export const getAccount = cache(async (): Promise<Account | null> => {
   const store = await cookies();
-  const userId = readToken(store.get(COOKIE_NAME)?.value);
-  if (userId === null) return null;
+  const token = readToken(store.get(COOKIE_NAME)?.value);
+  if (token === null) return null;
 
   const [account] = await db
     .select({
       id: users.id,
       name: users.name,
       isAdmin: users.isAdmin,
+      sessionsFrom: users.sessionsFrom,
       // Written out: inside a subquery Drizzle wouldn't qualify the columns.
       inHousehold: sql<boolean>`exists (select 1 from users other where other.household_id = users.household_id and other.id <> users.id)`,
     })
     .from(users)
-    .where(eq(users.id, userId));
-  return account ?? null;
+    .where(eq(users.id, token.userId));
+  if (!account) return null;
+  const { sessionsFrom, ...rest } = account;
+  // Logged in before the password last changed.
+  return sessionsFrom && token.issuedAt < sessionsFrom.getTime() ? null : rest;
 });
 
 /** The logged-in user's id, or null if the request has no valid session. */

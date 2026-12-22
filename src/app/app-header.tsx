@@ -5,6 +5,7 @@ import type { Where } from "@/lib/where";
 import { cn } from "@/lib/utils";
 import { NavDrawer } from "./nav-drawer";
 import { AccountMenu } from "./account-menu";
+import { CommandMenu } from "./command-menu";
 
 const PAGES = [
   { key: "planner", href: "/", label: "Planner" },
@@ -20,6 +21,7 @@ const PAGES = [
   { key: "categorieen", href: "/categorieen", label: "Categorieën", menu: true },
   { key: "inlezen", href: "/inlezen", label: "Bank inlezen", menu: true },
   { key: "gegevens", href: "/gegevens", label: "Gegevens", menu: true },
+  { key: "account", href: "/account", label: "Account", menu: true },
 ] as const;
 
 const inMenu = (p: (typeof PAGES)[number]) => "menu" in p && p.menu;
@@ -55,6 +57,8 @@ export async function AppHeader({ active, where }: { active: PageKey; where?: Wh
         pages={pages.map(({ key, href, label }) => ({ key, href, label }))}
         active={active}
       />
+
+      <CommandMenu pages={pages.map(({ key, href, label }) => ({ key, href, label }))} />
 
       {/* Small line: the app; big line: the page. The month or year is in the
           picker just below. */}

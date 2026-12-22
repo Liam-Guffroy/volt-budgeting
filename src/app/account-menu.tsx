@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Download, FileUp, Landmark, LineChart, LogOut, Tags } from "lucide-react";
+import { Download, FileUp, Landmark, LineChart, LogOut, Tags, UserRound } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { logout } from "./actions";
 import { ThemeToggle } from "./theme-toggle";
@@ -18,6 +18,7 @@ const LINK_ICONS: Record<string, React.ComponentType<{ className?: string }>> = 
   categorieen: Tags,
   inlezen: FileUp,
   gegevens: Download,
+  account: UserRound,
 };
 
 export function AccountMenu({

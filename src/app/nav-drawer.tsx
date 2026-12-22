@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   BarChart3,
   CalendarDays,
+  CalendarRange,
   Download,
   FileUp,
   UserRound,
@@ -21,19 +22,21 @@ import {
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { logout } from "./actions";
+import type { PageKey } from "./app-header";
 import { OPEN_MENU_EVENT } from "./bottom-nav";
 import { ThemeToggle } from "./theme-toggle";
 
 export interface NavPage {
-  key: string;
+  key: PageKey;
   href: string;
   label: string;
 }
 
-const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
+const ICONS: Record<PageKey, React.ComponentType<{ className?: string }>> = {
   planner: Wallet,
   statistieken: BarChart3,
-  jaar: CalendarDays,
+  agenda: CalendarDays,
+  jaar: CalendarRange,
   zoeken: Search,
   samen: Users,
   beheer: ShieldCheck,

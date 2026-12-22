@@ -28,7 +28,7 @@ const PAGES = [
 
 const inMenu = (p: (typeof PAGES)[number]) => "menu" in p && p.menu;
 
-type PageKey = (typeof PAGES)[number]["key"];
+export type PageKey = (typeof PAGES)[number]["key"];
 
 /**
  * Title, page navigation, theme toggle and logout — shared by every page.

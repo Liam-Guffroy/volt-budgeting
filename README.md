@@ -63,6 +63,16 @@ npm run db:generate             # write a SQL migration from schema.ts
 npm run db:migrate              # apply it
 ```
 
+## Trying things locally
+
+`npm run local` starts Volt on http://localhost:3100 with a Postgres of its own
+in `.local` (gitignored) and made-up data: accounts "Test" (password
+`volt-test`, admin) and "Partner" (`volt-partner`), two years of entries. The
+`DATABASE_URL` in `.env` is never used, so nothing there can touch real data.
+Delete `.local` to start over.
+
+`npm test` runs the checks in `tests/` on the money and date maths.
+
 ## Auth: password-only accounts
 
 Accounts live in the `users` table. There's no public signup — an admin makes
@@ -179,7 +189,12 @@ one-time costs totalled per category across the household. Each member's month
 is calculated exactly as on their own planner, frozen months included.
 
 It shows **totals only** — per person and per category — never anyone's
-individual entries. The menu item only appears for accounts that share a
+individual entries, except those someone marked as **Gedeeld**. Such a cost was
+paid for everyone: **Verrekenen** splits all of them evenly since the start,
+minus what was paid back (`settlements`), and shows who owes whom
+(`src/lib/settle.ts`, in cents). A shared fixed cost counts every month from the
+one it was marked in, at its monthly amount; finished months use what their
+snapshot says. The split is over the current members. The menu item only appears for accounts that share a
 household with at least one other account.
 
 Linking is done on the admin's **Beheer** page, or with a command:
@@ -224,8 +239,9 @@ without a due date are left out of that total (and the panel says so).
 ## Search and export
 
 `/zoeken` lists every one-time cost and income across all months, newest
-first and grouped per month, with a name search (case-insensitive; `%` and `_`
-are matched literally) and a kind filter. It loads 100 entries at a time: "Toon
+first and grouped per month, with a search on name, note and category ("boodschappen" also finds a linked
+Lidl; case-insensitive, `%` and `_` are matched literally), and filters on
+kind, period and amount. It loads 100 entries at a time: "Toon
 meer" fetches the next page after the last entry on screen (date and id, on the
 `(user_id, entry_date, id)` indexes), and the count and totals are worked out
 by the database. The CSV still holds every match. Two CSV downloads come from
@@ -344,6 +360,19 @@ before that, the biggest spending category and how many budgets held (at
 today's budget amounts). Closing it is remembered per month in a cookie. Pure
 math in `src/lib/recap.ts`, the card in `src/app/month-recap.tsx`.
 
+## Bank import
+
+`/inlezen` reads the CSV a bank exports. The file stays in the browser
+(`src/lib/bank.ts` finds the columns by their heading); only fingerprints of its
+lines go to the server, to skip those of an earlier import (`bank_rows`), and
+then the lines you choose. Lines that look like a fixed cost or something
+entered by hand start unticked. An import can be undone in one go.
+
+## Quick search
+
+Ctrl+K (or ⌘K) opens `command-menu.tsx`: a page name goes there, "colruyt
+23,50" adds that cost for today, anything else searches.
+
 ## Statistieken
 
 `/statistieken?month=YYYY-MM` looks at one month at a time, with the same month
@@ -364,6 +393,9 @@ switcher as the planner:
   the list is its legend (hover a slice for its amount).
 - **Per month** — up to six months of one-time costs; a column opens its month.
   Never starts before the account's first month.
+- **Day by day** — a calendar with what each day cost; a day opens its entries.
+- **Categories over the months** — a table with an average that leaves out the
+  month in progress; an amount opens the entries behind it.
 - Largest expenses and recurring costs as monthly amounts.
 
 The math is pure, in `src/lib/stats.ts`. A finished month uses its frozen
@@ -441,6 +473,11 @@ the total would be BUX alone and then jump. An account counts from its first
 balance, so older balances can be added to go further back. The difference with
 a month ago only shows when everything already counted then. What is set aside
 for bills (*Due dates*) isn't added: that money already sits on an account.
+
+A house, vehicle or other possession can change a percentage a year by itself
+(`yearly_change`), counted on from its last balance. **Spaardoelen**
+(`savings_goals`, `src/lib/goals.ts`) follow an account or an amount kept by
+hand; goals on one account share its balance, soonest date first.
 
 ### Automatic updates
 

@@ -57,7 +57,7 @@ export function MoneyBar({
           >
             {/* Print the share only where it comfortably fits. */}
             {p.value / whole >= 0.12 && income > 0 ? (
-              <span className="absolute left-2 top-1/2 -translate-y-1/2 text-xs font-medium text-white">
+              <span className="absolute left-1 top-1/2 -translate-y-1/2 rounded bg-black/30 px-1 text-xs font-medium text-white">
                 {percent.format(share(p.value))}
               </span>
             ) : null}

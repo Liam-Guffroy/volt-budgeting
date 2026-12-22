@@ -56,7 +56,7 @@ export function DayCalendar({
                     background: `color-mix(in oklab, var(--color-chart-1) ${Math.round(12 + 33 * Math.sqrt(total / top))}%, transparent)`,
                   }}
                 >
-                  <span className="text-muted-foreground">{i + 1}</span>
+                  <span className="opacity-80">{i + 1}</span>
                   <span className="self-end font-medium">{whole.format(Math.max(1, total))}</span>
                 </Link>
               ) : (

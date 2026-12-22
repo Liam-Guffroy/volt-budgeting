@@ -46,7 +46,7 @@ export function Collapsible({
           onClick={toggle}
           aria-expanded={open}
           aria-controls={contentId}
-          className="flex w-full items-center gap-2 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex w-full items-center gap-2 rounded-lg text-left pointer-coarse:-my-2.5 pointer-coarse:py-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <ChevronRight
             aria-hidden

@@ -474,7 +474,7 @@ export default async function PlannerPage({
           {shown.includes("budgetten") ? (
             <a
               href="#budgetten"
-              className="shrink-0 font-semibold text-warning-ink underline underline-offset-4"
+              className="hit-lg shrink-0 font-semibold text-warning-ink underline underline-offset-4"
             >
               Budgetten
             </a>

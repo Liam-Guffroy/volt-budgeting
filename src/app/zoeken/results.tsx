@@ -62,7 +62,7 @@ export function Results({
             <Link
               href={`/?month=${month}`}
               prefetch={false}
-              className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+              className="hit-lg text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
             >
               Open in planner
             </Link>

@@ -12,10 +12,11 @@ import { LetterTile } from "./letter-tile";
 import type { FormState } from "./actions";
 import { UndoDeleteForm } from "./undo-delete-form";
 import { DatePicker } from "./date-picker";
+import { SharedBox } from "./shared-box";
 import { SwipeRow } from "./swipe-row";
 
 /** A one-off entry plus its day — the date is display-only for the math. */
-export type DatedOneTimeEntry = OneTimeEntry & { date: DayKey };
+export type DatedOneTimeEntry = OneTimeEntry & { date: DayKey; shared?: boolean };
 
 const initial: FormState = {};
 
@@ -36,12 +37,15 @@ export function OneTimeRow({
   deleteAction,
   variant,
   dates,
+  canShare = false,
 }: {
   entry: DatedOneTimeEntry;
   updateAction: (prev: FormState, formData: FormData) => Promise<FormState>;
   deleteAction: (formData: FormData) => Promise<string | null>;
   variant: "expense" | "income";
   dates: { min: DayKey; max: DayKey };
+  /** Offer "Gedeeld": this account shares a household. */
+  canShare?: boolean;
 }) {
   const [editing, setEditing] = useState(false);
   const deleteButton = useRef<HTMLButtonElement>(null);
@@ -76,7 +80,7 @@ export function OneTimeRow({
           />
           <div className="flex gap-2">
             <Button type="submit" size="sm" disabled={pending}>
-              {pending ? "…" : "Bewaren"}
+              {pending ? "Bezig…" : "Bewaren"}
             </Button>
             <Button
               type="button"
@@ -87,8 +91,9 @@ export function OneTimeRow({
               Annuleer
             </Button>
           </div>
+          {canShare ? <SharedBox defaultChecked={entry.shared} className="sm:col-span-4" /> : null}
           {state.error ? (
-            <p className="sm:col-span-4 text-sm text-[var(--color-negative)]">
+            <p role="alert" className="sm:col-span-4 text-sm text-[var(--color-negative)]">
               {state.error}
             </p>
           ) : null}
@@ -110,6 +115,7 @@ export function OneTimeRow({
         <p className="truncate font-medium">{entry.name}</p>
         <p className="text-xs text-muted-foreground">
           <time dateTime={entry.date}>{formatDay(entry.date)}</time>
+          {entry.shared ? ", gedeeld" : ""}
         </p>
       </div>
 

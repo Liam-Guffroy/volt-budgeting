@@ -40,7 +40,7 @@ import {
   type QuickAddKind,
   type QuickAddSet,
 } from "@/lib/quick-adds";
-import { requireUser } from "@/lib/session";
+import { getAccount, requireUser } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import {
   addOneTimeExpense,
@@ -79,13 +79,14 @@ function plannerHref(month: MonthKey, editing: boolean): string {
 
 /** DB numeric rows -> entries for the budget math, keeping their day. */
 function toEntries(
-  rows: { id: number; name: string; amount: string; entryDate: string }[],
+  rows: { id: number; name: string; amount: string; entryDate: string; shared?: boolean }[],
 ): DatedOneTimeEntry[] {
   return rows.map((r) => ({
     id: r.id,
     name: r.name,
     amount: Number(r.amount),
     date: r.entryDate,
+    shared: r.shared,
   }));
 }
 
@@ -95,7 +96,7 @@ export default async function PlannerPage({
   searchParams: Promise<{ month?: string; indeling?: string }>;
 }) {
   const userId = await requireUser();
-  const params = await searchParams;
+  const [params, account] = await Promise.all([searchParams, getAccount()]);
   const month = toMonth(params.month);
   const monthLabel = monthText(month);
   // The layout editor is open while the URL says so: no client state needed,
@@ -262,6 +263,7 @@ export default async function PlannerPage({
             variant="expense"
             emptyText="Geen eenmalige kosten"
             totalLabel="Totaal eenmalig"
+            canShare={account?.inHousehold}
           />
         </Collapsible>
     ),

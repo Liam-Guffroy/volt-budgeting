@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils";
 import { monthWhere } from "@/lib/where";
 import { AppHeader } from "../app-header";
 import { FoldCard } from "../fold-card";
+import { SettleCard } from "./settle-card";
 import { MonthNav } from "../month-nav";
 import { BarList } from "../statistieken/bar-list";
 import { MoneyBar, type MoneyPart } from "../statistieken/money-bar";
@@ -244,6 +245,8 @@ export default async function HouseholdPage({
             </table>
           </div>
         </FoldCard>
+
+        <SettleCard userId={userId} members={household.members} month={month} monthLabel={monthLabel} />
 
         <FoldCard
           id="samen-categorieen"

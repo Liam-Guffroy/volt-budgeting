@@ -12,6 +12,7 @@ import { QuickAddBar } from "./quick-add-bar";
 import { showToast } from "./toaster";
 import { SubmitLabel, useJustSaved, useShakeOnError } from "./form-feedback";
 import { DatePicker } from "./date-picker";
+import { SharedBox } from "./shared-box";
 
 /**
  * Adds a one-off entry (cost or income) on a chosen day of the month currently
@@ -39,6 +40,7 @@ export function OneTimeForm({
   placeholder,
   idPrefix,
   kind,
+  canShare = false,
 }: {
   dates: { default: DayKey; min: DayKey; max: DayKey };
   action: (prev: FormState, formData: FormData) => Promise<FormState>;
@@ -46,6 +48,8 @@ export function OneTimeForm({
   placeholder: string;
   idPrefix: string;
   kind: QueuedKind;
+  /** Offer "Gedeeld": this account shares a household. */
+  canShare?: boolean;
 }) {
   const [state, formAction, pending] = useActionState(
     async (prev: FormState, formData: FormData): Promise<FormState> => {
@@ -141,8 +145,12 @@ export function OneTimeForm({
           <SubmitLabel pending={pending} saved={saved} idle="Toevoegen" done="Toegevoegd" />
         </Button>
 
+        {canShare ? (
+          <SharedBox className="sm:col-span-4" />
+        ) : null}
+
         {state.error ? (
-          <p className="sm:col-span-4 text-sm text-[var(--color-negative)]">
+          <p role="alert" className="sm:col-span-4 text-sm text-[var(--color-negative)]">
             {state.error}
           </p>
         ) : null}

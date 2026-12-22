@@ -462,6 +462,7 @@ export async function addOneTimeExpense(
     entryDate: parsed.data.date,
     name: parsed.data.name,
     amount: parsed.data.amount.toFixed(2),
+    shared: formData.get("shared") === "on",
   });
 
   revalidatePath("/");
@@ -539,6 +540,8 @@ export async function updateOneTimeExpense(
       entryDate: parsed.data.date,
       name: parsed.data.name,
       amount: parsed.data.amount.toFixed(2),
+      // Only when the form offers it.
+      ...(formData.has("canShare") ? { shared: formData.get("shared") === "on" } : {}),
     })
     .where(
       and(eq(oneTimeExpenses.id, id.data.id), eq(oneTimeExpenses.userId, userId)),

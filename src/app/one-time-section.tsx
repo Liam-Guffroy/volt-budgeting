@@ -41,6 +41,7 @@ export function OneTimeSection({
   variant,
   emptyText,
   totalLabel,
+  canShare,
 }: {
   month: MonthKey;
   monthLabel: string;
@@ -55,6 +56,7 @@ export function OneTimeSection({
   variant: "expense" | "income";
   emptyText: string;
   totalLabel: string;
+  canShare?: boolean;
   listId: SortableList;
   sort: ListSort;
 }) {
@@ -67,6 +69,7 @@ export function OneTimeSection({
       deleteAction={deleteAction}
       variant={variant}
       dates={{ min: first, max: last }}
+      canShare={canShare}
     />
   );
 
@@ -82,6 +85,7 @@ export function OneTimeSection({
             placeholder={placeholder}
             idPrefix={idPrefix}
             kind={variant}
+            canShare={canShare}
           />
       </div>
 

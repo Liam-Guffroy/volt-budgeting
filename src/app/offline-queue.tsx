@@ -24,6 +24,7 @@ export interface QueuedEntry {
   name: string;
   amount: string;
   date: string;
+  shared?: boolean;
 }
 
 const KEY = "volt_offline_queue";
@@ -74,6 +75,7 @@ export function queueEntry(kind: QueuedKind, formData: FormData): boolean {
       name,
       amount,
       date,
+      shared: formData.get("shared") === "on",
     },
   ]);
   return true;
@@ -115,6 +117,7 @@ export function OfflineSync({ account }: { account: number | null }) {
         fd.set("name", entry.name);
         fd.set("amount", entry.amount);
         fd.set("date", entry.date);
+        if (entry.shared) fd.set("shared", "on");
         let result;
         try {
           result = await ACTIONS[entry.kind]({}, fd);

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 
 /** Small building blocks shared by the statistics and year pages. */
 
@@ -46,7 +47,11 @@ export function Tile({
   return (
     <Card className="p-4">
       <p className="text-sm text-muted-foreground">{label}</p>
-      <p className="mt-1 truncate font-display text-2xl font-bold" title={value}>
+      {/* Two tiles sit side by side on a phone: "€ 30.840,32" has to fit there. */}
+      <p
+        className={cn("mt-1 truncate font-display text-2xl font-bold", value.length > 9 && "max-sm:text-lg max-sm:leading-8")}
+        title={value}
+      >
         {value}
       </p>
       <p className="mt-1 text-xs text-muted-foreground">{children}</p>

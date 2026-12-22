@@ -214,6 +214,9 @@ export default async function YearPage({
             {months.length === 1 ? "maand" : "maanden"}
             {span ? ` (${span})` : ""}
             {running ? `, ${longName(running.month)} loopt nog` : ""}
+            {totals.income > 0 && totals.remaining > 0
+              ? `. Je hield ${Math.round((totals.remaining / totals.income) * 100)}% van je inkomen over`
+              : ""}
           </p>
         </Card>
 

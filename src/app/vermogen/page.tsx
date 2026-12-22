@@ -24,6 +24,8 @@ import { nextDay, sampleDays, valueAt, valueSeries } from "../beleggen/valuation
 import { ValueChart, type ChartPoint } from "../beleggen/value-chart";
 import { loadAccounts } from "./accounts";
 import { AutoCard } from "./auto-card";
+import { ChangesCard, type AccountChange } from "./changes-card";
+import { addMonths } from "@/lib/reserve";
 import { GoalsCard } from "./goals-card";
 import { AccountEditor, AddAccountForm } from "./forms";
 
@@ -83,6 +85,21 @@ export default async function WealthPage() {
       ? points.filter((p) => p.day <= monthAgo).at(-1)
       : undefined;
   const change = before ? total - before.value : null;
+
+  // The same per account, over a few periods.
+  const starts = [1, 3, 12].map((n) => addMonths(today, -n));
+  const buxAt = (day: string) => {
+    if (!buxFirst || buxFirst > day) return null;
+    return buxSeries?.total.findLast((p) => p.day <= day)?.value ?? null;
+  };
+  const changes: AccountChange[] = [
+    ...(buxNow ? [{ name: "BUX", now: buxValue, before: starts.map(buxAt) }] : []),
+    ...accounts.map((a, i) => ({
+      name: a.name,
+      now: worths[i],
+      before: starts.map((d) => ((a.balances[0]?.day ?? "9999") <= d ? worthOn(a, d) : null)),
+    })),
+  ];
 
   const empty = accounts.length === 0 && bux.length === 0;
 
@@ -228,6 +245,10 @@ export default async function WealthPage() {
             </p>
           ) : null}
         </FoldCard>
+
+        {changes.some((c) => c.before.some((b) => b !== null)) ? (
+          <ChangesCard rows={changes} periods={["1 maand", "3 maanden", "1 jaar"]} />
+        ) : null}
 
         <GoalsCard userId={userId} accounts={accounts} today={today} />
 

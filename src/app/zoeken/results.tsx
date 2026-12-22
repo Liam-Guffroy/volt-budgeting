@@ -8,7 +8,7 @@ import { formatDay, formatEUR } from "@/lib/format";
 import { formatMonth } from "@/lib/month";
 import { cn } from "@/lib/utils";
 import { moreEntries } from "./actions";
-import type { EntryKind, FoundEntry } from "./search";
+import type { EntryFilters, FoundEntry } from "./search";
 
 /**
  * The found entries under their months. "Toon meer" fetches only the next page
@@ -17,13 +17,11 @@ import type { EntryKind, FoundEntry } from "./search";
 export function Results({
   first,
   total,
-  query,
-  kind,
+  filters,
 }: {
   first: FoundEntry[];
   total: number;
-  query: string;
-  kind: EntryKind;
+  filters: EntryFilters;
 }) {
   const [more, setMore] = useState<FoundEntry[]>([]);
   const [done, setDone] = useState(false);
@@ -45,7 +43,7 @@ export function Results({
       setFailed(false);
       try {
         const { date, id, kind: lastKind } = shown[shown.length - 1];
-        const next = await moreEntries({ query, kind, after: { date, id, kind: lastKind } });
+        const next = await moreEntries({ filters, after: { date, id, kind: lastKind } });
         if (next.length === 0) setDone(true);
         setMore((m) => [...m, ...next]);
       } catch {

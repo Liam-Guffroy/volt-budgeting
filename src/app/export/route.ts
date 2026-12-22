@@ -24,12 +24,12 @@ import { FREQUENCIES, monthlyEquivalent } from "@/lib/budget";
 import { csvAmount, csvCell, csvDate, toCsv } from "@/lib/csv";
 import { todayKey } from "@/lib/month";
 import { getUserId } from "@/lib/session";
-import { searchEntries, toEntryKind } from "../zoeken/search";
+import { searchEntries, toFilters } from "../zoeken/search";
 
 /**
  * CSV downloads of the logged-in account's own data.
  *
- *   /export?soort=eenmalig[&q=...][&type=alle|kosten|inkomsten]   one-time entries
+ *   /export?soort=eenmalig[&q=...][&type=alle|kosten|inkomsten][&van=][&tot=][&min=][&max=]   one-time entries
  *   /export?soort=vast                                             recurring costs
  *   /export?soort=alles                                            full backup (JSON)
  *
@@ -68,10 +68,10 @@ export async function GET(request: Request): Promise<Response> {
     );
   }
 
+  // Here "soort" says which file, so the kind of entry goes by "type".
   const found = await searchEntries(
     userId,
-    (params.get("q") ?? "").slice(0, 120),
-    toEntryKind(params.get("type")),
+    toFilters((key) => params.get(key === "soort" ? "type" : key)),
   );
 
   return csvResponse(

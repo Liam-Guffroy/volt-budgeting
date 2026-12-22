@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Download, Search } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -7,17 +8,20 @@ import { formatEUR } from "@/lib/format";
 import { requireUser } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import { AppHeader } from "../app-header";
+import { DatePicker } from "../date-picker";
 import { Results } from "./results";
 import {
   ENTRY_KINDS,
   PAGE_SIZE,
   searchEntries,
   searchTotals,
-  toEntryKind,
+  toFilters,
   type EntryKind,
 } from "./search";
 
 export const metadata = { title: "Zoeken — Volt" };
+
+const toInput = (v: number) => String(v).replace(".", ",");
 
 const KIND_LABELS: Record<EntryKind, string> = {
   alle: "Kosten en inkomsten",
@@ -28,20 +32,25 @@ const KIND_LABELS: Record<EntryKind, string> = {
 export default async function SearchPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; soort?: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const userId = await requireUser();
   const params = await searchParams;
-  const q = (params.q ?? "").trim().slice(0, 120);
-  const kind = toEntryKind(params.soort);
+  const filters = toFilters((key) => [params[key]].flat()[0]);
+  const { query: q, kind, from, to, min, max } = filters;
+  const narrowed = from || to || min !== undefined || max !== undefined;
 
   const [entries, totals] = await Promise.all([
-    searchEntries(userId, q, kind, { limit: PAGE_SIZE }),
-    searchTotals(userId, q, kind),
+    searchEntries(userId, filters, { limit: PAGE_SIZE }),
+    searchTotals(userId, filters),
   ]);
 
   const exportQuery = new URLSearchParams({ soort: "eenmalig", type: kind });
   if (q) exportQuery.set("q", q);
+  if (from) exportQuery.set("van", from);
+  if (to) exportQuery.set("tot", to);
+  if (min !== undefined) exportQuery.set("min", toInput(min));
+  if (max !== undefined) exportQuery.set("max", toInput(max));
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8">
@@ -54,7 +63,7 @@ export default async function SearchPage({
             className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_14rem_auto] sm:items-end"
           >
             <div className="space-y-2">
-              <Label htmlFor="q">Zoek op naam of notitie</Label>
+              <Label htmlFor="q">Zoek op naam, categorie of notitie</Label>
               <Input
                 id="q"
                 name="q"
@@ -83,6 +92,38 @@ export default async function SearchPage({
               <Search />
               Zoeken
             </Button>
+            {/* Folded away until needed, open while one of them is in use. */}
+            <details className="sm:col-span-3" open={Boolean(narrowed)}>
+              <summary className="w-fit cursor-pointer text-sm text-muted-foreground hover:text-foreground pointer-coarse:py-2.5">
+                Periode en bedrag
+              </summary>
+              <div className="grid grid-cols-2 gap-3 pt-3 lg:grid-cols-4">
+                <div className="space-y-2">
+                  <Label htmlFor="van">Vanaf</Label>
+                  <DatePicker id="van" name="van" defaultValue={from ?? ""} optional placeholder="Begin" />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="tot">Tot en met</Label>
+                  <DatePicker id="tot" name="tot" defaultValue={to ?? ""} optional placeholder="Vandaag" />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="min">Minstens</Label>
+                  <Input id="min" name="min" inputMode="decimal" defaultValue={min === undefined ? "" : toInput(min)} placeholder="0,00" />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="max">Hoogstens</Label>
+                  <Input id="max" name="max" inputMode="decimal" defaultValue={max === undefined ? "" : toInput(max)} placeholder="Geen grens" />
+                </div>
+                {narrowed ? (
+                  <Link
+                    href={`/zoeken?${new URLSearchParams({ ...(q ? { q } : {}), soort: kind })}`}
+                    className="hit-lg w-fit text-sm text-primary underline underline-offset-4"
+                  >
+                    Periode en bedrag wissen
+                  </Link>
+                ) : null}
+              </div>
+            </details>
           </form>
 
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
@@ -116,7 +157,9 @@ export default async function SearchPage({
         {totals.count === 0 ? (
           <Card className="p-6">
             <p className="text-sm text-muted-foreground">
-              {q
+              {narrowed
+                ? "Geen eenmalige posten gevonden in deze periode of met dit bedrag."
+                : q
                 ? `Geen eenmalige posten gevonden voor “${q}”.`
                 : "Nog geen eenmalige kosten of inkomsten ingevoerd."}
             </p>
@@ -124,11 +167,10 @@ export default async function SearchPage({
         ) : (
           // A new search (or a changed list) starts again from the first page.
           <Results
-            key={`${kind}|${q}|${totals.count}`}
+            key={`${JSON.stringify(filters)}|${totals.count}`}
             first={entries}
             total={totals.count}
-            query={q}
-            kind={kind}
+            filters={filters}
           />
         )}
       </div>

@@ -104,7 +104,8 @@ Each account's data is private: `expenses` and `settings` carry a `userId`, and
 
 ## Admin page
 
-Accounts with `users.is_admin` get a **Beheer** page (`/beheer`):
+Accounts with `users.is_admin` get a **Beheer** card on the account page
+(`/account#beheer`; `/beheer` leads there too):
 
 - **Accounts** — create one (name + password), give one a new password, or
   delete one. Deleting takes everything in the account with it, so it is two
@@ -122,7 +123,7 @@ stored hashed, so they can be replaced later but never looked up.
 
 Every admin action calls `requireAdmin()` itself — hiding the menu item
 protects nothing, since server actions can be called by anyone logged in.
-Non-admins who open `/beheer` are sent to the planner.
+Others don't get to see the card, and its actions check for themselves.
 
 Admin rights are granted from the CLI only, never from the app:
 
@@ -373,6 +374,22 @@ entered: its fixed costs may have been different then.
 
 Quick search plans too: `tandarts 80 15/1`, `bakker 5 morgen`
 (`src/lib/when.ts` reads the date).
+
+## Reminders
+
+On the account page a phone or computer can be signed up for notifications. Each
+morning Vercel calls `/api/herinneringen` (`vercel.json`, 6:00 UTC, so between 7
+and 9 in Belgium; its free plan picks the minute). Every account with a device
+then gets at most one notification: the costs coming up, and a warning when the
+linked account drops below zero within two weeks. Nothing to say, no
+notification. What it says is worked out in `src/lib/reminders.ts`; what was
+said before is kept in `reminder_settings`, so a missed morning is made up for.
+
+There's nothing to set up: the keys browsers ask for are derived from
+`APP_SECRET` (`src/lib/push.ts`). Change that and devices have to sign up again.
+Set `CRON_SECRET` in Vercel to let only Vercel start the job. An iPhone only
+allows notifications for an app on the home screen. The service worker isn't
+registered in development, so try it with a production build.
 
 ## Bank import
 

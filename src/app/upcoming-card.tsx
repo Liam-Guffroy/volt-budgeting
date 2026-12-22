@@ -1,10 +1,7 @@
-import { and, eq, gt, lte } from "drizzle-orm";
 import Link from "next/link";
 import { Card } from "@/components/ui/card";
-import { db } from "@/db";
-import { expenses, oneTimeExpenses, oneTimeIncomes, wealthRules } from "@/db/schema";
 import { formatDay, formatEUR } from "@/lib/format";
-import { listIncomes } from "@/lib/incomes";
+import { loadMoneyAhead } from "@/lib/money-ahead";
 import { todayKey } from "@/lib/month";
 import { runBalance, upcoming, type UpcomingItem } from "@/lib/upcoming";
 import { cn } from "@/lib/utils";
@@ -13,7 +10,6 @@ import { addDays } from "@/lib/wealth-rules";
 import { Collapsible } from "./collapsible";
 import { ShowMore } from "./show-more";
 import { Bone } from "./skeletons";
-import { loadAccounts } from "./vermogen/accounts";
 
 const DAYS = 30;
 const SHOWN = 6;
@@ -28,33 +24,9 @@ const signedEUR = (v: number) => (v > 0 ? "+" : "") + formatEUR(v);
 export async function UpcomingCard({ userId, defaultOpen }: { userId: number; defaultOpen: boolean }) {
   const today = todayKey();
   const through = addDays(today, DAYS);
-  const later = (t: typeof oneTimeExpenses | typeof oneTimeIncomes) =>
-    db
-      .select({ day: t.entryDate, name: t.name, amount: t.amount })
-      .from(t)
-      .where(and(eq(t.userId, userId), gt(t.entryDate, today), lte(t.entryDate, through)));
-
-  const [costs, incomes, rules, accounts, out, inn] = await Promise.all([
-    db.select().from(expenses).where(eq(expenses.userId, userId)),
-    listIncomes(userId),
-    db.select().from(wealthRules).where(eq(wealthRules.userId, userId)),
-    loadAccounts(userId),
-    later(oneTimeExpenses),
-    later(oneTimeIncomes),
-  ]);
-  const account = accounts.find((a) => a.linkedFrom);
-
+  const { input, account } = await loadMoneyAhead(userId, today, through);
   const { items, undated } = upcoming(
-    {
-      costs: costs.map((c) => ({ ...c, amount: Number(c.amount) })),
-      incomes: incomes.map((i) => ({ ...i, amount: Number(i.amount) })),
-      dated: [
-        ...out.map((e) => ({ ...e, amount: -Number(e.amount) })),
-        ...inn.map((e) => ({ ...e, amount: Number(e.amount) })),
-      ],
-      rules: rules.map((r) => ({ ...r, amount: Number(r.amount) })),
-      linked: account?.linkedFrom ? { ...account, linkedFrom: account.linkedFrom } : null,
-    },
+    input,
     today,
     through,
   );

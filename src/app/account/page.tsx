@@ -1,19 +1,29 @@
-import { Card } from "@/components/ui/card";
-import { requireUser } from "@/lib/session";
+import { getAccount, requireUser } from "@/lib/session";
 import { AppHeader } from "../app-header";
+import { AdminCard } from "../beheer/admin-card";
+import { FoldCard } from "../fold-card";
 import { PasswordForm } from "./form";
+import { ReminderCard } from "./reminder-card";
 
 export const metadata = { title: "Account — Volt" };
 
-export default async function AccountPage() {
-  await requireUser();
+export default async function AccountPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ wachtwoord?: string; verwijder?: string }>;
+}) {
+  const userId = await requireUser();
+  const [account, params] = await Promise.all([getAccount(), searchParams]);
   return (
     <div className="page mx-auto max-w-5xl px-4 py-8">
       <AppHeader active="account" />
-      <Card className="max-w-3xl p-6">
-        <h2 className="mb-5 font-display text-lg font-bold">Wachtwoord wijzigen</h2>
-        <PasswordForm />
-      </Card>
+      <div className="space-y-6">
+        <ReminderCard userId={userId} />
+        <FoldCard id="wachtwoord" title="Wachtwoord wijzigen">
+          <PasswordForm />
+        </FoldCard>
+        {account?.isAdmin ? <AdminCard admin={account} params={params} /> : null}
+      </div>
     </div>
   );
 }

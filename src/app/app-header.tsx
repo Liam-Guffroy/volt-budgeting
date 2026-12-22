@@ -15,7 +15,6 @@ const PAGES = [
   { key: "jaar", href: "/jaar", label: "Jaar" },
   { key: "zoeken", href: "/zoeken", label: "Zoeken" },
   { key: "samen", href: "/samen", label: "Samen" },
-  { key: "beheer", href: "/beheer", label: "Beheer" },
   // Less used: in the account menu (desktop) and the drawer (phones), not
   // in the page tabs.
   { key: "beleggen", href: "/beleggen", label: "Beleggen", menu: true },
@@ -24,6 +23,8 @@ const PAGES = [
   { key: "inlezen", href: "/inlezen", label: "Bank inlezen", menu: true },
   { key: "gegevens", href: "/gegevens", label: "Gegevens", menu: true },
   { key: "account", href: "/account", label: "Account", menu: true },
+  // A card on the account page; on a phone the drawer goes straight to it.
+  { key: "beheer", href: "/account#beheer", label: "Beheer", menu: true },
 ] as const;
 
 const inMenu = (p: (typeof PAGES)[number]) => "menu" in p && p.menu;
@@ -33,7 +34,7 @@ export type PageKey = (typeof PAGES)[number]["key"];
 /**
  * Title, page navigation, theme toggle and logout — shared by every page.
  * "Samen" only appears for accounts that share a household with someone, and
- * "Beheer" only for admins (the page checks that itself as well). Below `lg`
+ * "Beheer" only for admins (the account page checks that itself as well). Below `lg`
  * the main pages are in the bottom bar (bottom-nav.tsx) and the rest in a side
  * drawer (NavDrawer). The line under the title names the page and, given
  * `where`, the month or year being viewed.
@@ -110,7 +111,7 @@ export async function AppHeader({ active, where }: { active: PageKey; where?: Wh
         {account ? (
           <AccountMenu
             name={account.name}
-            links={pages.filter(inMenu).map(({ key, href, label }) => ({ key, href, label }))}
+            links={pages.filter((p) => inMenu(p) && p.key !== "beheer").map(({ key, href, label }) => ({ key, href, label }))}
             active={active}
           />
         ) : null}

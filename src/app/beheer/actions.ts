@@ -74,7 +74,7 @@ export async function createAccount(
   if (owner) return { error: inUse(owner), name };
 
   await db.insert(users).values({ name, passwordHash: hashPassword(password) });
-  revalidatePath("/beheer");
+  revalidatePath("/account");
   return { ok: `Account “${name}” is aangemaakt.` };
 }
 
@@ -113,9 +113,9 @@ export async function deleteAccount(formData: FormData): Promise<void> {
   // Never your own account: that would lock the only admin out.
   if (id.success && id.data !== admin.id) {
     await db.delete(users).where(and(eq(users.id, id.data), ne(users.id, admin.id)));
-    revalidatePath("/beheer");
+    revalidatePath("/account");
   }
-  redirect("/beheer");
+  redirect("/account");
 }
 
 /** Put an account in a household, or take it out (empty household id). */
@@ -138,7 +138,7 @@ export async function setHousehold(formData: FormData): Promise<void> {
     if (!exists) return;
   }
   await db.update(users).set({ householdId }).where(eq(users.id, id));
-  revalidatePath("/beheer");
+  revalidatePath("/account");
 }
 
 export async function createHousehold(
@@ -158,7 +158,7 @@ export async function createHousehold(
   if (taken) return { error: `Er is al een huishouden met de naam ${taken.name}.`, name };
 
   await db.insert(households).values({ name });
-  revalidatePath("/beheer");
+  revalidatePath("/account");
   return { ok: `Huishouden "${name}" is aangemaakt.` };
 }
 
@@ -168,5 +168,5 @@ export async function deleteHousehold(formData: FormData): Promise<void> {
   const id = idSchema.safeParse(formData.get("id"));
   if (!id.success) return;
   await db.delete(households).where(eq(households.id, id.data));
-  revalidatePath("/beheer");
+  revalidatePath("/account");
 }

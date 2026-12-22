@@ -9,6 +9,9 @@
 //   requests of in-app navigation, goes straight to the network. When those
 //   fail offline, Next falls back to a full page load, which lands above.
 //
+// - Reminders (src/lib/push.ts): shows what the server sends; a tap opens the
+//   day in the agenda.
+//
 // Saved pages hold the account's figures, so the login page clears them
 // (service-worker.tsx) — nothing stays behind after logging out.
 
@@ -81,4 +84,37 @@ self.addEventListener("fetch", (event) => {
       })(),
     );
   }
+});
+
+self.addEventListener("push", (event) => {
+  let message = {};
+  try {
+    message = event.data.json();
+  } catch {
+    // Something has to be shown for every push, even an unreadable one.
+  }
+  event.waitUntil(
+    self.registration.showNotification(message.title || "Volt", {
+      body: message.body || "Er staat iets op je agenda.",
+      icon: "/icons/icon-192.png",
+      badge: "/icons/badge-96.png",
+      tag: message.tag,
+      lang: "nl-BE",
+      data: { url: message.url || "/agenda" },
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = new URL(event.notification.data?.url || "/agenda", self.location.origin);
+  if (url.origin !== self.location.origin) return;
+  event.waitUntil(
+    (async () => {
+      const [open] = await self.clients.matchAll({ type: "window" });
+      if (!open) return self.clients.openWindow(url.href);
+      await open.focus();
+      return open.navigate(url.href);
+    })(),
+  );
 });

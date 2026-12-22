@@ -1,22 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { and, eq, gte, lte } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { buttonVariants } from "@/components/ui/button";
 import { db } from "@/db";
-import { expenses, oneTimeExpenses, oneTimeIncomes, savingsGoals, wealthRules } from "@/db/schema";
+import { savingsGoals } from "@/db/schema";
 import { buildAgenda } from "@/lib/agenda";
 import { formatDay, formatEUR } from "@/lib/format";
-import { listIncomes } from "@/lib/incomes";
+import { loadMoneyAhead } from "@/lib/money-ahead";
 import { isDayKey, monthBounds, monthText, todayKey, toMonth } from "@/lib/month";
 import { requireUser } from "@/lib/session";
-import { firstBalanceDay, worthOn } from "@/lib/wealth";
 import { addDays } from "@/lib/wealth-rules";
 import { monthWhere } from "@/lib/where";
 import { AppHeader } from "../app-header";
 import { FoldCard } from "../fold-card";
 import { MonthNav } from "../month-nav";
 import { Tile } from "../statistieken/parts";
-import { loadAccounts } from "../vermogen/accounts";
 import { AgendaView } from "./agenda-view";
 
 export const metadata: Metadata = { title: "Agenda — Volt" };
@@ -39,40 +37,17 @@ export default async function AgendaPage({
   const { first, last } = monthBounds(month);
   // Entries between now and the month too, for the balance it starts with.
   const from = first < today ? first : today;
-  const through = addDays(last, 35);
-  const entries = (t: typeof oneTimeExpenses | typeof oneTimeIncomes) =>
-    db
-      .select({ id: t.id, day: t.entryDate, name: t.name, amount: t.amount })
-      .from(t)
-      .where(and(eq(t.userId, userId), gte(t.entryDate, from), lte(t.entryDate, through)));
-
-  const [costs, incomes, rules, accounts, goals, out, inn] = await Promise.all([
-    db.select().from(expenses).where(eq(expenses.userId, userId)),
-    listIncomes(userId),
-    db.select().from(wealthRules).where(eq(wealthRules.userId, userId)),
-    loadAccounts(userId),
+  const [{ input, account, balanceOn }, goals] = await Promise.all([
+    loadMoneyAhead(userId, from, addDays(last, 35)),
     db.select().from(savingsGoals).where(eq(savingsGoals.userId, userId)),
-    entries(oneTimeExpenses),
-    entries(oneTimeIncomes),
   ]);
-  const account = accounts.find((a) => a.linkedFrom);
-  const known = account ? firstBalanceDay([account]) : null;
 
   const { events, balances, toPay, toGet, lowest, undated } = buildAgenda(
-    {
-      costs: costs.map((c) => ({ ...c, amount: Number(c.amount) })),
-      incomes: incomes.map((i) => ({ ...i, amount: Number(i.amount) })),
-      dated: [
-        ...out.map((e) => ({ ...e, amount: -Number(e.amount), once: { type: "expense" as const, id: e.id } })),
-        ...inn.map((e) => ({ ...e, amount: Number(e.amount), once: { type: "income" as const, id: e.id } })),
-      ],
-      rules: rules.map((r) => ({ ...r, amount: Number(r.amount) })),
-      linked: account?.linkedFrom ? { ...account, linkedFrom: account.linkedFrom } : null,
-    },
+    input,
     goals.map((g) => ({ ...g, target: Number(g.target) })),
     month,
     today,
-    account ? (day) => (known && day >= known ? worthOn(account, day) : null) : null,
+    balanceOn,
   );
 
   const finished = last < today;
@@ -161,6 +136,9 @@ export default async function AgendaPage({
             Deze maand is voorbij. Je ziet hier wat je zelf invulde, niet de vaste kosten van toen.
           </p>
         ) : null}
+        <Hint href="/account#herinneringen" action="Herinneringen instellen">
+          Krijg ’s ochtends een melding op je gsm als er iets afgaat of als je onder nul dreigt te zakken.
+        </Hint>
         {!account ? (
           <Hint href="/vermogen" action="Rekening koppelen">
             Koppel je zichtrekening aan je inkomsten en kosten, dan staat bij elke dag wat je nog over hebt.

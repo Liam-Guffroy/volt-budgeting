@@ -24,6 +24,7 @@ import { cn } from "@/lib/utils";
 import { logout } from "./actions";
 import type { PageKey } from "./app-header";
 import { OPEN_MENU_EVENT } from "./bottom-nav";
+import { forgetPush } from "./push-client";
 import { ThemeToggle } from "./theme-toggle";
 
 export interface NavPage {
@@ -128,7 +129,7 @@ export function NavDrawer({ pages, active }: { pages: NavPage[]; active: string 
 
           <div className="space-y-1 border-t border-border p-3">
             <ThemeToggle withLabel />
-            <form action={logout}>
+            <form action={logout} onSubmit={() => void forgetPush()}>
               <button
                 type="submit"
                 className="flex h-11 w-full items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"

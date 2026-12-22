@@ -254,6 +254,37 @@ export const settings = pgTable("settings", {
   plannerLayout: jsonb("planner_layout"),
 });
 
+/**
+ * Browsers and phones that asked for reminders, per account. `endpoint` is the
+ * address the browser maker gave that device; the two keys encrypt what's sent
+ * so only the device can read it (lib/push.ts).
+ */
+export const pushDevices = pgTable("push_devices", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  endpoint: text("endpoint").notNull().unique(),
+  p256dh: text("p256dh").notNull(),
+  auth: text("auth").notNull(),
+  label: text("label").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+/** What to be reminded of, and what was already said (lib/reminders.ts). */
+export const reminderSettings = pgTable("reminder_settings", {
+  userId: integer("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  daysBefore: integer("days_before").notNull().default(1),
+  minAmount: numeric("min_amount", { precision: 12, scale: 2 }).notNull().default("0"),
+  incomes: boolean("incomes").notNull().default(false),
+  belowZero: boolean("below_zero").notNull().default(true),
+  remindedThrough: date("reminded_through", { mode: "string" }),
+  warnedFor: date("warned_for", { mode: "string" }),
+  sentOn: date("sent_on", { mode: "string" }),
+});
+
 export type User = typeof users.$inferSelect;
 export type NewUser = typeof users.$inferInsert;
 export type Expense = typeof expenses.$inferSelect;

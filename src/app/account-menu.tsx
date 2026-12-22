@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Download, FileUp, Landmark, LineChart, LogOut, Tags, UserRound } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { logout } from "./actions";
+import { forgetPush } from "./push-client";
 import { ThemeToggle } from "./theme-toggle";
 
 /**
@@ -107,7 +108,7 @@ export function AccountMenu({
           })}
           {links.length > 0 ? <div className="my-1 border-t border-border" /> : null}
           <ThemeToggle withLabel />
-          <form action={logout}>
+          <form action={logout} onSubmit={() => void forgetPush()}>
             <button
               type="submit"
               role="menuitem"

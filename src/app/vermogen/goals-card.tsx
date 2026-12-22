@@ -12,6 +12,7 @@ import { ConfirmForm } from "../confirm-form";
 import { FoldCard } from "../fold-card";
 import { deleteGoal } from "./goal-actions";
 import { GoalForm } from "./goal-form";
+import { GoalParty } from "./goal-party";
 
 /** How far back "lately" goes when working out how fast an account grows. */
 const PACE_MONTHS = 6;
@@ -64,7 +65,7 @@ export async function GoalsCard({
           {goals.map((g) => (
             <li key={g.id}>
               <details className="group">
-                <summary className="cursor-pointer list-none rounded-md py-3 transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+                <summary className="relative cursor-pointer list-none rounded-md py-3 transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
                   <GoalMeter goal={g} account={names.find((a) => a.id === g.accountId)?.name} today={today} />
                 </summary>
                 <div className="space-y-4 pb-5 pt-2">
@@ -96,6 +97,7 @@ function GoalMeter({ goal: g, account, today }: { goal: GoalProgress; account?: 
   const percent = Math.floor(g.ratio * 100);
   return (
     <>
+      <GoalParty id={g.id} done={done} />
       <div className="flex items-center gap-2">
         <p className="min-w-0 flex-1 truncate font-medium">{g.name}</p>
         <p className="shrink-0 text-sm tabular-nums">
@@ -115,7 +117,7 @@ function GoalMeter({ goal: g, account, today }: { goal: GoalProgress; account?: 
         aria-valuenow={percent}
         className="mt-2 h-2.5 overflow-hidden rounded-full bg-muted"
       >
-        <div className="h-full rounded-full bg-chart-up" style={{ width: `${g.ratio * 100}%` }} />
+        <div className="grow-x h-full rounded-full bg-chart-up" style={{ width: `${g.ratio * 100}%` }} />
       </div>
       <p className="mt-1.5 text-xs text-muted-foreground">
         {done ? (

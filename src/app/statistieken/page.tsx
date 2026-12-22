@@ -39,6 +39,7 @@ import {
 import { cn } from "@/lib/utils";
 import { monthWhere } from "@/lib/where";
 import { AppHeader } from "../app-header";
+import { RollingAmount } from "../rolling-amount";
 import { FoldCard } from "../fold-card";
 import { BudgetMeter } from "../budget-meter";
 import { MonthNav } from "../month-nav";
@@ -224,7 +225,7 @@ export default async function StatisticsPage({
   ).sort((a, b) => b.ratio - a.ratio);
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8">
+    <div className="page mx-auto max-w-5xl px-4 py-8">
       <AppHeader active="statistieken" where={monthWhere(month, "/statistieken")} />
 
       <div className="mb-8 flex justify-center sm:justify-start">
@@ -243,7 +244,7 @@ export default async function StatisticsPage({
               shortfall > 0 ? "text-[var(--color-negative)]" : "text-primary",
             )}
           >
-            {formatEUR(summary.remaining)}
+            <RollingAmount intro value={summary.remaining} />
           </p>
           <p className="mt-2 text-sm text-muted-foreground">
             van {formatEUR(totalIncome)} inkomen
@@ -333,9 +334,9 @@ export default async function StatisticsPage({
 
         {/* Pace + categories */}
         <div className="grid gap-6 lg:grid-cols-5">
+          <div className="space-y-6 lg:col-span-3">
           <FoldCard
             id="stat-tempo"
-            className="lg:col-span-3"
             summary={formatEUR(spent)}
             title="Uitgaven door de maand"
             description={
@@ -357,6 +358,17 @@ export default async function StatisticsPage({
               />
             )}
           </FoldCard>
+
+        {costs.length > 0 ? (
+          <FoldCard
+            id="stat-kalender"
+            title="Dag per dag"
+            description={`Wat elke dag in ${monthName} kostte, in hele euro’s. Klik op een dag voor de posten.`}
+          >
+            <DayCalendar costs={costs} month={month} today={today} />
+          </FoldCard>
+        ) : null}
+          </div>
 
           <FoldCard
             id="stat-categorieen"
@@ -389,16 +401,6 @@ export default async function StatisticsPage({
             )}
           </FoldCard>
         </div>
-
-        {costs.length > 0 ? (
-          <FoldCard
-            id="stat-kalender"
-            title="Dag per dag"
-            description={`Wat elke dag in ${monthName} kostte, in hele euro’s. Klik op een dag voor de posten.`}
-          >
-            <DayCalendar costs={costs} month={month} today={today} />
-          </FoldCard>
-        ) : null}
 
         {trend.length > 1 && categoryRows.length > 0 ? (
           <FoldCard

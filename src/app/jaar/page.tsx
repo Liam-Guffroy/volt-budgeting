@@ -28,6 +28,7 @@ import {
 } from "@/lib/year";
 import { yearWhere } from "@/lib/where";
 import { AppHeader } from "../app-header";
+import { RollingAmount } from "../rolling-amount";
 import { FoldCard } from "../fold-card";
 import { categoryChanges, costChanges } from "@/lib/compare";
 import { CompareCard, CostChangesCard } from "./compare-card";
@@ -188,7 +189,7 @@ export default async function YearPage({
     months.length > 0 ? `gemiddeld ${formatEUR(total / months.length)} per maand` : "nog geen maanden";
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8">
+    <div className="page mx-auto max-w-5xl px-4 py-8">
       <AppHeader active="jaar" where={yearWhere(year, thisYear)} />
 
       <div className="mb-8 flex justify-center sm:justify-start">
@@ -207,7 +208,7 @@ export default async function YearPage({
               shortfall ? "text-[var(--color-negative)]" : "text-primary",
             )}
           >
-            {formatEUR(totals.remaining)}
+            <RollingAmount intro value={totals.remaining} />
           </p>
           <p className="mt-2 text-sm text-muted-foreground">
             van {formatEUR(totals.income)} inkomen over {months.length}{" "}

@@ -10,7 +10,7 @@ export { Card };
  * page's real layout so nothing jumps when the content arrives.
  */
 
-/** One grey block that gently pulses (still for reduced motion). */
+/** One grey block with a light passing over it (still for reduced motion). */
 export function Bone({
   className,
   style,
@@ -22,7 +22,7 @@ export function Bone({
     <div
       aria-hidden
       style={style}
-      className={cn("animate-pulse rounded-md bg-muted motion-reduce:animate-none", className)}
+      className={cn("bone rounded-md bg-muted", className)}
     />
   );
 }

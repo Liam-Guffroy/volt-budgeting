@@ -368,6 +368,15 @@ lines go to the server, to skip those of an earlier import (`bank_rows`), and
 then the lines you choose. Lines that look like a fixed cost or something
 entered by hand start unticked. An import can be undone in one go.
 
+## Movement
+
+Animations live in `src/app/motion` and at the end of `globals.css`; there is no
+animation library. Lists use `AnimatedList` (rows need a stable `key`, the list a
+`key` for its month), charts `DrawIn` with `.grow-x`, `.grow-y`, `.wipe-in` or
+`.sweep`. Anything new has to stand still under `prefers-reduced-motion`:
+`calm()` in script, the last block of `globals.css` in styles. Ctrl+K and arrow
+keys never animate.
+
 ## Quick search
 
 Ctrl+K (or ⌘K) opens `command-menu.tsx`: a page name goes there, "colruyt

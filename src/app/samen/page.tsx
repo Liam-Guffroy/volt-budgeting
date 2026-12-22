@@ -17,6 +17,7 @@ import { topCategories } from "@/lib/stats";
 import { cn } from "@/lib/utils";
 import { monthWhere } from "@/lib/where";
 import { AppHeader } from "../app-header";
+import { RollingAmount } from "../rolling-amount";
 import { FoldCard } from "../fold-card";
 import { SettleCard } from "./settle-card";
 import { MonthNav } from "../month-nav";
@@ -102,7 +103,7 @@ export default async function HouseholdPage({
 
   if (!household) {
     return (
-      <div className="mx-auto max-w-5xl px-4 py-8">
+      <div className="page mx-auto max-w-5xl px-4 py-8">
         <AppHeader active="samen" />
         <Card className="p-6">
           <h2 className="font-display text-lg font-bold">Nog geen gezamenlijk overzicht</h2>
@@ -143,7 +144,7 @@ export default async function HouseholdPage({
   const names = household.members.map((m) => m.name);
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8">
+    <div className="page mx-auto max-w-5xl px-4 py-8">
       <AppHeader active="samen" where={monthWhere(month, "/samen")} />
 
       <div className="mb-8 flex justify-center sm:justify-start">
@@ -161,7 +162,7 @@ export default async function HouseholdPage({
               shortfall > 0 ? "text-[var(--color-negative)]" : "text-primary",
             )}
           >
-            {formatEUR(remaining)}
+            <RollingAmount intro value={remaining} />
           </p>
           <p className="mt-2 text-sm text-muted-foreground">
             van {formatEUR(income)} gezamenlijk inkomen van {names.join(" en ")}

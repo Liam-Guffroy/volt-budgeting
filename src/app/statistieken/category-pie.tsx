@@ -1,5 +1,6 @@
 import type { CategoryStat } from "@/lib/stats";
 import { formatEUR } from "@/lib/format";
+import { DrawIn } from "../motion/draw-in";
 
 /**
  * Slice colours in fixed order: the biggest category gets the first. Six
@@ -62,12 +63,12 @@ export function CategoryPie({ rows }: { rows: CategoryStat[] }) {
     `${r.label}: ${formatEUR(r.total)} (${percent.format(r.total / total)})`;
 
   return (
-    <div className="relative mx-auto size-44">
+    <DrawIn className="relative mx-auto size-44">
       <svg
         viewBox={`0 0 ${SIZE} ${SIZE}`}
         role="img"
         aria-label={slices.map((s) => describe(s.r)).join(", ")}
-        className="size-full"
+        className="sweep size-full"
       >
         {slices.length === 1 ? (
           // One category: a full ring (an arc from 0 to 2π draws nothing).
@@ -102,6 +103,6 @@ export function CategoryPie({ rows }: { rows: CategoryStat[] }) {
         <span className="text-xs text-muted-foreground">Samen</span>
         <span className="font-display text-lg font-bold tabular-nums">{formatEUR(total)}</span>
       </div>
-    </div>
+    </DrawIn>
   );
 }

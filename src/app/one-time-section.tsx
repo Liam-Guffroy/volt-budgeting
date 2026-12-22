@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { setListSort, type FormState } from "./actions";
 import { OneTimeForm } from "./one-time-form";
 import { OneTimeRow, type DatedOneTimeEntry } from "./one-time-row";
+import { AnimatedList } from "./motion/animated-list";
 import { ShowMore } from "./show-more";
 
 const ORDERS: { value: ListSort; label: string }[] = [
@@ -104,7 +105,7 @@ export function OneTimeSection({
               {entries.length > 1 ? (
                 <SortBar listId={listId} sort={sort} count={entries.length} />
               ) : null}
-              <ul className="divide-y divide-border">
+              <AnimatedList key={month} className="divide-y divide-border">
                 {entries.slice(0, SHOWN).map(row)}
                 {entries.length > SHOWN ? (
                   <li>
@@ -127,7 +128,7 @@ export function OneTimeSection({
                     {formatEUR(total)}
                   </p>
                 </li>
-              </ul>
+              </AnimatedList>
             </>
           )}
       </div>

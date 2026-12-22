@@ -47,12 +47,12 @@ export function MoneyBar({
       <div
         role="img"
         aria-label={visible.map(describe).join(", ")}
-        className={cn("relative flex h-7 gap-0.5", shortfall > 0 && "mt-6")}
+        className={cn("wipe-in relative flex h-7 gap-0.5", shortfall > 0 && "mt-6")}
       >
         {visible.map((p, i) => (
           <div
             key={p.key}
-            className={cn("group relative min-w-1 rounded-[4px]", p.color)}
+            className={cn("group relative min-w-1 rounded-[4px] transition-[flex-grow] duration-300 ease-in-out motion-reduce:transition-none", p.color)}
             style={{ flex: `${p.value} 1 0%` }}
           >
             {/* Print the share only where it comfortably fits. */}

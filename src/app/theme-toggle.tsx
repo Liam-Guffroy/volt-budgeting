@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Moon, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { applyThemeColor } from "@/lib/theme";
+import { calm, EASE_MOVE } from "./motion/calm";
 
 /**
  * Light/dark toggle. The actual theme class is applied before paint by the
@@ -22,7 +23,25 @@ export function ThemeToggle({ withLabel = false }: { withLabel?: boolean }) {
     setDark(document.documentElement.classList.contains("dark"));
   }, []);
 
-  function toggle() {
+  /** The new theme spreads out from the button, where the browser can. */
+  function toggle(e: React.MouseEvent<HTMLElement>) {
+    if (!document.startViewTransition || calm()) return flip();
+    const box = e.currentTarget.getBoundingClientRect();
+    const x = box.left + box.width / 2;
+    const y = box.top + box.height / 2;
+    const far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    const change = document.startViewTransition(flip);
+    change.ready.then(
+      () =>
+        document.documentElement.animate(
+          { clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${far}px at ${x}px ${y}px)`] },
+          { duration: 420, easing: EASE_MOVE, pseudoElement: "::view-transition-new(root)" },
+        ),
+      () => {}, // skipped (another press, a hidden tab): the theme changed all the same
+    );
+  }
+
+  function flip() {
     const next = !document.documentElement.classList.contains("dark");
     // Swap every colour at once: with their colour transitions running, parts
     // of the page would fade over at different speeds.

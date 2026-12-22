@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BarChart3, CalendarDays, Menu, Wallet } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { SlidingPill } from "./motion/sliding-pill";
 
 /** Fired by the "Meer" tab; the header's NavDrawer listens for it. */
 export const OPEN_MENU_EVENT = "volt:open-menu";
@@ -47,12 +48,13 @@ export function BottomNav() {
               aria-current={current ? "page" : undefined}
               aria-label={current ? undefined : label}
               className={cn(
-                "flex h-12 items-center justify-center gap-2 press rounded-full text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint",
+                "relative isolate flex h-12 items-center justify-center gap-2 press rounded-full text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint",
                 current
-                  ? "bg-nav-active px-4 text-nav-active-foreground"
+                  ? "px-4 text-nav-active-foreground"
                   : "w-12 text-nav-foreground hover:text-nav-active",
               )}
             >
+              {current ? <SlidingPill group="bottom" className="bg-nav-active" /> : null}
               <Icon className="size-5 shrink-0" aria-hidden />
               {current ? <span className="truncate">{label}</span> : null}
             </Link>
@@ -65,13 +67,14 @@ export function BottomNav() {
           aria-controls="nav-drawer"
           aria-label="Meer"
           className={cn(
-            "flex h-12 items-center justify-center gap-2 press rounded-full text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint",
+            "relative isolate flex h-12 items-center justify-center gap-2 press rounded-full text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint",
             // Zoeken, Samen and Beheer live under "Meer".
             inTabs
               ? "w-12 text-nav-foreground hover:text-nav-active"
-              : "bg-nav-active px-4 text-nav-active-foreground",
+              : "px-4 text-nav-active-foreground",
           )}
         >
+          {inTabs ? null : <SlidingPill group="bottom" className="bg-nav-active" />}
           <Menu className="size-5 shrink-0" aria-hidden />
           {inTabs ? null : <span>Meer</span>}
         </button>

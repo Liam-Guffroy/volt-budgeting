@@ -11,6 +11,7 @@ import type { DayKey, MonthKey } from "@/lib/month";
 import { reserveStatus } from "@/lib/reserve";
 import { cn } from "@/lib/utils";
 import { RollingAmount } from "./rolling-amount";
+import { TiltCard } from "./motion/tilt-card";
 import { refreezeMonth } from "./actions";
 import { Collapsible } from "./collapsible";
 import { ReserveBalanceForm } from "./reserve-balance-form";
@@ -226,7 +227,7 @@ export function SummaryHero({
   ].filter((t) => t !== false);
 
   return (
-    <section
+    <TiltCard
       aria-label={`Over in ${monthLabel}`}
       className={cn(
         "rounded-[1.75rem] p-6 text-hero-foreground",
@@ -248,6 +249,6 @@ export function SummaryHero({
           </div>
         ))}
       </dl>
-    </section>
+    </TiltCard>
   );
 }

@@ -284,7 +284,7 @@ function Line({ row, onChange }: { row: Row; onChange: (key: string, patch: Part
           checked={row.picked}
           onChange={(e) => onChange(row.key, { picked: e.target.checked })}
           aria-label={`${row.name} van ${formatDay(row.day)}, ${formatEUR(row.amount)}`}
-          className="size-[1.125rem] cursor-pointer accent-primary"
+          className="check size-[1.125rem]"
         />
       </label>
       <div className="min-w-0 flex-1">

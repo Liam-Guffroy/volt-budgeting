@@ -82,7 +82,7 @@ export default async function AdminPage({
     accounts.filter((a) => a.householdId === householdId).map((a) => a.name);
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8">
+    <div className="page mx-auto max-w-5xl px-4 py-8">
       <AppHeader active="beheer" />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">

@@ -9,6 +9,7 @@ import { requireUser } from "@/lib/session";
 import { ensureSnapshots } from "@/lib/history";
 import { cn } from "@/lib/utils";
 import { AppHeader } from "../app-header";
+import { RollingAmount } from "../rolling-amount";
 import { FoldCard } from "../fold-card";
 import { ShowMore } from "../show-more";
 import { BarList } from "../statistieken/bar-list";
@@ -374,7 +375,7 @@ export default async function InvestingPage({
     `${query({ soort: soort === "alles" ? undefined : soort, alle: alle ? "1" : undefined })}#transacties`;
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8">
+    <div className="page mx-auto max-w-5xl px-4 py-8">
       <AppHeader active="beleggen" />
 
       <div className="space-y-6">
@@ -383,7 +384,7 @@ export default async function InvestingPage({
             {to ? `Totale waarde op ${formatDay(to)}` : "Totale waarde"}
           </p>
           <p className="mt-1 font-display text-5xl font-bold tracking-tight text-primary">
-            {formatEUR(now.total)}
+            <RollingAmount intro value={now.total} />
           </p>
           <p className="mt-2 text-sm text-muted-foreground">
             {formatEUR(now.holdingsValue)} in aandelen en fondsen, {formatEUR(now.cash)} cash.{" "}

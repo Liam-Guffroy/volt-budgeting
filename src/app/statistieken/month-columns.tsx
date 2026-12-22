@@ -2,6 +2,7 @@ import Link from "next/link";
 import { axisEUR, formatEUR } from "@/lib/format";
 import { niceScale } from "@/lib/stats";
 import { cn } from "@/lib/utils";
+import { DrawIn } from "../motion/draw-in";
 
 export interface MonthColumn {
   /** "2026-10" */
@@ -31,7 +32,7 @@ export function MonthColumns({
   const last = columns.length - 1;
 
   return (
-    <div>
+    <DrawIn>
       <div className="flex">
         <div className="relative h-44 w-12 shrink-0" aria-hidden>
           {ticks.map((t) => (
@@ -71,10 +72,10 @@ export function MonthColumns({
                   <span
                     aria-hidden
                     className={cn(
-                      "absolute bottom-0 left-1/2 w-[min(24px,60%)] -translate-x-1/2 rounded-t-[4px]",
+                      "grow-y absolute bottom-0 left-1/2 w-[min(24px,60%)] -translate-x-1/2 rounded-t-[4px]",
                       c.month === active ? "bg-chart-up" : "bg-muted-foreground/40",
                     )}
-                    style={{ height: `${pct(c.total)}%` }}
+                    style={{ "--i": i, height: `${pct(c.total)}%` } as React.CSSProperties}
                   />
                 ) : null}
                 <span
@@ -107,6 +108,6 @@ export function MonthColumns({
           </span>
         ))}
       </div>
-    </div>
+    </DrawIn>
   );
 }

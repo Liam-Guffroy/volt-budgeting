@@ -55,6 +55,7 @@ import { AppHeader } from "./app-header";
 import { BudgetSection } from "./budget-section";
 import { Collapsible } from "./collapsible";
 import { ExpenseForm } from "./expense-form";
+import { AnimatedList } from "./motion/animated-list";
 import { ExpenseRow } from "./expense-row";
 import { dayLabel } from "./day-select";
 import { IncomeList } from "./income-list";
@@ -372,7 +373,7 @@ export default async function PlannerPage({
                   </label>
                 </div>
               ) : (
-                <ul className="divide-y divide-border">
+                <AnimatedList className="divide-y divide-border">
                   {currentSummary.all.map((e, i) => {
                     const due = e.group === "reserve" ? reserveStatus(e, today) : null;
                     return (
@@ -395,7 +396,7 @@ export default async function PlannerPage({
                       />
                     );
                   })}
-                </ul>
+                </AnimatedList>
               )}
             </div>
           </Card>
@@ -420,18 +421,18 @@ export default async function PlannerPage({
   const shown = layout.order.filter((id) => !layout.hidden.includes(id));
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8">
+    <div className="page mx-auto max-w-5xl px-4 py-8">
       <AppHeader active="planner" where={monthWhere(month, "/")} />
 
-      <div className="mb-6 flex flex-wrap items-center justify-center gap-3 sm:justify-between">
+      <div className="mb-6 flex items-center justify-center gap-2 sm:justify-between sm:gap-3">
         <MonthNav month={month} />
         <Link
           href={editing ? plannerHref(month, false) : plannerHref(month, true)}
           aria-expanded={editing}
-          className={cn(buttonVariants({ variant: editing ? "outline" : "ghost", size: "sm" }))}
+          className={cn(buttonVariants({ variant: editing ? "outline" : "ghost", size: "sm" }), "max-sm:size-10 max-sm:px-0")}
         >
           <LayoutList />
-          Indeling
+          <span className="max-sm:sr-only">Indeling</span>
         </Link>
       </div>
 

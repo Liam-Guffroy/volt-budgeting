@@ -44,7 +44,7 @@ export function BudgetMeter({
         className="mt-2 h-2.5 overflow-hidden rounded-full bg-muted"
       >
         <div
-          className={cn("h-full rounded-full", FILL[budget.state])}
+          className={cn("grow-x h-full rounded-full", FILL[budget.state])}
           style={{ width: `${Math.min(budget.ratio, 1) * 100}%` }}
         />
       </div>

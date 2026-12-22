@@ -4,6 +4,7 @@ import { useState } from "react";
 import { axisEUR } from "@/lib/format";
 import { niceScale } from "@/lib/stats";
 import { cn } from "@/lib/utils";
+import { DrawIn } from "../motion/draw-in";
 
 const euro = new Intl.NumberFormat("nl-BE", { style: "currency", currency: "EUR" });
 const euroRound = new Intl.NumberFormat("nl-BE", {
@@ -89,6 +90,7 @@ export function ValueChart({
   const h = hover !== null ? points[hover] : null;
 
   return (
+    <DrawIn>
     <figure className="space-y-3">
       {withInvested ? (
       <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
@@ -154,7 +156,7 @@ export function ValueChart({
             aria-hidden
             viewBox="0 0 100 100"
             preserveAspectRatio="none"
-            className="absolute inset-0 h-full w-full overflow-visible"
+            className="wipe-in absolute inset-0 h-full w-full overflow-visible"
           >
             {withInvested ? (
               <path
@@ -179,6 +181,7 @@ export function ValueChart({
             />
           </svg>
 
+          <div className="after-wipe pointer-events-none absolute inset-0">
           <span
             aria-hidden
             className="absolute size-2.5 -translate-x-1/2 translate-y-1/2 rounded-full bg-chart-up ring-2 ring-card"
@@ -193,6 +196,7 @@ export function ValueChart({
               {euroRound.format(last.value)}
             </span>
           ) : null}
+          </div>
 
           {h && hover !== null ? (
             <>
@@ -290,6 +294,7 @@ export function ValueChart({
         </div>
       </details>
     </figure>
+    </DrawIn>
   );
 }
 

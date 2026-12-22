@@ -2,6 +2,7 @@ import Link from "next/link";
 import { axisEUR, formatEUR } from "@/lib/format";
 import { niceScale } from "@/lib/stats";
 import { cn } from "@/lib/utils";
+import { DrawIn } from "../motion/draw-in";
 
 export interface YearColumn {
   /** "2026-10" */
@@ -33,7 +34,7 @@ export function YearColumns({ columns }: { columns: YearColumn[] }) {
   const last = columns.length - 1;
 
   return (
-    <div>
+    <DrawIn>
       <div className="flex">
         <div className="relative h-48 w-14 shrink-0" aria-hidden>
           {ticks.map((t) => (
@@ -77,13 +78,14 @@ export function YearColumns({ columns }: { columns: YearColumn[] }) {
                       aria-hidden
                       className={cn(
                         "absolute left-1/2 w-[min(24px,60%)] -translate-x-1/2",
-                        up ? "rounded-t-[4px] bg-chart-up" : "rounded-b-[4px] bg-chart-down",
+                        up ? "grow-y rounded-t-[4px] bg-chart-up" : "grow-down rounded-b-[4px] bg-chart-down",
                         c.inProgress && "opacity-50",
                       )}
                       style={{
+                        "--i": i,
                         bottom: `${up ? zero : pct(c.value)}%`,
                         height: `${Math.abs(pct(c.value) - zero)}%`,
-                      }}
+                      } as React.CSSProperties}
                     />
                   ) : null}
                   <span
@@ -124,6 +126,6 @@ export function YearColumns({ columns }: { columns: YearColumn[] }) {
           </span>
         ))}
       </div>
-    </div>
+    </DrawIn>
   );
 }

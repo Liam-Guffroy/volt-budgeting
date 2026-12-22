@@ -68,7 +68,7 @@ export default async function CategoriesPage() {
   const allNames = [...names.values()].map((n) => n.label);
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8">
+    <div className="page mx-auto max-w-5xl px-4 py-8">
       <AppHeader active="categorieen" />
 
       <p className="mb-6 max-w-prose text-sm text-muted-foreground">

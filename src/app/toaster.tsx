@@ -17,7 +17,12 @@ export interface ToastInput {
 
 interface Toast extends ToastInput {
   id: number;
+  /** On its way out: still drawn, no longer counted. */
+  leaving?: boolean;
 }
+
+/** As long as the .toast transition in globals.css. */
+const LEAVE_MS = 180;
 
 /** A toast's countdown, which can stop and carry on where it left off. */
 interface Countdown {
@@ -63,7 +68,8 @@ export function Toaster() {
   const dismiss = (id: number) => {
     window.clearTimeout(timers.current.get(id)?.timer);
     timers.current.delete(id);
-    setToasts((all) => all.filter((t) => t.id !== id));
+    setToasts((all) => all.map((t) => (t.id === id ? { ...t, leaving: true } : t)));
+    window.setTimeout(() => setToasts((all) => all.filter((t) => t.id !== id)), LEAVE_MS);
   };
 
   // A toast doesn't run out while you're touching or tabbing through it, or
@@ -137,6 +143,7 @@ export function Toaster() {
           <div
             key={t.id}
             role="status"
+            data-leaving={t.leaving || undefined}
             onPointerEnter={() => hold(t.id, "pointer")}
             onPointerLeave={() => release(t.id, "pointer")}
             onFocus={() => hold(t.id, "focus")}
@@ -151,6 +158,7 @@ export function Toaster() {
               <button
                 type="button"
                 onClick={() => {
+                  if (t.leaving) return;
                   dismiss(t.id);
                   t.action?.run();
                 }}

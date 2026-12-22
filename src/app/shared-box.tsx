@@ -21,7 +21,7 @@ export function SharedBox({
         type="checkbox"
         name="shared"
         defaultChecked={defaultChecked}
-        className="size-[1.125rem] cursor-pointer accent-primary"
+        className="check size-[1.125rem]"
       />
       <span>
         Gedeeld <span className="text-muted-foreground">(voor het huishouden betaald)</span>

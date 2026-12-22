@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { formatEUR } from "@/lib/format";
+import { AnimatedList } from "./motion/animated-list";
 import { addIncome, deleteIncome, updateIncome, type FormState } from "./actions";
 import { DaySelect, dayLabel } from "./day-select";
 import { SubmitLabel, useJustSaved, useShakeOnError } from "./form-feedback";
@@ -25,11 +26,11 @@ export function IncomeList({ incomes }: { incomes: FixedIncome[] }) {
   return (
     <div>
       {incomes.length > 0 ? (
-        <ul className="mb-5 divide-y divide-border border-b border-border">
+        <AnimatedList className="mb-5 divide-y divide-border border-b border-border">
           {incomes.map((i) => (
             <IncomeRow key={i.id} income={i} />
           ))}
-        </ul>
+        </AnimatedList>
       ) : null}
       <AddIncome />
     </div>

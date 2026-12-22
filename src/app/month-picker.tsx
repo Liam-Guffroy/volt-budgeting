@@ -12,6 +12,9 @@ const MONTHS = Array.from({ length: 12 }, (_, i) =>
   shortMonth.format(new Date(Date.UTC(2000, i, 1))).replace(".", ""),
 );
 
+/** The month last on screen (every month has a picker of its own). */
+let lastMonth: MonthKey | null = null;
+
 /**
  * The month in the month switcher, as a button: it opens a small calendar of
  * months with its own year arrows, so a month far away is two taps instead of
@@ -26,6 +29,11 @@ export function MonthPicker({ month, basePath }: { month: MonthKey; basePath: st
   const wrapper = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const now = currentMonth();
+  // Which side the month was reached from: the name comes in from there.
+  const [step] = useState(() => (!lastMonth || lastMonth === month ? 0 : month > lastMonth ? 1 : -1));
+  useEffect(() => {
+    lastMonth = month;
+  }, [month]);
 
   // Close on a tap outside or on Escape.
   useEffect(() => {
@@ -70,7 +78,9 @@ export function MonthPicker({ month, basePath }: { month: MonthKey; basePath: st
         )}
       >
         <CalendarDays />
-        {formatMonth(month)}
+        <span key={month} className={step ? "step-in" : undefined} style={{ "--step": step } as React.CSSProperties}>
+          {formatMonth(month)}
+        </span>
         <ChevronDown className={cn("transition-transform", open && "rotate-180")} />
       </button>
 

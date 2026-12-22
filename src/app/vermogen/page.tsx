@@ -17,6 +17,7 @@ import {
 } from "@/lib/wealth";
 import { ensureSnapshots } from "@/lib/history";
 import { AppHeader } from "../app-header";
+import { RollingAmount } from "../rolling-amount";
 import { FoldCard } from "../fold-card";
 import { withPlanned } from "../beleggen/planned";
 import { loadInvestmentRows } from "../beleggen/rows";
@@ -104,7 +105,7 @@ export default async function WealthPage() {
   const empty = accounts.length === 0 && bux.length === 0;
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8">
+    <div className="page mx-auto max-w-5xl px-4 py-8">
       <AppHeader active="vermogen" />
 
       <div className="space-y-6">
@@ -117,7 +118,7 @@ export default async function WealthPage() {
                 total < 0 ? "text-[var(--color-negative)]" : "text-primary",
               )}
             >
-              {formatEUR(total)}
+              <RollingAmount intro value={total} />
             </p>
             <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-border pt-5 sm:grid-cols-3">
               <div>

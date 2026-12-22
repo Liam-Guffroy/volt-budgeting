@@ -4,6 +4,7 @@ import { useState } from "react";
 import { axisEUR } from "@/lib/format";
 import { niceScale } from "@/lib/stats";
 import { cn } from "@/lib/utils";
+import { DrawIn } from "../motion/draw-in";
 
 const euro = new Intl.NumberFormat("nl-BE", { style: "currency", currency: "EUR" });
 const euroRound = new Intl.NumberFormat("nl-BE", {
@@ -58,6 +59,7 @@ export function SpendingChart({
   const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
   return (
+    <DrawIn>
     <figure className="space-y-3">
       <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
         <span className="flex items-center gap-2">
@@ -119,7 +121,7 @@ export function SpendingChart({
             aria-hidden
             viewBox="0 0 100 100"
             preserveAspectRatio="none"
-            className="absolute inset-0 h-full w-full overflow-visible"
+            className="wipe-in absolute inset-0 h-full w-full overflow-visible"
           >
             {hasPrevious ? (
               <path
@@ -148,7 +150,7 @@ export function SpendingChart({
 
           {/* Latest point of this month: dot with a surface ring + its value. */}
           {lastIdx >= 0 ? (
-            <>
+            <div className="after-wipe pointer-events-none absolute inset-0">
               <span
                 aria-hidden
                 className="absolute size-2.5 -translate-x-1/2 translate-y-1/2 rounded-full bg-chart-up ring-2 ring-card"
@@ -166,7 +168,7 @@ export function SpendingChart({
                   {euroRound.format(reached[lastIdx])}
                 </span>
               ) : null}
-            </>
+            </div>
           ) : null}
 
           {hover !== null ? (
@@ -251,6 +253,7 @@ export function SpendingChart({
         </table>
       </details>
     </figure>
+    </DrawIn>
   );
 }
 

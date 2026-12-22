@@ -3,6 +3,7 @@ import type { CategoryPart } from "@/lib/categories";
 import { quickAddKey } from "@/lib/quick-adds";
 import type { CategoryStat } from "@/lib/stats";
 import { formatEUR } from "@/lib/format";
+import { DrawIn } from "../motion/draw-in";
 import { cn } from "@/lib/utils";
 
 const percent = new Intl.NumberFormat("nl-BE", {
@@ -50,6 +51,7 @@ export function BarList({
   const max = Math.max(...rows.map((r) => r.total), 0);
 
   return (
+    <DrawIn>
     <ul className="space-y-4">
       {rows.map((r, i) => {
         const color = colors?.[i];
@@ -80,13 +82,14 @@ export function BarList({
               <div className="mt-1.5 h-2">
                 <div
                   className={cn(
-                    "h-full min-w-1 rounded-full",
+                    "grow-x h-full min-w-1 rounded-full",
                     r.other ? "bg-muted-foreground/50" : "bg-chart-up",
                   )}
                   style={{
+                    "--i": i,
                     width: max > 0 ? `${(r.total / max) * 100}%` : "0%",
                     ...(color ? { background: color } : {}),
-                  }}
+                  } as React.CSSProperties}
                 />
               </div>
 
@@ -133,5 +136,6 @@ export function BarList({
         );
       })}
     </ul>
+    </DrawIn>
   );
 }

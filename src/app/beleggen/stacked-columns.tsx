@@ -108,7 +108,7 @@ export function StackedColumns({
                   {sum > 0 ? (
                     <span
                       aria-hidden
-                      className="absolute bottom-0 left-1/2 flex w-[min(24px,70%)] -translate-x-1/2 flex-col-reverse gap-[2px]"
+                      className="grow-y absolute bottom-0 left-1/2 flex w-[min(24px,70%)] -translate-x-1/2 flex-col-reverse gap-[2px]"
                       style={{ height: `max(2px, ${pct(sum)}%)` }}
                     >
                       {shown.map((x, j) => (

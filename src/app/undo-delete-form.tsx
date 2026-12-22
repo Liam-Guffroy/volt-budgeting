@@ -1,6 +1,7 @@
 "use client";
 
 import { restoreDeleted } from "./actions";
+import { markUndo } from "./motion/animated-list";
 import { showToast } from "./toaster";
 
 /**
@@ -27,6 +28,7 @@ export function UndoDeleteForm({
       action: {
         label: "Ongedaan maken",
         run: async () => {
+          markUndo();
           const ok = await restoreDeleted(token);
           showToast(
             ok

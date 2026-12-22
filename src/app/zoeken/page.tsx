@@ -53,7 +53,7 @@ export default async function SearchPage({
   if (max !== undefined) exportQuery.set("max", toInput(max));
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8">
+    <div className="page mx-auto max-w-5xl px-4 py-8">
       <AppHeader active="zoeken" />
 
       <div className="space-y-6">

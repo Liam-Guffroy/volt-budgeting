@@ -39,7 +39,7 @@ export default async function DataPage() {
   await requireUser();
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8">
+    <div className="page mx-auto max-w-5xl px-4 py-8">
       <AppHeader active="gegevens" />
 
       <p className="mb-6 max-w-prose text-sm text-muted-foreground">

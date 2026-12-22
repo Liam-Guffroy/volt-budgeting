@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { NavDrawer } from "./nav-drawer";
 import { AccountMenu } from "./account-menu";
 import { CommandMenu } from "./command-menu";
+import { SlidingPill } from "./motion/sliding-pill";
 
 const PAGES = [
   { key: "planner", href: "/", label: "Planner" },
@@ -93,12 +94,13 @@ export async function AppHeader({ active, where }: { active: PageKey; where?: Wh
                 href={page.href}
                 aria-current={current ? "page" : undefined}
                 className={cn(
-                  "press rounded-full px-4 py-2 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  "press relative isolate rounded-full px-4 py-2 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   current
-                    ? "bg-nav text-nav-active"
+                    ? "text-nav-active"
                     : "text-muted-foreground hover:bg-muted hover:text-foreground",
                 )}
               >
+                {current ? <SlidingPill group="header" className="bg-nav" /> : null}
                 {page.label}
               </Link>
             );

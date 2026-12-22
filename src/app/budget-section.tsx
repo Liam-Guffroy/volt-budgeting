@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import type { BudgetProgress } from "@/lib/budgets";
 import { formatEUR } from "@/lib/format";
 import { deleteBudget, saveBudget, type FormState } from "./actions";
+import { AnimatedList } from "./motion/animated-list";
 import { BudgetMeter } from "./budget-meter";
 import { UndoDeleteForm } from "./undo-delete-form";
 import { SubmitLabel, useJustSaved, useShakeOnError } from "./form-feedback";
@@ -139,7 +140,7 @@ export function BudgetSection({
               kunt uitgeven.
             </p>
           ) : (
-            <ul className="divide-y divide-border">
+            <AnimatedList className="divide-y divide-border">
               {budgets.map((b) => (
                 <li key={b.id} className="px-4 py-3">
                   <BudgetMeter budget={b}>
@@ -167,7 +168,7 @@ export function BudgetSection({
                   </BudgetMeter>
                 </li>
               ))}
-            </ul>
+            </AnimatedList>
           )}
         </div>
       </Card>

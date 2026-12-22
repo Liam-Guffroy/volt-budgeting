@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+/* dark: follows the theme chosen in Volt (the class on <html>), not the
+   device: those two can differ. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 /* "Zacht": white rounded cards on a soft sage ground, one deep green, a
    dark pill for the menu. Tailwind v4 reads these tokens to generate bg-*,
    text-*, border-*, ring-* utilities. */

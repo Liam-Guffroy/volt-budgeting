@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import { expenses, wealthAccounts, wealthBalances, wealthMovements, wealthRules } from "@/db/schema";
@@ -43,7 +43,10 @@ export async function linkBudget(_prev: WealthState, formData: FormData): Promis
       await tx
         .insert(wealthBalances)
         .values({ accountId: old.id, day: today, amount: worthOn(old, today).toFixed(2) })
-        .onConflictDoNothing();
+        .onConflictDoUpdate({
+          target: [wealthBalances.accountId, wealthBalances.day],
+          set: { amount: worthOn(old, today).toFixed(2), savedAt: sql`now()` },
+        });
       await tx
         .update(wealthAccounts)
         .set({ linkedFrom: null, bookedThrough: null, incomeDay: null, costsDay: null })

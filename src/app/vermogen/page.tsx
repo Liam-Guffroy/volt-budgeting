@@ -9,6 +9,7 @@ import {
   balanceOn,
   firstBalanceDay,
   flowsSince,
+  movedAfter,
   partsOn,
   WEALTH_KINDS,
   worthOn,
@@ -178,7 +179,7 @@ export default async function WealthPage() {
               {accounts.map((a, i) => {
                 const latest = balanceOn(a, today);
                 const age = latest ? daysBetween(latest.day, today) : 0;
-                const auto = a.flows.some((f) => latest && f.day > latest.day && f.day <= today);
+                const auto = a.flows.some((f) => latest && movedAfter(f, latest.day) && f.day <= today);
                 return (
                   <li key={a.id}>
                     <details className="group">

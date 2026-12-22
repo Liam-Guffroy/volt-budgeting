@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, eq, gt, lte, sql } from "drizzle-orm";
+import { and, asc, eq, gte, lte, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   oneTimeExpenses,
@@ -56,15 +56,20 @@ export async function loadAccounts(userId: number): Promise<WealthAccount[]> {
   const linked = [...accounts.values()].find((a) => a.linkedFrom);
   if (linked?.linkedFrom) {
     const since = linked.linkedFrom;
+    // Later the same day as a balance filled in that day: comes on top of it.
+    const late = (t: typeof oneTimeExpenses | typeof oneTimeIncomes) =>
+      sql<boolean>`coalesce(${t.createdAt} > ${wealthBalances.savedAt} and ((${wealthBalances.savedAt} at time zone current_setting('TimeZone')) at time zone 'Europe/Brussels')::date = ${wealthBalances.day}, false)`;
     const perDay = (t: typeof oneTimeExpenses | typeof oneTimeIncomes) =>
       db
-        .select({ day: t.entryDate, total: sql<string>`sum(${t.amount})` })
+        .select({ day: t.entryDate, late: late(t), total: sql<string>`sum(${t.amount})` })
         .from(t)
-        .where(and(eq(t.userId, userId), gt(t.entryDate, since), lte(t.entryDate, today)))
-        .groupBy(t.entryDate);
+        .leftJoin(wealthBalances, and(eq(wealthBalances.accountId, linked.id), eq(wealthBalances.day, t.entryDate)))
+        .where(and(eq(t.userId, userId), gte(t.entryDate, since), lte(t.entryDate, today)))
+        // By position: the second column is the expression above.
+        .groupBy(t.entryDate, sql`2`);
     const [out, inn] = await Promise.all([perDay(oneTimeExpenses), perDay(oneTimeIncomes)]);
-    for (const r of out) linked.flows.push({ day: r.day, amount: -Number(r.total) });
-    for (const r of inn) linked.flows.push({ day: r.day, amount: Number(r.total) });
+    for (const r of out) linked.flows.push({ day: r.day, late: r.late, amount: -Number(r.total) });
+    for (const r of inn) linked.flows.push({ day: r.day, late: r.late, amount: Number(r.total) });
   }
 
   return [...accounts.values()].sort(

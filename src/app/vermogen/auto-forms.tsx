@@ -85,7 +85,7 @@ export function LinkForm({
         </select>
       </div>
       <div className="space-y-2">
-        <Label htmlFor={`${id}-income`}>Inkomen komt op</Label>
+        <Label htmlFor={`${id}-income`}>Maandinkomen komt op</Label>
         <DaySelect id={`${id}-income`} name="incomeDay" value={incomeDay} />
       </div>
       <div className="space-y-2">

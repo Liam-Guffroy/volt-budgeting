@@ -26,6 +26,13 @@ export interface Balance {
   amount: number;
 }
 
+export interface Flow {
+  day: DayKey;
+  amount: number;
+  /** Entered after that same day's balance was, so not in it yet. */
+  late?: boolean;
+}
+
 export interface WealthAccount {
   id: number;
   name: string;
@@ -37,14 +44,17 @@ export interface WealthAccount {
   /** Oldest first. */
   balances: Balance[];
   /** What came in (positive) or went out by itself, in any order. */
-  flows: { day: DayKey; amount: number }[];
+  flows: Flow[];
 }
+
+/** Whether something isn't in the balance of `start` yet. */
+export const movedAfter = (f: Flow, start: DayKey) => f.day > start || (f.day === start && f.late === true);
 
 /** What moved after the balance in force on a day, up to and including that day. */
 export function flowsSince(account: WealthAccount, day: DayKey): number {
   const start = balanceOn(account, day)?.day;
   if (!start) return 0;
-  return account.flows.reduce((t, f) => (f.day > start && f.day <= day ? t + f.amount : t), 0);
+  return account.flows.reduce((t, f) => (movedAfter(f, start) && f.day <= day ? t + f.amount : t), 0);
 }
 
 /** The balance in force on a day: the last one entered on or before it. */

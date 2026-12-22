@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import { wealthAccounts, wealthBalances } from "@/db/schema";
@@ -73,7 +73,7 @@ export async function saveBalance(_prev: WealthState, formData: FormData): Promi
     .values({ accountId, day, amount: amount.toFixed(2) })
     .onConflictDoUpdate({
       target: [wealthBalances.accountId, wealthBalances.day],
-      set: { amount: amount.toFixed(2) },
+      set: { amount: amount.toFixed(2), savedAt: sql`now()` },
     });
   revalidatePath("/vermogen");
   return { ok: true };

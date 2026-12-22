@@ -454,7 +454,8 @@ that cost's normal payment so it goes off once.
 `lib/wealth-book.ts` writes what came due to `wealth_movements` on the next
 visit, so changing an amount only affects later ones, and an undone movement
 stays undone. One-time entries aren't stored there; they're added up live. A
-new balance always wins: only what moved after it counts.
+new balance always wins: only what moved after it counts, including one-time entries
+added later on the day it was filled in (`saved_at`).
 
 A BUX deposit can be split over shares. `beleggen/planned.ts` turns the ones
 after the last import into estimated rows: shares at that day's close, TOB at

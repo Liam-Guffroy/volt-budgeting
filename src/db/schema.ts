@@ -393,6 +393,8 @@ export const wealthBalances = pgTable(
       .references(() => wealthAccounts.id, { onDelete: "cascade" }),
     day: date("day", { mode: "string" }).notNull(),
     amount: numeric("amount", { precision: 14, scale: 2 }).notNull(),
+    // When it was filled in: a cost entered later that same day isn't in it yet.
+    savedAt: timestamp("saved_at").notNull().defaultNow(),
   },
   (t) => [uniqueIndex("wealth_balances_account_day").on(t.accountId, t.day)],
 );

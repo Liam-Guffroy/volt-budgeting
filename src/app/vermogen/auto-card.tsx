@@ -101,8 +101,8 @@ export async function AutoCard({
       <section>
         <h3 className="text-sm font-medium">Rekening van je budget</h3>
         <p className="mb-3 mt-1 text-sm text-muted-foreground">
-          Je inkomen en alles wat je in de planner invult, telt mee op deze rekening vanaf de dag na het laatste
-          saldo dat je invulde.
+          Kosten en inkomsten die je in de planner toevoegt, tellen meteen mee op deze rekening. Je maandinkomen
+          en vaste kosten hebben daar geen datum, dus kies hier op welke dag die komen en gaan.
         </p>
         <LinkForm
           key={linked?.id ?? 0}

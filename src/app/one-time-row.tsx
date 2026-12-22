@@ -17,7 +17,7 @@ import { SharedBox } from "./shared-box";
 import { SwipeRow } from "./swipe-row";
 
 /** A one-off entry plus its day — the date is display-only for the math. */
-export type DatedOneTimeEntry = OneTimeEntry & { date: DayKey; shared?: boolean };
+export type DatedOneTimeEntry = OneTimeEntry & { date: DayKey; shared?: boolean; note?: string | null };
 
 const initial: FormState = {};
 
@@ -61,7 +61,7 @@ export function OneTimeRow({
     const today = todayKey();
     const data = new FormData();
     data.set("name", entry.name);
-    data.set("amount", String(entry.amount));
+    data.set("amount", toInput(entry.amount));
     data.set("date", today);
     if (entry.shared) data.set("shared", "on");
     startRepeat(async () => {
@@ -114,6 +114,15 @@ export function OneTimeRow({
               Annuleer
             </Button>
           </div>
+          <Input
+            name="note"
+            defaultValue={entry.note ?? ""}
+            maxLength={200}
+            aria-label="Notitie"
+            placeholder="Notitie, bv. cadeau voor Lotte"
+            autoComplete="off"
+            className="sm:col-span-4"
+          />
           <Button
             type="button"
             size="sm"
@@ -147,9 +156,10 @@ export function OneTimeRow({
       <LetterTile name={entry.name} />
       <div className="min-w-0 flex-1">
         <p className="truncate font-medium">{entry.name}</p>
-        <p className="text-xs text-muted-foreground">
+        <p className="truncate text-xs text-muted-foreground">
           <time dateTime={entry.date}>{formatDay(entry.date)}</time>
           {entry.shared ? ", gedeeld" : ""}
+          {entry.note ? <span title={entry.note}>, {entry.note}</span> : null}
         </p>
       </div>
 

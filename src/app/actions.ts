@@ -149,6 +149,12 @@ const oneTimeSchema = z
   })
   .transform((d) => ({ ...d, month: d.date.slice(0, 7) }));
 
+/** The note, when the form has one; empty clears it. */
+function noteFrom(formData: FormData): { note?: string | null } {
+  const note = formData.get("note");
+  return typeof note === "string" ? { note: note.trim().slice(0, 200) || null } : {};
+}
+
 const budgetSchema = z.object({
   name: z.string().trim().min(1, "Vul een naam in.").max(120),
   amount: amount.pipe(z.number().positive("Bedrag moet groter zijn dan nul.")),
@@ -540,6 +546,7 @@ export async function updateOneTimeExpense(
       entryDate: parsed.data.date,
       name: parsed.data.name,
       amount: parsed.data.amount.toFixed(2),
+      ...noteFrom(formData),
       // Only when the form offers it.
       ...(formData.has("canShare") ? { shared: formData.get("shared") === "on" } : {}),
     })
@@ -617,6 +624,7 @@ export async function updateOneTimeIncome(
       entryDate: parsed.data.date,
       name: parsed.data.name,
       amount: parsed.data.amount.toFixed(2),
+      ...noteFrom(formData),
     })
     .where(
       and(eq(oneTimeIncomes.id, id.data.id), eq(oneTimeIncomes.userId, userId)),

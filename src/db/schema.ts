@@ -99,6 +99,8 @@ export const oneTimeExpenses = pgTable(
     entryDate: date("entry_date", { mode: "string" }).notNull(),
     name: text("name").notNull(),
     amount: numeric("amount", { precision: 12, scale: 2 }).notNull(),
+    // Optional: what it was exactly.
+    note: text("note"),
     // Paid for the whole household: split evenly on /samen.
     shared: boolean("shared").notNull().default(false),
     createdAt: timestamp("created_at").notNull().defaultNow(),
@@ -121,6 +123,8 @@ export const oneTimeIncomes = pgTable(
     entryDate: date("entry_date", { mode: "string" }).notNull(),
     name: text("name").notNull(),
     amount: numeric("amount", { precision: 12, scale: 2 }).notNull(),
+    // Optional: what it was exactly.
+    note: text("note"),
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
   // Search pages through an account's entries by date, newest first.

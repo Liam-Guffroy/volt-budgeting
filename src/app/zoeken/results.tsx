@@ -76,6 +76,7 @@ export function Results({
                     <p className="text-xs text-muted-foreground">
                       {e.kind === "kosten" ? "Eenmalige kost" : "Eenmalig inkomen"} op{" "}
                       <time dateTime={e.date}>{formatDay(e.date)}</time>
+                      {e.note ? `, ${e.note}` : ""}
                     </p>
                   </div>
                   <p

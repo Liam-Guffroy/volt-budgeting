@@ -1,5 +1,5 @@
 import "server-only";
-import { and, count, desc, eq, ilike, sql, sum } from "drizzle-orm";
+import { and, count, desc, eq, ilike, or, sql, sum } from "drizzle-orm";
 import { db } from "@/db";
 import { oneTimeExpenses, oneTimeIncomes } from "@/db/schema";
 
@@ -21,6 +21,7 @@ export interface FoundEntry {
   date: string;
   name: string;
   amount: number;
+  note: string | null;
 }
 
 type EntryTable = typeof oneTimeExpenses | typeof oneTimeIncomes;
@@ -28,19 +29,20 @@ type EntryTable = typeof oneTimeExpenses | typeof oneTimeIncomes;
 /** Where a page of results ended: the next one starts right after this entry. */
 export type EntryCursor = Pick<FoundEntry, "date" | "id" | "kind">;
 
-/** This account's rows, optionally only names containing `query`. */
+/** This account's rows, optionally only names or notes containing `query`. */
 function matching(table: EntryTable, userId: number, query: string) {
   // % and _ are wildcards in LIKE; escape them so they match literally.
   const q = query.trim();
+  const like = `%${q.replace(/[\\%_]/g, "\\$&")}%`;
   return and(
     eq(table.userId, userId),
-    q ? ilike(table.name, `%${q.replace(/[\\%_]/g, "\\$&")}%`) : undefined,
+    q ? or(ilike(table.name, like), ilike(table.note, like)) : undefined,
   );
 }
 
 /**
  * This account's one-time entries across all months, newest first, optionally
- * narrowed to names containing `query` (case-insensitive). Shared by the search
+ * narrowed to names or notes containing `query` (case-insensitive). Shared by the search
  * page and the CSV export so both always agree. Without `page` it loads every
  * match (the export); with it, at most `limit` entries following `after`.
  */
@@ -65,6 +67,7 @@ export async function searchEntries(
         date: table.entryDate,
         name: table.name,
         amount: table.amount,
+        note: table.note,
       })
       .from(table)
       .where(and(matching(table, userId, query), past))

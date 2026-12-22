@@ -4,9 +4,6 @@ import { THEME_COLORS } from "@/lib/theme";
 /**
  * Web app manifest (served at /manifest.webmanifest): lets a phone install
  * Volt to the home screen and open it full-screen, without the browser bars.
- *
- * There is deliberately no service worker: every page is rendered per request
- * from the database behind a login, so there is nothing useful to show offline.
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {
@@ -31,6 +28,7 @@ export default function manifest(): MetadataRoute.Manifest {
     ],
     // Long-press the home-screen icon to jump straight to a page.
     shortcuts: [
+      { name: "Kost toevoegen", url: "/#one-time-name" },
       { name: "Statistieken", url: "/statistieken" },
       { name: "Jaaroverzicht", url: "/jaar" },
       { name: "Zoeken", url: "/zoeken" },

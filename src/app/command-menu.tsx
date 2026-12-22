@@ -3,7 +3,12 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Search } from "lucide-react";
+import { formatEUR } from "@/lib/format";
+import { todayKey } from "@/lib/month";
 import { cn } from "@/lib/utils";
+import { addOneTimeExpense } from "./actions";
+import { isOffline, queueEntry } from "./offline-queue";
+import { showToast } from "./toaster";
 
 interface Option {
   key: string;
@@ -18,12 +23,49 @@ function focusSoon(id: string, tries = 40) {
   else if (tries > 0) window.setTimeout(() => focusSoon(id, tries - 1), 100);
 }
 
+/** "colruyt 23,50" as a cost. `exact` when the amount has cents. */
+function asCost(text: string): { name: string; amount: number; exact: boolean } | null {
+  const m = /^(.*\S)\s+€?\s?(\d{1,6})(?:[.,](\d{1,2}))?\s?€?$/.exec(text.trim());
+  if (!m) return null;
+  const amount = Number(`${m[2]}.${m[3] ?? "0"}`);
+  if (amount <= 0) return null;
+  return { name: m[1].charAt(0).toUpperCase() + m[1].slice(1), amount, exact: m[3] !== undefined };
+}
+
+/** Add it for today, or keep it on this device without a connection. */
+async function addCost(text: string) {
+  const cost = asCost(text);
+  if (!cost) return;
+  const data = new FormData();
+  data.set("name", cost.name);
+  data.set("amount", cost.amount.toFixed(2).replace(".", ","));
+  data.set("date", todayKey());
+  const later = () =>
+    showToast(
+      queueEntry("expense", data)
+        ? { tone: "warning", message: "Geen verbinding: bewaard op dit toestel, wordt verstuurd zodra je online bent." }
+        : { tone: "danger", message: "Geen verbinding, de kost is niet toegevoegd." },
+    );
+  if (isOffline()) return later();
+  try {
+    const result = await addOneTimeExpense({}, data);
+    showToast(
+      result.ok
+        ? { tone: "success", message: `${cost.name} van ${formatEUR(cost.amount)} toegevoegd` }
+        : { tone: "danger", message: result.error ?? "De kost is niet toegevoegd." },
+    );
+    if (result.notice) showToast({ message: result.notice.text, tone: result.notice.tone });
+  } catch {
+    later();
+  }
+}
+
 /** Without accents or case, so "categorieen" finds "Categorieën". */
 const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 /**
  * Ctrl+K (or ⌘K): type a page's name and press Enter to go there, or anything
- * else to search the one-time entries. No open or close animation: something
+ * else to search the one-time entries. "colruyt 23,50" adds that cost. No open or close animation: something
  * used by keyboard, many times a day, should just be there.
  */
 export function CommandMenu({ pages }: { pages: { key: string; href: string; label: string }[] }) {
@@ -54,15 +96,20 @@ export function CommandMenu({ pages }: { pages: { key: string; href: string; lab
       ...pages,
       { key: "nieuw", href: "/", label: "Kost toevoegen" },
     ].filter((p) => plain(p.label).includes(q));
-    return q
-      ? [...found, { key: "zoek", href: `/zoeken?q=${encodeURIComponent(text.trim())}`, label: `Zoek “${text.trim()}” in je posten` }]
-      : found;
+    if (!q) return found;
+    const search = { key: "zoek", href: `/zoeken?q=${encodeURIComponent(text.trim())}`, label: `Zoek “${text.trim()}” in je posten` };
+    const cost = asCost(text);
+    if (!cost) return [...found, search];
+    const add = { key: "voegtoe", href: "", label: `Voeg ${cost.name} van ${formatEUR(cost.amount)} toe, vandaag` };
+    // "iphone 15" is more likely a search than a cost of 15 euros.
+    return cost.exact ? [...found, add, search] : [...found, search, add];
   }, [text, pages]);
   const current = Math.min(at, options.length - 1);
 
   function go(option: Option | undefined) {
     if (!option) return;
     dialog.current?.close();
+    if (option.key === "voegtoe") return void addCost(text);
     router.push(option.href);
     if (option.key === "nieuw") focusSoon("one-time-name");
   }
@@ -101,7 +148,7 @@ export function CommandMenu({ pages }: { pages: { key: string; href: string; lab
             aria-controls={`${id}-list`}
             aria-activedescendant={options[current] ? `${id}-${options[current].key}` : undefined}
             aria-label="Pagina of post zoeken"
-            placeholder="Naar een pagina, of zoek een post"
+            placeholder="Pagina, post, of een kost zoals colruyt 23,50"
             autoComplete="off"
             className="h-12 w-full bg-transparent text-base placeholder:text-muted-foreground focus:outline-none"
           />

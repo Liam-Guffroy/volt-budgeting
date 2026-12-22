@@ -82,7 +82,7 @@ function plannerHref(month: MonthKey, editing: boolean): string {
 const PROPOSAL_MONTHS = 3;
 
 function toEntries(
-  rows: { id: number; name: string; amount: string; entryDate: string; shared?: boolean }[],
+  rows: { id: number; name: string; amount: string; entryDate: string; shared?: boolean; note: string | null }[],
 ): DatedOneTimeEntry[] {
   return rows.map((r) => ({
     id: r.id,
@@ -90,6 +90,7 @@ function toEntries(
     amount: Number(r.amount),
     date: r.entryDate,
     shared: r.shared,
+    note: r.note,
   }));
 }
 

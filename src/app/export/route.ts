@@ -77,12 +77,13 @@ export async function GET(request: Request): Promise<Response> {
   return csvResponse(
     `volt-eenmalig-${today}.csv`,
     toCsv(
-      ["Datum", "Soort", "Naam", "Bedrag"],
+      ["Datum", "Soort", "Naam", "Bedrag", "Notitie"],
       found.map((e) => [
         csvDate(e.date),
         e.kind === "kosten" ? "Kost" : "Inkomen",
         csvCell(e.name),
         csvAmount(e.amount),
+        csvCell(e.note ?? ""),
       ]),
     ),
   );

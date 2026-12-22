@@ -54,7 +54,7 @@ export default async function SearchPage({
             className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_14rem_auto] sm:items-end"
           >
             <div className="space-y-2">
-              <Label htmlFor="q">Zoek op naam</Label>
+              <Label htmlFor="q">Zoek op naam of notitie</Label>
               <Input
                 id="q"
                 name="q"

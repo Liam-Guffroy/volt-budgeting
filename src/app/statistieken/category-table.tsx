@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { formatEUR } from "@/lib/format";
+import { daysIn, type MonthKey } from "@/lib/month";
 import type { CategoryMonths } from "@/lib/stats";
 import { cn } from "@/lib/utils";
 
@@ -15,7 +17,7 @@ export function CategoryTable({
   running,
 }: {
   rows: CategoryMonths[];
-  months: { label: string; fullLabel: string }[];
+  months: { month: MonthKey; label: string; fullLabel: string }[];
   running: boolean;
 }) {
   const early = (i: number) => i < months.length - 3 && "hidden sm:table-cell";
@@ -53,7 +55,22 @@ export function CategoryTable({
                   title={`${r.label}, ${months[i].fullLabel}: ${formatEUR(t)}`}
                   className={cn("py-2.5 pl-3 text-right", t === 0 && "text-muted-foreground", early(i))}
                 >
-                  {t === 0 ? "0" : whole.format(t)}
+                  {t === 0 ? (
+                    "0"
+                  ) : (
+                    <Link
+                      href={`/zoeken?${new URLSearchParams({
+                        q: r.label,
+                        soort: "kosten",
+                        van: `${months[i].month}-01`,
+                        tot: `${months[i].month}-${daysIn(months[i].month)}`,
+                      })}`}
+                      prefetch={false}
+                      className="hit-lg rounded underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      {whole.format(t)}
+                    </Link>
+                  )}
                   <span aria-hidden className="mt-1 flex h-1 justify-end">
                     {t > 0 ? (
                       <span

@@ -45,6 +45,7 @@ import { MonthNav } from "../month-nav";
 import { BarList } from "./bar-list";
 import { CategoryPie, pieColor } from "./category-pie";
 import { CategoryTable } from "./category-table";
+import { DayCalendar } from "./day-calendar";
 import { MoneyBar, type MoneyPart } from "./money-bar";
 import { MonthColumns } from "./month-columns";
 import { Empty, Tile } from "./parts";
@@ -389,11 +390,21 @@ export default async function StatisticsPage({
           </FoldCard>
         </div>
 
+        {costs.length > 0 ? (
+          <FoldCard
+            id="stat-kalender"
+            title="Dag per dag"
+            description={`Wat elke dag in ${monthName} kostte, in hele euro’s. Klik op een dag voor de posten.`}
+          >
+            <DayCalendar costs={costs} month={month} today={today} />
+          </FoldCard>
+        ) : null}
+
         {trend.length > 1 && categoryRows.length > 0 ? (
           <FoldCard
             id="stat-verloop"
             title="Categorieën door de maanden"
-            description={`Je grootste categorieën in hele euro’s.${
+            description={`Je grootste categorieën in hele euro’s. Klik op een bedrag voor de posten.${
               isCurrent ? ` ${monthName.charAt(0).toUpperCase()}${monthName.slice(1)} loopt nog en telt niet mee in het gemiddelde.` : ""
             }`}
           >

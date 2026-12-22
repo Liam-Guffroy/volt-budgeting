@@ -29,6 +29,8 @@ import {
 import { yearWhere } from "@/lib/where";
 import { AppHeader } from "../app-header";
 import { FoldCard } from "../fold-card";
+import { categoryChanges, costChanges } from "@/lib/compare";
+import { CompareCard, CostChangesCard } from "./compare-card";
 import { BarList } from "../statistieken/bar-list";
 import { Empty, Tile } from "../statistieken/parts";
 import { YearColumns } from "./year-columns";
@@ -86,7 +88,7 @@ export default async function YearPage({
     ]);
   const asked = Math.min(toYear((await searchParams).year, thisYear), thisYear);
 
-  const [account, settingRow, expenseRows, firstCost, firstIncome, links, askedYear] = await Promise.all([
+  const [account, settingRow, expenseRows, firstCost, firstIncome, links, askedYear, askedBefore] = await Promise.all([
     db
       .select({
         // created_at holds the database's UTC clock time; resolve it to an
@@ -107,6 +109,7 @@ export default async function YearPage({
       .where(eq(oneTimeIncomes.userId, userId)),
     getCategoryLinks(userId),
     loadYear(asked),
+    loadYear(asked - 1),
   ]);
 
   // The account's first month in use: when it was made, or an earlier month an
@@ -144,6 +147,24 @@ export default async function YearPage({
   const byMonth = new Map(months.map((m) => [m.month, m]));
   const totals = yearTotals(months);
   const running = months.find((m) => m.inProgress);
+
+  // The year before, over the months that are finished in both: a month in
+  // progress next to a whole one would always look cheap.
+  const [beforeCosts, beforeIncomes, beforeFrozen] =
+    year === asked ? askedBefore : await loadYear(year - 1);
+  const lastYearOf = (m: MonthKey) => `${year - 1}${m.slice(4)}`;
+  const pairs = months.filter((m) => !m.inProgress && lastYearOf(m.month) >= firstActive);
+  const pairKeys = new Set(pairs.map((m) => m.month));
+  const oldKeys = pairs.map((m) => lastYearOf(m.month));
+  const oldBases = basesFrom(beforeFrozen, oldKeys, { income, expenses });
+  const oldCosts = toEntries(beforeCosts).filter((e) => oldKeys.includes(e.date.slice(0, 7)));
+  const oldMonths = oldKeys.map((m) =>
+    summarizeMonth(m, oldBases.get(m) ?? { income, expenses }, oldCosts, toEntries(beforeIncomes), now),
+  );
+  // Fixed costs in the first month of the year against the last one.
+  const firstBasis = months[0] && bases.get(months[0].month);
+  const lastBasis = months.length > 1 ? bases.get(months[months.length - 1].month) : undefined;
+  const changes = firstBasis && lastBasis ? costChanges(firstBasis.expenses, lastBasis.expenses) : [];
 
   const columns = monthsOfYear(year).map((m) => ({
     month: m,
@@ -300,6 +321,31 @@ export default async function YearPage({
             </table>
           </div>
         </FoldCard>
+
+        {pairs.length > 0 ? (
+          <CompareCard
+            year={year}
+            span={
+              pairs.length === 1
+                ? longName(pairs[0].month)
+                : `${longName(pairs[0].month)} tot en met ${longName(pairs[pairs.length - 1].month)}`
+            }
+            now={yearTotals(pairs)}
+            before={yearTotals(oldMonths)}
+            categories={categoryChanges(
+              inCategories(oldCosts, links),
+              inCategories(costs.filter((e) => pairKeys.has(e.date.slice(0, 7))), links),
+            )}
+          />
+        ) : null}
+
+        {months.length > 1 ? (
+          <CostChangesCard
+            changes={changes}
+            from={longName(months[0].month)}
+            to={longName(months[months.length - 1].month)}
+          />
+        ) : null}
 
         <div className="grid gap-6 lg:grid-cols-2">
           <FoldCard

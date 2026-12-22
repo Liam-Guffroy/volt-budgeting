@@ -15,7 +15,7 @@ import {
   addAccount,
   deleteAccount,
   deleteBalance,
-  renameAccount,
+  editAccount,
   saveBalance,
   type WealthState,
 } from "./actions";
@@ -69,7 +69,7 @@ export function AddAccountForm({ today }: { today: DayKey }) {
           id={`${id}-kind`}
           name="kind"
           defaultValue="spaar"
-          className="h-10 w-full rounded-lg border border-border bg-card px-3 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="h-11 w-full rounded-2xl border border-transparent bg-muted px-4 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {WEALTH_KIND_KEYS.map((k) => (
             <option key={k} value={k}>
@@ -102,6 +102,7 @@ export function AccountEditor({
   moved,
   balances,
   today,
+  yearlyChange,
 }: {
   accountId: number;
   name: string;
@@ -111,9 +112,11 @@ export function AccountEditor({
   /** Newest first. */
   balances: Balance[];
   today: DayKey;
+  /** Leave out for kinds whose value doesn't change by itself. */
+  yearlyChange?: number | null;
 }) {
   const [state, action, pending] = useActionState(saveBalance, initial);
-  const [renamed, rename, renaming] = useActionState(renameAccount, initial);
+  const [renamed, rename, renaming] = useActionState(editAccount, initial);
   const saved = useJustSaved(state);
   const nameSaved = useJustSaved(renamed);
   const amountRef = useRef<HTMLInputElement>(null);
@@ -183,8 +186,27 @@ export function AccountEditor({
             <Label htmlFor={`${id}-name`}>Naam</Label>
             <Input ref={nameRef} key={name} id={`${id}-name`} name="name" defaultValue={name} autoComplete="off" />
           </div>
+          {yearlyChange !== undefined ? (
+            <div className="w-44 space-y-2">
+              <Label htmlFor={`${id}-change`}>Verandering per jaar</Label>
+              <div className="relative">
+                <Input
+                  id={`${id}-change`}
+                  key={yearlyChange}
+                  name="yearlyChange"
+                  defaultValue={yearlyChange === null ? "" : String(yearlyChange).replace(".", ",")}
+                  placeholder="bv. -15"
+                  autoComplete="off"
+                  className="pr-8"
+                />
+                <span aria-hidden className="absolute inset-y-0 right-3 flex items-center text-sm text-muted-foreground">
+                  %
+                </span>
+              </div>
+            </div>
+          ) : null}
           <Button type="submit" variant="outline" disabled={renaming}>
-            <SubmitLabel pending={renaming} saved={nameSaved} idle="Hernoemen" done="Hernoemd" />
+            <SubmitLabel pending={renaming} saved={nameSaved} idle={yearlyChange === undefined ? "Hernoemen" : "Opslaan"} done={yearlyChange === undefined ? "Hernoemd" : "Opgeslagen"} />
           </Button>
           <FormError state={renamed} />
         </form>

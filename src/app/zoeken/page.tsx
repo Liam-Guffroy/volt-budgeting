@@ -70,7 +70,7 @@ export default async function SearchPage({
                 id="soort"
                 name="soort"
                 defaultValue={kind}
-                className="h-10 w-full rounded-lg border border-border bg-card px-3 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="h-11 w-full rounded-2xl border border-transparent bg-muted px-4 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {ENTRY_KINDS.map((k) => (
                   <option key={k} value={k}>

@@ -97,6 +97,8 @@ export const oneTimeExpenses = pgTable(
     entryDate: date("entry_date", { mode: "string" }).notNull(),
     name: text("name").notNull(),
     amount: numeric("amount", { precision: 12, scale: 2 }).notNull(),
+    // Paid for the whole household: split evenly on /samen.
+    shared: boolean("shared").notNull().default(false),
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
   // Search pages through an account's entries by date, newest first.
@@ -338,7 +340,57 @@ export const wealthAccounts = pgTable("wealth_accounts", {
   incomeDay: integer("income_day"),
   costsDay: integer("costs_day"),
   bookedThrough: date("booked_through", { mode: "string" }),
+  // Percent it gains or loses a year by itself, e.g. -15 for a motorcycle.
+  yearlyChange: numeric("yearly_change", { precision: 5, scale: 2 }),
   createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+/**
+ * Something being saved for, on /vermogen. With an account its balance counts
+ * (shared between goals on the same one, soonest first); without, `saved` is
+ * kept by hand.
+ */
+export const savingsGoals = pgTable("savings_goals", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  target: numeric("target", { precision: 12, scale: 2 }).notNull(),
+  byDay: date("by_day", { mode: "string" }),
+  accountId: integer("account_id").references(() => wealthAccounts.id, { onDelete: "set null" }),
+  saved: numeric("saved", { precision: 12, scale: 2 }).notNull().default("0"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+/**
+ * Lines of a bank export already dealt with (added or skipped), so reading an
+ * overlapping export again only offers the new ones. Only a fingerprint is
+ * kept, not the line.
+ */
+export const bankRows = pgTable(
+  "bank_rows",
+  {
+    id: serial("id").primaryKey(),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    rowKey: text("row_key").notNull(),
+  },
+  (t) => [uniqueIndex("bank_rows_user_key").on(t.userId, t.rowKey)],
+);
+
+/** Money paid between two members of a household to even out shared costs. */
+export const settlements = pgTable("settlements", {
+  id: serial("id").primaryKey(),
+  fromUserId: integer("from_user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  toUserId: integer("to_user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  amount: numeric("amount", { precision: 12, scale: 2 }).notNull(),
+  day: date("day", { mode: "string" }).notNull(),
 });
 
 /**

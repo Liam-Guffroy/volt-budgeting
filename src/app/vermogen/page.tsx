@@ -7,6 +7,7 @@ import { requireUser } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import {
   balanceOn,
+  canDrift,
   firstBalanceDay,
   flowsSince,
   movedAfter,
@@ -23,6 +24,7 @@ import { nextDay, sampleDays, valueAt, valueSeries } from "../beleggen/valuation
 import { ValueChart, type ChartPoint } from "../beleggen/value-chart";
 import { loadAccounts } from "./accounts";
 import { AutoCard } from "./auto-card";
+import { GoalsCard } from "./goals-card";
 import { AccountEditor, AddAccountForm } from "./forms";
 
 export const metadata = { title: "Vermogen — Volt" };
@@ -188,10 +190,10 @@ export default async function WealthPage() {
                           name={a.name}
                           note={
                             latest
-                              ? `${WEALTH_KINDS[a.kind]}, ${latest.day === today ? "vandaag bijgewerkt" : auto ? `saldo van ${formatDay(latest.day)}, sindsdien automatisch` : `van ${formatDay(latest.day)}`}`
+                              ? `${WEALTH_KINDS[a.kind]}, ${latest.day === today ? "vandaag bijgewerkt" : auto || a.yearlyChange ? `${auto ? "saldo" : "waarde"} van ${formatDay(latest.day)}, sindsdien automatisch` : `van ${formatDay(latest.day)}`}`
                               : `${WEALTH_KINDS[a.kind]}, nog geen bedrag`
                           }
-                          warning={!auto && age > STALE_DAYS ? `Al ${age} dagen niet bijgewerkt` : undefined}
+                          warning={!auto && !a.yearlyChange && age > STALE_DAYS ? `Al ${age} dagen niet bijgewerkt` : undefined}
                           value={worths[i]}
                         />
                         <ChevronDown
@@ -206,6 +208,7 @@ export default async function WealthPage() {
                         moved={Math.round(flowsSince(a, today) * 100) / 100}
                         balances={[...a.balances].reverse()}
                         today={today}
+                        yearlyChange={canDrift(a.kind) ? (a.yearlyChange ?? null) : undefined}
                       />
                     </details>
                   </li>
@@ -225,6 +228,8 @@ export default async function WealthPage() {
             </p>
           ) : null}
         </FoldCard>
+
+        <GoalsCard userId={userId} accounts={accounts} today={today} />
 
         {accounts.length > 0 ? (
           <AutoCard userId={userId} accounts={accounts} bux={imported} today={today} />

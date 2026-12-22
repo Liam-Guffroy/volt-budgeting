@@ -79,13 +79,29 @@ export async function saveBalance(_prev: WealthState, formData: FormData): Promi
   return { ok: true };
 }
 
-export async function renameAccount(_prev: WealthState, formData: FormData): Promise<WealthState> {
+/** The name and, for things that lose or gain value, how much a year. */
+export async function editAccount(_prev: WealthState, formData: FormData): Promise<WealthState> {
   const userId = await requireUser();
-  const parsed = z.object({ accountId: id, name }).safeParse(Object.fromEntries(formData));
+  const parsed = z
+    .object({
+      accountId: id,
+      name,
+      yearlyChange: z
+        .string()
+        .transform((v) => (v.trim() === "" ? null : Number(v.replace("%", "").replace("−", "-").replace(",", ".").trim())))
+        .refine((v) => v === null || (v > -100 && v <= 100), "Vul een percentage in tussen -99 en 100.")
+        .optional(),
+    })
+    .safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: firstError(parsed.error) };
   await db
     .update(wealthAccounts)
-    .set({ name: parsed.data.name })
+    .set({
+      name: parsed.data.name,
+      ...(parsed.data.yearlyChange === undefined
+        ? {}
+        : { yearlyChange: parsed.data.yearlyChange === null ? null : String(parsed.data.yearlyChange) }),
+    })
     .where(and(eq(wealthAccounts.id, parsed.data.accountId), eq(wealthAccounts.userId, userId)));
   revalidatePath("/vermogen");
   return { ok: true };

@@ -38,6 +38,7 @@ export async function loadAccounts(userId: number): Promise<WealthAccount[]> {
       linkedFrom: r.account.linkedFrom,
       incomeDay: r.account.incomeDay,
       costsDay: r.account.costsDay,
+      yearlyChange: r.account.yearlyChange === null ? null : Number(r.account.yearlyChange),
       balances: [],
       flows: [],
     };

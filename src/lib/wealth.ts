@@ -41,6 +41,8 @@ export interface WealthAccount {
   linkedFrom: DayKey | null;
   incomeDay: number | null;
   costsDay: number | null;
+  /** Percent it gains or loses a year by itself, e.g. -15 for a motorcycle. */
+  yearlyChange?: number | null;
   /** Oldest first. */
   balances: Balance[];
   /** What came in (positive) or went out by itself, in any order. */
@@ -73,11 +75,23 @@ export function balanceOn(account: WealthAccount, day: DayKey): Balance | null {
  * off, so it counts the same way there, down to nothing left.
  */
 export function worthOn(account: WealthAccount, day: DayKey): number {
-  const amount = balanceOn(account, day)?.amount ?? 0;
+  const balance = balanceOn(account, day);
+  const amount = balance ? balance.amount * drift(account, balance.day, day) : 0;
   const moved = flowsSince(account, day);
   const worth = account.kind === "schuld" ? Math.min(0, moved - amount) : amount + moved;
   return Math.round(worth * 100) / 100 + 0;
 }
+
+/** What the yearly change makes of one euro between two days. */
+function drift(account: WealthAccount, from: DayKey, to: DayKey): number {
+  if (!account.yearlyChange) return 1;
+  const years = (Date.parse(to) - Date.parse(from)) / (365.25 * 86400000);
+  return (1 + account.yearlyChange / 100) ** years;
+}
+
+/** Kinds whose value can change by itself, without money moving. */
+export const canDrift = (kind: WealthKind) =>
+  kind === "woning" || kind === "voertuig" || kind === "bezit";
 
 /** The first day any of the accounts has a balance. */
 export function firstBalanceDay(accounts: WealthAccount[]): DayKey | null {

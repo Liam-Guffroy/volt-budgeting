@@ -19,7 +19,8 @@ export type SectionId =
   | "eenmalige-inkomsten"
   | "terugkerende-kosten"
   | "inkomen"
-  | "reservering";
+  | "reservering"
+  | "komende";
 
 /** Parse the cookie value, ignoring anything that can't be an id. */
 export function parseCollapsed(raw: string | undefined): Set<string> {

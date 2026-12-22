@@ -39,6 +39,7 @@ export function ResultsPanel({
   today,
   currentReserve,
   frozen,
+  children,
 }: {
   summary: BudgetSummary;
   monthLabel: string;
@@ -51,6 +52,8 @@ export function ResultsPanel({
   currentReserve: NormalizedExpense[];
   /** Set when the month is calculated from its frozen income and recurring costs. */
   frozen?: { month: MonthKey; income: number };
+  /** Shown between the summary and the set-asides. */
+  children?: React.ReactNode;
 }) {
   const negative = summary.remaining < 0;
 
@@ -96,6 +99,8 @@ export function ResultsPanel({
         </Card>
       ) : null}
 
+
+      {children ? <div className="py-4">{children}</div> : null}
 
       {/* Reserve breakdown — what to set aside, per irregular bill */}
       <Collapsible
@@ -231,13 +236,13 @@ export function SummaryHero({
       <p className="text-sm text-hero-muted">
         {negative ? `Je komt tekort in ${monthLabel}` : `Je houdt over in ${monthLabel}`}
       </p>
-      <p className="mt-1 font-display text-5xl font-bold tracking-tight tabular-nums sm:text-6xl">
+      <p className="mt-1 font-display text-5xl font-bold tracking-tight tabular-nums sm:text-6xl lg:text-5xl">
         <RollingAmount value={summary.remaining} />
       </p>
       <p className="mt-2 text-xs text-hero-muted">{formula(summary)}</p>
       <dl className="mt-5 grid grid-cols-2 gap-2">
         {tiles.map((t) => (
-          <div key={t.label} className="rounded-2xl bg-white/12 px-3 py-2.5">
+          <div key={t.label} className="rounded-2xl bg-white/12 px-3 py-2.5 last:odd:col-span-2">
             <dt className="text-xs text-hero-muted">{t.label}</dt>
             <dd className="mt-0.5 font-semibold tabular-nums">{formatEUR(t.value)}</dd>
           </div>

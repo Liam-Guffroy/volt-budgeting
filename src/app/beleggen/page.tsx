@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { ChevronDown } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import type { InvestmentRow } from "@/lib/bux";
 import { formatDay, formatEUR } from "@/lib/format";
@@ -11,6 +10,7 @@ import { ensureSnapshots } from "@/lib/history";
 import { cn } from "@/lib/utils";
 import { AppHeader } from "../app-header";
 import { FoldCard } from "../fold-card";
+import { ShowMore } from "../show-more";
 import { BarList } from "../statistieken/bar-list";
 import { CategoryPie, pieColor } from "../statistieken/category-pie";
 import { Heading, Tile } from "../statistieken/parts";
@@ -801,19 +801,11 @@ export default async function InvestingPage({
                   {sold.slice(0, SOLD_SHOWN).map((x) => soldItem(x))}
                 </ul>
                 {sold.length > SOLD_SHOWN ? (
-                  <details className="group">
-                    <summary className="mt-3 flex cursor-pointer list-none items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
-                      <span className="group-open:hidden">Toon nog {sold.length - SOLD_SHOWN}</span>
-                      <span className="hidden group-open:inline">Minder tonen</span>
-                      <ChevronDown
-                        aria-hidden
-                        className="size-4 transition-transform group-open:rotate-180 motion-reduce:transition-none"
-                      />
-                    </summary>
-                    <ul className="mt-3 divide-y divide-border border-t border-border pt-2.5">
+                  <ShowMore count={sold.length - SOLD_SHOWN}>
+                    <ul className="divide-y divide-border border-t border-border pt-2.5">
                       {sold.slice(SOLD_SHOWN).map((x) => soldItem(x))}
                     </ul>
-                  </details>
+                  </ShowMore>
                 ) : null}
               </>
             )}

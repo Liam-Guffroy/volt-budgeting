@@ -1,4 +1,4 @@
-import { Fragment } from "react";
+import { Fragment, Suspense } from "react";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { AlertTriangle, LayoutList } from "lucide-react";
@@ -63,6 +63,7 @@ import { MonthNav } from "./month-nav";
 import { MonthRecap } from "./month-recap";
 import type { DatedOneTimeEntry } from "./one-time-row";
 import { OneTimeSection } from "./one-time-section";
+import { UpcomingBone, UpcomingCard } from "./upcoming-card";
 import { ResultsPanel, SummaryHero } from "./results-panel";
 import { inCategories } from "@/lib/categories";
 import { getCategoryLinks } from "@/lib/category-links";
@@ -494,7 +495,11 @@ export default async function PlannerPage({
             today={today}
             currentReserve={currentSummary.reserve}
             frozen={basis.frozen ? { month, income: basis.income } : undefined}
-          />
+          >
+            <Suspense fallback={<UpcomingBone />}>
+              <UpcomingCard userId={userId} defaultOpen={isOpen("komende")} />
+            </Suspense>
+          </ResultsPanel>
         </aside>
       </div>
     </div>

@@ -8,11 +8,15 @@ import { cn } from "@/lib/utils";
 import { setListSort, type FormState } from "./actions";
 import { OneTimeForm } from "./one-time-form";
 import { OneTimeRow, type DatedOneTimeEntry } from "./one-time-row";
+import { ShowMore } from "./show-more";
 
 const ORDERS: { value: ListSort; label: string }[] = [
   { value: "newest", label: "Nieuwste eerst" },
   { value: "oldest", label: "Oudste eerst" },
 ];
+
+/** How many entries show before "Toon nog …". */
+const SHOWN = 8;
 
 /**
  * Body of a one-time section: add form, then the month's entries with a total.
@@ -54,6 +58,16 @@ export function OneTimeSection({
   sort: ListSort;
 }) {
   const { first, last } = monthBounds(month);
+  const row = (e: DatedOneTimeEntry) => (
+    <OneTimeRow
+      key={e.id}
+      entry={e}
+      updateAction={updateAction}
+      deleteAction={deleteAction}
+      variant={variant}
+      dates={{ min: first, max: last }}
+    />
+  );
 
   return (
     // One card per section: the form on top, the list under a line (fewer
@@ -81,16 +95,16 @@ export function OneTimeSection({
                 <SortBar listId={listId} sort={sort} count={entries.length} />
               ) : null}
               <ul className="divide-y divide-border">
-                {entries.map((e) => (
-                  <OneTimeRow
-                    key={e.id}
-                    entry={e}
-                    updateAction={updateAction}
-                    deleteAction={deleteAction}
-                    variant={variant}
-                    dates={{ min: first, max: last }}
-                  />
-                ))}
+                {entries.slice(0, SHOWN).map(row)}
+                {entries.length > SHOWN ? (
+                  <li>
+                    <ShowMore count={entries.length - SHOWN} className="px-4">
+                      <ul className="divide-y divide-border border-t border-border">
+                        {entries.slice(SHOWN).map(row)}
+                      </ul>
+                    </ShowMore>
+                  </li>
+                ) : null}
                 <li className="flex items-center justify-between bg-muted px-4 py-3">
                   <p className="font-medium">{totalLabel}</p>
                   <p

@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useState } from "react";
-import { Eye, EyeOff, Plus, X } from "lucide-react";
+import { Eye, EyeOff, Pencil, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { frequencyLabel, type Frequency } from "@/lib/budget";
@@ -13,6 +13,7 @@ import {
   restoreQuickAdd,
   type FormState,
 } from "./actions";
+import { cn } from "@/lib/utils";
 import { FrequencySelect } from "./frequency-select";
 
 /** What's currently typed in the entry form, used to prefill a new button. */
@@ -26,7 +27,8 @@ export interface QuickAddDraft {
  * "+ Eigen" to save a new one — plus, when any built-ins are hidden, an
  * "n verborgen" toggle that lists them for bringing back.
  *
- * Built-ins hide (eye-slash, reversible); the account's own buttons delete (×).
+ * "Aanpassen" gives every button its way out: built-ins hide (eye-slash,
+ * reversible), the account's own delete (×). Until then the row is just names.
  * Shared by the one-time cost, one-time income and recurring cost forms; only
  * recurring buttons carry a frequency.
  */
@@ -43,6 +45,7 @@ export function QuickAddBar({
   // null = the add form is closed; otherwise what to prefill it with.
   const [draft, setDraft] = useState<QuickAddDraft | null>(null);
   const [showHidden, setShowHidden] = useState(false);
+  const [editing, setEditing] = useState(false);
 
   return (
     <div className="space-y-2">
@@ -55,6 +58,7 @@ export function QuickAddBar({
             kind={kind}
             item={item}
             onApply={onApply}
+            editing={editing}
           />
         ))}
 
@@ -71,7 +75,21 @@ export function QuickAddBar({
           </Button>
         ) : null}
 
-        {hidden.length > 0 ? (
+        {items.length > 0 ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="text-muted-foreground"
+            aria-pressed={editing}
+            onClick={() => setEditing(!editing)}
+          >
+            {editing ? null : <Pencil />}
+            {editing ? "Klaar" : "Aanpassen"}
+          </Button>
+        ) : null}
+
+        {hidden.length > 0 && (editing || items.length === 0) ? (
           <Button
             type="button"
             variant="ghost"
@@ -86,7 +104,7 @@ export function QuickAddBar({
         ) : null}
       </div>
 
-      {showHidden && hidden.length > 0 ? (
+      {showHidden && hidden.length > 0 && (editing || items.length === 0) ? (
         <div className="flex flex-wrap items-center gap-2">
           <p className="text-xs text-muted-foreground">Terugzetten:</p>
           {hidden.map((name) => (
@@ -116,17 +134,19 @@ export function QuickAddBar({
 }
 
 /**
- * One button: click the label to use it. The trailing control hides a built-in
- * (reversible, eye-slash) or deletes an account's own button (×).
+ * One button: click the label to use it. While `editing`, a trailing control
+ * hides a built-in (reversible, eye-slash) or deletes an own button (×).
  */
 function Chip({
   kind,
   item,
   onApply,
+  editing,
 }: {
   kind: QuickAddKind;
   item: QuickAdd;
   onApply: (item: QuickAdd) => void;
+  editing: boolean;
 }) {
   const custom = item.customId !== undefined;
 
@@ -136,11 +156,15 @@ function Chip({
         type="button"
         title={item.frequency ? frequencyLabel(item.frequency) : undefined}
         onClick={() => onApply(item)}
-        className="rounded-l-lg pl-3 pr-1.5 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className={cn(
+          "press hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          editing ? "rounded-l-lg pl-3 pr-1.5" : "rounded-lg px-3",
+        )}
       >
         {item.name}
       </button>
-      <form action={custom ? deleteQuickAdd : hideQuickAdd} className="flex">
+      {editing ? (
+      <form action={custom ? deleteQuickAdd : hideQuickAdd} className="swap-in flex">
         {custom ? (
           <input type="hidden" name="id" value={item.customId} />
         ) : (
@@ -158,6 +182,7 @@ function Chip({
           {custom ? <X className="size-3.5" /> : <EyeOff className="size-3.5" />}
         </button>
       </form>
+      ) : null}
     </span>
   );
 }

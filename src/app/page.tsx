@@ -216,6 +216,7 @@ export default async function PlannerPage({
 
   const income = settingRow[0] ? Number(settingRow[0].monthlyIncome) : 0;
 
+  const sharedIds = new Set(rows.filter((r) => r.shared).map((r) => r.id));
   const parsed: BudgetExpense[] = rows.map((r) => ({
     id: r.id,
     name: r.name,
@@ -353,7 +354,7 @@ export default async function PlannerPage({
           {/* Form and list in one card. */}
           <Card className="overflow-hidden">
             <div className="p-6">
-              <ExpenseForm quickAdds={quickAddsFor("recurring")} />
+              <ExpenseForm quickAdds={quickAddsFor("recurring")} canShare={account?.inHousehold} />
             </div>
             <div className="border-t border-border">
               {parsed.length === 0 ? (
@@ -376,6 +377,8 @@ export default async function PlannerPage({
                     const due = e.group === "reserve" ? reserveStatus(e, today) : null;
                     return (
                       <ExpenseRow
+                        shared={sharedIds.has(e.id)}
+                        canShare={account?.inHousehold}
                         key={e.id}
                         expense={e}
                         isFirst={i === 0}

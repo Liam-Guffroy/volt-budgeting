@@ -271,6 +271,7 @@ export async function addExpense(
     amount: parsed.data.amount.toFixed(2),
     frequency: parsed.data.frequency,
     ...when.data,
+    shared: formData.get("shared") === "on",
     position: next,
   });
 
@@ -308,6 +309,8 @@ export async function updateExpense(
       amount: parsed.data.amount.toFixed(2),
       frequency: parsed.data.frequency,
       ...when.data,
+      // Only when the form offers it.
+      ...(formData.has("canShare") ? { shared: formData.get("shared") === "on" } : {}),
     })
     .where(mine)
     .returning();

@@ -10,6 +10,7 @@ import { addExpense, type FormState } from "./actions";
 import { FrequencySelect } from "./frequency-select";
 import { PayWhen } from "./pay-when";
 import { QuickAddBar } from "./quick-add-bar";
+import { SharedBox } from "./shared-box";
 import { SubmitLabel, useJustSaved, useShakeOnError } from "./form-feedback";
 
 const initial: FormState = {};
@@ -19,7 +20,14 @@ const initial: FormState = {};
  * the user still sets the amount and can change the frequency in the dropdown
  * before adding.
  */
-export function ExpenseForm({ quickAdds }: { quickAdds: QuickAddSet }) {
+export function ExpenseForm({
+  quickAdds,
+  canShare = false,
+}: {
+  quickAdds: QuickAddSet;
+  /** Offer "Gedeeld": this account shares a household. */
+  canShare?: boolean;
+}) {
   const [state, formAction, pending] = useActionState(addExpense, initial);
   const saved = useJustSaved(state);
 
@@ -98,8 +106,10 @@ export function ExpenseForm({ quickAdds }: { quickAdds: QuickAddSet }) {
           <PayWhen id="pay-when" frequency={frequency} />
         </div>
 
+        {canShare ? <SharedBox className="sm:col-span-4" /> : null}
+
         {state.error ? (
-          <p className="sm:col-span-4 text-sm text-[var(--color-negative)]">
+          <p role="alert" className="sm:col-span-4 text-sm text-[var(--color-negative)]">
             {state.error}
           </p>
         ) : null}

@@ -67,6 +67,8 @@ export const expenses = pgTable("expenses", {
   nextDue: date("next_due", { mode: "string" }),
   // Optional: the day of the month a monthly one goes off (31 = last day).
   payDay: integer("pay_day"),
+  // Paid for the whole household: split evenly on /samen, from this month on.
+  shared: boolean("shared").notNull().default(false),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
@@ -211,6 +213,8 @@ export interface SnapshotExpense {
   name: string;
   amount: number;
   frequency: (typeof FREQUENCY_KEYS)[number];
+  /** Shared with the household that month. */
+  shared?: boolean;
 }
 
 // A finished month's income and recurring costs, frozen so that later changes

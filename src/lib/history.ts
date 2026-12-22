@@ -82,6 +82,7 @@ async function currentBasis(
       name: e.name,
       amount: Number(e.amount),
       frequency: e.frequency,
+      ...(e.shared ? { shared: true } : {}),
     })),
   };
 }

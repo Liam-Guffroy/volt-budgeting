@@ -16,6 +16,7 @@ import {
 } from "./actions";
 import { FrequencySelect } from "./frequency-select";
 import { PayWhen } from "./pay-when";
+import { SharedBox } from "./shared-box";
 import { SwipeRow } from "./swipe-row";
 
 const initial: FormState = {};
@@ -60,12 +61,17 @@ export function ExpenseRow({
   isFirst,
   isLast,
   dueLabel,
+  shared = false,
+  canShare = false,
 }: {
   expense: NormalizedExpense;
   isFirst: boolean;
   isLast: boolean;
   /** "vervalt 15 mrt" or "gaat af op de 1e", when it's known; worked out on the server. */
   dueLabel?: string;
+  shared?: boolean;
+  /** Offer "Gedeeld": this account shares a household. */
+  canShare?: boolean;
 }) {
   const [editing, setEditing] = useState(false);
   const [frequency, setFrequency] = useState(expense.frequency);
@@ -94,7 +100,7 @@ export function ExpenseRow({
           <FrequencySelect name="frequency" defaultValue={expense.frequency} onChange={setFrequency} />
           <div className="flex gap-2">
             <Button type="submit" size="sm" disabled={pending}>
-              {pending ? "…" : "Bewaren"}
+              {pending ? "Bezig…" : "Bewaren"}
             </Button>
             <Button
               type="button"
@@ -116,8 +122,9 @@ export function ExpenseRow({
               nextDue={expense.nextDue}
             />
           </div>
+          {canShare ? <SharedBox defaultChecked={shared} className="sm:col-span-4" /> : null}
           {state.error ? (
-            <p className="sm:col-span-4 text-sm text-[var(--color-negative)]">
+            <p role="alert" className="sm:col-span-4 text-sm text-[var(--color-negative)]">
               {state.error}
             </p>
           ) : null}
@@ -144,6 +151,7 @@ export function ExpenseRow({
         <p className="truncate font-medium">{expense.name}</p>
         <p className="text-sm text-muted-foreground">
           {formatEUR(expense.amount)} {frequencyLabel(expense.frequency).toLowerCase()}
+          {shared ? ", gedeeld" : ""}
         </p>
         {/* Phones: no room for the per-month column, so it goes here. */}
         {expense.frequency !== "monthly" ? (

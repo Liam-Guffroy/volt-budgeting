@@ -6,14 +6,16 @@ import { FileUp } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { bankText, explain, nameFor, parseBank, type BankLine } from "@/lib/bank";
+import { bankText, betweenAccounts, explain, nameFor, parseBank, type BankLine } from "@/lib/bank";
 import { formatDay, formatEUR } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { ShowMore } from "../show-more";
 import { importLines, reviewContext, undoImport, type ImportResult } from "./actions";
 
 const MAX_BYTES = 8 * 1024 * 1024;
-const MAX_LINES = 3000;
+const MAX_LINES = 10000;
+/** Lines on screen at first, and per "Toon meer". */
+const PAGE = 100;
 
 interface Row extends BankLine {
   key: string;
@@ -46,9 +48,30 @@ async function fingerprints(lines: BankLine[]): Promise<string[]> {
   );
 }
 
+interface ReadFile {
+  name: string;
+  error?: string;
+  lines: BankLine[];
+  keys: string[];
+  otherCurrency: number;
+}
+
+/** One export: its lines with their fingerprints, or what's wrong with it. */
+async function readFile(file: File): Promise<ReadFile> {
+  const none = { name: file.name, lines: [], keys: [], otherCurrency: 0 };
+  if (file.size > MAX_BYTES) return { ...none, error: "Dat bestand is te groot (meer dan 8 MB)." };
+  try {
+    const parsed = parseBank(await readText(file));
+    if (!parsed.ok) return { ...none, error: parsed.error };
+    return { ...none, lines: parsed.lines, keys: await fingerprints(parsed.lines), otherCurrency: parsed.otherCurrency };
+  } catch {
+    return { ...none, error: "Dit bestand kon niet gelezen worden." };
+  }
+}
+
 /**
- * Pick a bank export, go through its lines, add the chosen ones. The file is
- * read here in the browser; only what is added goes to the server.
+ * Pick one or more bank exports, go through their lines, add the chosen ones.
+ * The files are read here in the browser; only what is added goes to the server.
  */
 export function BankImport() {
   const [rows, setRows] = useState<Row[] | null>(null);
@@ -56,53 +79,73 @@ export function BankImport() {
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<ImportResult | null>(null);
   const [pending, start] = useTransition();
+  const [shown, setShown] = useState(PAGE);
+  const [over, setOver] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const id = useId();
 
-  function choose(file: File | undefined) {
-    if (!file) return;
+  function choose(files: File[]) {
+    if (files.length === 0) return;
     setError(null);
     setResult(null);
     setRows(null);
     setNote(null);
+    setShown(PAGE);
     start(async () => {
       try {
-        if (file.size > MAX_BYTES) return setError("Dat bestand is te groot (meer dan 8 MB).");
-        const parsed = parseBank(await readText(file));
-        if (!parsed.ok) return setError(parsed.error);
-        if (parsed.lines.length > MAX_LINES) {
-          return setError(`Dat zijn ${parsed.lines.length} verrichtingen. Exporteer een kortere periode, tot ${MAX_LINES}.`);
+        const read = await Promise.all(files.map(readFile));
+        // One bad file doesn't hold up the others.
+        const bad = read.flatMap((r) => (r.error ? [files.length > 1 ? `${r.name}: ${r.error}` : r.error] : []));
+        const good = read.filter((r) => !r.error);
+        if (good.length === 0) return setError(bad.join(" "));
+
+        // The same line in two exports that overlap counts once.
+        const all = new Map<string, BankLine & { key: string; file: number }>();
+        let twice = 0;
+        good.forEach((r, file) =>
+          r.lines.forEach((l, i) => {
+            if (all.has(r.keys[i])) twice++;
+            else all.set(r.keys[i], { ...l, key: r.keys[i], file });
+          }),
+        );
+        if (all.size > MAX_LINES) {
+          return setError(`Dat zijn samen ${all.size} verrichtingen. Kies minder bestanden tegelijk, tot ${MAX_LINES}.`);
         }
-        if (parsed.lines.length === 0) return setError("Er staan geen verrichtingen in euro in dit bestand.");
-        const lines = [...parsed.lines].sort((a, b) => b.day.localeCompare(a.day));
-        const keys = await fingerprints(lines);
+        if (all.size === 0) return setError(`Er staan geen verrichtingen in euro in ${files.length > 1 ? "deze bestanden" : "dit bestand"}.`);
+        const lines = [...all.values()].sort((a, b) => b.day.localeCompare(a.day));
+        const keys = lines.map((l) => l.key);
+        const otherCurrency = good.reduce((t, r) => t + r.otherCurrency, 0);
         const context = await reviewContext({ keys, from: lines[lines.length - 1].day, to: lines[0].day });
-        if (!context) return setError("Dit bestand kon niet nagekeken worden. Probeer het opnieuw.");
+        if (!context) return setError("De verrichtingen konden niet nagekeken worden. Probeer het opnieuw.");
 
         const seen = new Set(context.seen);
-        const fresh = lines.flatMap((l, i) => (seen.has(keys[i]) ? [] : [{ ...l, key: keys[i] }]));
+        const fresh = lines.filter((l) => !seen.has(l.key));
         const reasons = explain(fresh, context.entries, context.fixed);
+        const own = betweenAccounts(fresh);
         setRows(
-          fresh.map((l, i) => {
+          fresh.map(({ file: _, ...l }, i) => {
             const r = reasons[i];
             return {
               ...l,
               name: r?.name ?? nameFor(l, context.names),
-              picked: r === null,
-              because: r === null ? null : r.kind === "fixed" ? `lijkt je vaste “${r.name}”` : `staat er al als “${r.name}”`,
+              picked: r === null && !own[i],
+              because: r === null ? (own[i] ? "lijkt een overschrijving tussen je eigen rekeningen" : null) : r.kind === "fixed" ? `lijkt je vaste “${r.name}”` : `staat er al als “${r.name}”`,
             };
           }),
         );
         setNote(
           [
+            files.length > 1 ? `${good.length} van ${files.length} bestanden ingelezen.` : "",
+            ...bad,
+            twice > 0 ? `${twice} ${twice === 1 ? "verrichting stond" : "verrichtingen stonden"} in meer dan één bestand en ${twice === 1 ? "telt" : "tellen"} één keer.` : "",
             seen.size > 0 ? `${seen.size} ${seen.size === 1 ? "verrichting" : "verrichtingen"} van een vorige keer overgeslagen.` : "",
-            parsed.otherCurrency > 0 ? `${parsed.otherCurrency} in een andere munt overgeslagen.` : "",
+            otherCurrency > 0 ? `${otherCurrency} in een andere munt overgeslagen.` : "",
           ]
             .filter(Boolean)
             .join(" ") || null,
         );
       } catch {
-        setError("Het bestand kon niet gelezen worden. Controleer je verbinding en probeer het opnieuw.");
+        setError(files.length > 1 ? "De bestanden konden niet gelezen worden. Controleer je verbinding en probeer het opnieuw." : "Het bestand kon niet gelezen worden. Controleer je verbinding en probeer het opnieuw.");
       } finally {
         // So choosing the same file again counts as a change.
         if (input.current) input.current.value = "";
@@ -154,10 +197,26 @@ export function BankImport() {
 
   return (
     <div className="space-y-6">
-      <Card className="p-6">
+      <Card
+        className={cn("p-6 transition-shadow", over && "ring-2 ring-primary")}
+        onDragOver={(e) => {
+          if (pending || !e.dataTransfer.types.includes("Files")) return;
+          e.preventDefault();
+          setOver(true);
+        }}
+        onDragLeave={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node)) setOver(false);
+        }}
+        onDrop={(e) => {
+          e.preventDefault();
+          setOver(false);
+          if (!pending) choose([...e.dataTransfer.files]);
+        }}
+      >
         <h2 className="font-display text-lg font-bold">Kies de export van je bank</h2>
         <p className="mt-1 max-w-prose text-sm text-muted-foreground">
-          Download in de app of website van je bank je verrichtingen als CSV. Het bestand wordt op je eigen
+          Download in de app of website van je bank je verrichtingen als CSV. Je kunt meerdere
+          bestanden tegelijk kiezen of hierheen slepen, ook van verschillende rekeningen. Ze worden op je eigen
           toestel gelezen; alleen wat je toevoegt, wordt bewaard.
         </p>
         <label
@@ -169,15 +228,16 @@ export function BankImport() {
           )}
         >
           <FileUp aria-hidden />
-          {pending && !rows ? "Bezig…" : rows ? "Ander bestand kiezen" : "CSV-bestand kiezen"}
+          {pending && !rows ? "Bezig…" : rows ? "Andere bestanden kiezen" : "CSV-bestanden kiezen"}
           <input
             ref={input}
             id={id}
             type="file"
+            multiple
             accept=".csv,.txt,text/csv"
             disabled={pending}
             className="sr-only"
-            onChange={(e) => choose(e.target.files?.[0])}
+            onChange={(e) => choose([...(e.target.files ?? [])])}
           />
         </label>
         {note ? (
@@ -214,7 +274,7 @@ export function BankImport() {
 
       {rows && rows.length === 0 ? (
         <Card className="p-6 text-sm text-muted-foreground">
-          Alles uit dit bestand heb je al eerder ingelezen.
+          Dit heb je allemaal al eerder ingelezen.
         </Card>
       ) : null}
 
@@ -227,12 +287,39 @@ export function BankImport() {
               niet meer terug.
             </p>
           </div>
+          {fresh.length > 1 ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-6 py-2">
+              <p className="text-xs text-muted-foreground">{fresh.length} nieuwe verrichtingen</p>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  const on = !fresh.every((r) => r.picked);
+                  setRows(rows.map((r) => (r.because === null ? { ...r, picked: on } : r)));
+                }}
+              >
+                {fresh.every((r) => r.picked) ? "Alles uitvinken" : "Alles aanvinken"}
+              </Button>
+            </div>
+          ) : null}
           {fresh.length > 0 ? (
-            <ul className="divide-y divide-border border-t border-border">
-              {fresh.map((r) => (
-                <Line key={r.key} row={r} onChange={change} />
-              ))}
-            </ul>
+            <>
+              <ul className="divide-y divide-border border-t border-border">
+                {fresh.slice(0, shown).map((r) => (
+                  <Line key={r.key} row={r} onChange={change} />
+                ))}
+              </ul>
+              {fresh.length > shown ? (
+                <div className="flex flex-wrap items-center gap-3 border-t border-border px-6 py-3">
+                  <Button variant="outline" size="sm" onClick={() => setShown(shown + PAGE)}>
+                    Toon er nog {Math.min(PAGE, fresh.length - shown)}
+                  </Button>
+                  <p className="text-xs text-muted-foreground">
+                    {shown} van {fresh.length} op het scherm. De andere tellen ook mee.
+                  </p>
+                </div>
+              ) : null}
+            </>
           ) : (
             <p className="border-t border-border px-6 py-4 text-sm text-muted-foreground">
               Niets nieuws: alles hieronder lijkt er al in te zitten.

@@ -17,7 +17,7 @@ import { isDayKey } from "@/lib/month";
 import { requireUser } from "@/lib/session";
 import { addDays } from "@/lib/wealth-rules";
 
-const MAX_LINES = 3000;
+const MAX_LINES = 10000;
 const key = z.string().regex(/^[0-9a-f]{32}$/);
 const day = z.string().refine(isDayKey);
 

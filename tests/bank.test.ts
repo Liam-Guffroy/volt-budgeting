@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { bankText, explain, nameFor, parseBank, parseDay } from "../src/lib/bank";
+import { bankText, betweenAccounts, explain, nameFor, parseBank, parseDay } from "../src/lib/bank";
 import { toCsv, csvCell } from "../src/lib/csv";
 
 test("dates as banks write them", () => {
@@ -78,6 +78,19 @@ test("what was entered or is fixed is recognised, once each", () => {
   ];
   const why = explain(lines, [{ day: "2026-12-01", name: "Colruyt", amount: -20 }], [{ name: "Huur", amount: -700 }]);
   assert.deepEqual(why, [{ kind: "entered", name: "Colruyt" }, null, { kind: "fixed", name: "Huur" }]);
+});
+
+test("money between two of your own accounts is neither cost nor income", () => {
+  const lines = [
+    { day: "2026-12-10", amount: -200, file: 0 }, // to savings
+    { day: "2026-12-11", amount: 200, file: 1 },
+    { day: "2026-12-12", amount: 200, file: 1 }, // someone else's 200
+    { day: "2026-12-01", amount: -15, file: 0 }, // bought and refunded, one account
+    { day: "2026-12-02", amount: 15, file: 0 },
+    { day: "2026-12-20", amount: -30, file: 0 }, // too far apart
+    { day: "2026-12-28", amount: 30, file: 1 },
+  ];
+  assert.deepEqual(betweenAccounts(lines), [true, true, false, false, false, false, false]);
 });
 
 test("a name can't turn into a formula in a spreadsheet", () => {

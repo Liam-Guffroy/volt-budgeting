@@ -196,6 +196,20 @@ export function bankText({ kind, party, details }: Pick<BankLine, "kind" | "part
   return [kind, party, rest].filter(Boolean).join(", ");
 }
 
+/** Known names as they're looked for, longest first; made once per list. */
+const prepared = new WeakMap<string[], { name: string; find: string }[]>();
+function lookFor(known: string[]) {
+  let list = prepared.get(known);
+  if (!list) {
+    list = known
+      .filter((k) => plain(k).length >= 3)
+      .sort((a, b) => b.length - a.length)
+      .map((name) => ({ name, find: ` ${plain(name).replace(/[^\p{L}\p{N}]+/gu, " ").trim()} ` }));
+    prepared.set(known, list);
+  }
+  return list;
+}
+
 /**
  * A short name for a line. Cash is just that, wherever the machine was. A name used before that appears in it wins (so
  * "COLRUYT GENT 3456" becomes "Colruyt" again), the longest first; otherwise
@@ -210,11 +224,8 @@ export function nameFor(
   if (/^(geldstorting|cash ?storting|versement d'especes|cash deposit)/.test(kind)) return "Geldstorting";
 
   const hay = ` ${plain(`${line.party} ${line.details}`).replace(/[^\p{L}\p{N}]+/gu, " ")} `;
-  const match = [...known]
-    .filter((k) => plain(k).length >= 3)
-    .sort((a, b) => b.length - a.length)
-    .find((k) => hay.includes(` ${plain(k).replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `));
-  if (match) return match;
+  const match = lookFor(known).find((k) => hay.includes(k.find));
+  if (match) return match.name;
 
   const source = withoutTown(line) || line.details.replace(CARD, " ").trim() || line.kind || "";
   const words = source
@@ -232,6 +243,28 @@ export function nameFor(
   const name = words.length >= 2 ? words : source.slice(0, 40);
   // Banks shout; a name in mixed case was typed by someone and stays.
   return (name === name.toUpperCase() ? titleCase(name) : name).slice(0, 60) || "Verrichting";
+}
+
+/**
+ * Money moved between two of your own accounts is in both their exports, once
+ * out and once in: neither is a cost or an income. Marks both halves: the same
+ * amount the other way, in another file, at most three days apart.
+ */
+export function betweenAccounts(lines: (Pick<BankLine, "day" | "amount"> & { file: number })[]): boolean[] {
+  const own = lines.map(() => false);
+  const incoming = new Map<number, number[]>();
+  lines.forEach((l, i) => {
+    if (l.amount > 0) incoming.set(l.amount, [...(incoming.get(l.amount) ?? []), i]);
+  });
+  lines.forEach((l, i) => {
+    if (l.amount >= 0) return;
+    const away = (j: number) => Math.abs(Date.parse(lines[j].day) - Date.parse(l.day)) / DAY;
+    const [match] = (incoming.get(-l.amount) ?? [])
+      .filter((j) => !own[j] && lines[j].file !== l.file && away(j) <= 3)
+      .sort((a, b) => away(a) - away(b));
+    if (match !== undefined) own[i] = own[match] = true;
+  });
+  return own;
 }
 
 export interface KnownEntry {

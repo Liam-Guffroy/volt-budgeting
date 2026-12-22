@@ -29,6 +29,7 @@ export default function manifest(): MetadataRoute.Manifest {
     // Long-press the home-screen icon to jump straight to a page.
     shortcuts: [
       { name: "Kost toevoegen", url: "/#one-time-name" },
+      { name: "Agenda", url: "/agenda" },
       { name: "Statistieken", url: "/statistieken" },
       { name: "Jaaroverzicht", url: "/jaar" },
       { name: "Zoeken", url: "/zoeken" },

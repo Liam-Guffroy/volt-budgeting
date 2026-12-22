@@ -360,6 +360,20 @@ before that, the biggest spending category and how many budgets held (at
 today's budget amounts). Closing it is remembered per month in a cookie. Pure
 math in `src/lib/recap.ts`, the card in `src/app/month-recap.tsx`.
 
+## Agenda
+
+`/agenda` shows a month as a calendar: fixed costs, incomes, automatic
+transfers, savings goals with a date and everything entered by hand. With an
+account linked to the budget (Vermogen), each day also shows the balance it
+leaves, worked out in `src/lib/agenda.ts`. Something planned is an ordinary
+one-time entry on a later day, so it needs no table of its own and counts in its
+month on every page. A repeated one is saved as that many entries. With a mouse
+an entry can be dragged to another day. A finished month lists only what was
+entered: its fixed costs may have been different then.
+
+Quick search plans too: `tandarts 80 15/1`, `bakker 5 morgen`
+(`src/lib/when.ts` reads the date).
+
 ## Bank import
 
 `/inlezen` reads the CSV a bank exports. The file stays in the browser
@@ -367,6 +381,11 @@ math in `src/lib/recap.ts`, the card in `src/app/month-recap.tsx`.
 lines go to the server, to skip those of an earlier import (`bank_rows`), and
 then the lines you choose. Lines that look like a fixed cost or something
 entered by hand start unticked. An import can be undone in one go.
+
+Several files can be chosen or dropped at once. A line that is in two of them
+counts once, and a file that can't be read is named without holding up the
+others. The same amount leaving one file and arriving in another within three
+days is taken for a transfer between your own accounts and starts unticked.
 
 ## Movement
 
@@ -605,9 +624,9 @@ Small touches, following a set of design rules:
   (`src/lib/where.ts`). Below `lg` the header sticks to the top of the
   screen, so this stays in view while scrolling.
 - **Bottom menu** (phones and tablets, `bottom-nav.tsx`): a dark pill
-  floating above the bottom edge. Planner, Statistieken and Jaar are icons,
+  floating above the bottom edge. Planner, Statistieken and Agenda are icons,
   with the current page in a light pill with its name; *Meer* opens the side
-  drawer with everything else (Zoeken, Samen, Beheer, theme, logout). It sits in the root layout, so it stays while a page
+  drawer with everything else (Jaar, Zoeken, Samen, Beheer, theme, logout). It sits in the root layout, so it stays while a page
   loads.
 - **Desktop menu** (`lg` and up): the pages as one segmented control with the
   current one in the dark pill, and a round button with your initial

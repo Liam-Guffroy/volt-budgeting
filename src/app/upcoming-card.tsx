@@ -1,4 +1,5 @@
 import { and, eq, gt, lte } from "drizzle-orm";
+import Link from "next/link";
 import { Card } from "@/components/ui/card";
 import { db } from "@/db";
 import { expenses, oneTimeExpenses, oneTimeIncomes, wealthRules } from "@/db/schema";
@@ -135,6 +136,12 @@ export async function UpcomingCard({ userId, defaultOpen }: { userId: number; de
             </ul>
           </ShowMore>
         </div>
+        <Link
+          href="/agenda"
+          className="block border-t border-border px-4 py-3 text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        >
+          Bekijk en plan in de agenda
+        </Link>
         {undated > 0 && items.length > 0 ? (
           <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground">
             {undated} {undated === 1 ? "post heeft" : "posten hebben"} nog geen dag en{" "}

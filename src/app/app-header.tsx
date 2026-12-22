@@ -11,6 +11,7 @@ import { SlidingPill } from "./motion/sliding-pill";
 const PAGES = [
   { key: "planner", href: "/", label: "Planner" },
   { key: "statistieken", href: "/statistieken", label: "Statistieken" },
+  { key: "agenda", href: "/agenda", label: "Agenda" },
   { key: "jaar", href: "/jaar", label: "Jaar" },
   { key: "zoeken", href: "/zoeken", label: "Zoeken" },
   { key: "samen", href: "/samen", label: "Samen" },

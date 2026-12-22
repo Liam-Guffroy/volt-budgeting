@@ -13,7 +13,7 @@ export const OPEN_MENU_EVENT = "volt:open-menu";
 const TABS = [
   { href: "/", label: "Planner", Icon: Wallet },
   { href: "/statistieken", label: "Statistieken", Icon: BarChart3 },
-  { href: "/jaar", label: "Jaar", Icon: CalendarDays },
+  { href: "/agenda", label: "Agenda", Icon: CalendarDays },
 ] as const;
 
 /**

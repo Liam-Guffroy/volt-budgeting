@@ -3,8 +3,9 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Search } from "lucide-react";
-import { formatEUR } from "@/lib/format";
-import { todayKey } from "@/lib/month";
+import { formatDay, formatEUR } from "@/lib/format";
+import { todayKey, type DayKey } from "@/lib/month";
+import { takeDate } from "@/lib/when";
 import { cn } from "@/lib/utils";
 import { addOneTimeExpense } from "./actions";
 import { isOffline, queueEntry } from "./offline-queue";
@@ -23,23 +24,29 @@ function focusSoon(id: string, tries = 40) {
   else if (tries > 0) window.setTimeout(() => focusSoon(id, tries - 1), 100);
 }
 
-/** "colruyt 23,50" as a cost. `exact` when the amount has cents. */
-function asCost(text: string): { name: string; amount: number; exact: boolean } | null {
+/**
+ * "colruyt 23,50" as a cost, "tandarts 80 15/1" or "… vrijdag" on that day.
+ * `exact` when it has cents or a day, so it can hardly be anything else.
+ */
+function asCost(typed: string): { name: string; amount: number; exact: boolean; day: DayKey } | null {
+  const today = todayKey();
+  const dated = takeDate(typed, today);
+  const text = dated?.rest ?? typed;
   const m = /^(.*\S)\s+€?\s?(\d{1,6})(?:[.,](\d{1,2}))?\s?€?$/.exec(text.trim());
   if (!m) return null;
   const amount = Number(`${m[2]}.${m[3] ?? "0"}`);
   if (amount <= 0) return null;
-  return { name: m[1].charAt(0).toUpperCase() + m[1].slice(1), amount, exact: m[3] !== undefined };
+  return { name: m[1].charAt(0).toUpperCase() + m[1].slice(1), amount, exact: m[3] !== undefined || dated !== null, day: dated?.day ?? today };
 }
 
-/** Add it for today, or keep it on this device without a connection. */
+/** Add it on its day, or keep it on this device without a connection. */
 async function addCost(text: string) {
   const cost = asCost(text);
   if (!cost) return;
   const data = new FormData();
   data.set("name", cost.name);
   data.set("amount", cost.amount.toFixed(2).replace(".", ","));
-  data.set("date", todayKey());
+  data.set("date", cost.day);
   const later = () =>
     showToast(
       queueEntry("expense", data)
@@ -51,7 +58,7 @@ async function addCost(text: string) {
     const result = await addOneTimeExpense({}, data);
     showToast(
       result.ok
-        ? { tone: "success", message: `${cost.name} van ${formatEUR(cost.amount)} toegevoegd` }
+        ? { tone: "success", message: `${cost.name} van ${formatEUR(cost.amount)} ${cost.day > todayKey() ? "gepland" : "toegevoegd"}${cost.day === todayKey() ? "" : `, op ${formatDay(cost.day)}`}` }
         : { tone: "danger", message: result.error ?? "De kost is niet toegevoegd." },
     );
     if (result.notice) showToast({ message: result.notice.text, tone: result.notice.tone });
@@ -65,7 +72,7 @@ const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").
 
 /**
  * Ctrl+K (or ⌘K): type a page's name and press Enter to go there, or anything
- * else to search the one-time entries. "colruyt 23,50" adds that cost. No open or close animation: something
+ * else to search the one-time entries. "colruyt 23,50" adds that cost, "tandarts 80 15/1" plans it. No open or close animation: something
  * used by keyboard, many times a day, should just be there.
  */
 export function CommandMenu({ pages }: { pages: { key: string; href: string; label: string }[] }) {
@@ -100,7 +107,10 @@ export function CommandMenu({ pages }: { pages: { key: string; href: string; lab
     const search = { key: "zoek", href: `/zoeken?q=${encodeURIComponent(text.trim())}`, label: `Zoek “${text.trim()}” in je posten` };
     const cost = asCost(text);
     if (!cost) return [...found, search];
-    const add = { key: "voegtoe", href: "", label: `Voeg ${cost.name} van ${formatEUR(cost.amount)} toe, vandaag` };
+    const add = { key: "voegtoe", href: "", label:
+        cost.day > todayKey()
+          ? `Plan ${cost.name} van ${formatEUR(cost.amount)} op ${formatDay(cost.day)}`
+          : `Voeg ${cost.name} van ${formatEUR(cost.amount)} toe, ${cost.day === todayKey() ? "vandaag" : `op ${formatDay(cost.day)}`}` };
     // "iphone 15" is more likely a search than a cost of 15 euros.
     return cost.exact ? [...found, add, search] : [...found, search, add];
   }, [text, pages]);
@@ -148,7 +158,7 @@ export function CommandMenu({ pages }: { pages: { key: string; href: string; lab
             aria-controls={`${id}-list`}
             aria-activedescendant={options[current] ? `${id}-${options[current].key}` : undefined}
             aria-label="Pagina of post zoeken"
-            placeholder="Pagina, post, of een kost zoals colruyt 23,50"
+            placeholder="Pagina, post of kost: tandarts 80 15/1"
             autoComplete="off"
             className="h-12 w-full bg-transparent text-base placeholder:text-muted-foreground focus:outline-none"
           />

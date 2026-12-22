@@ -11,6 +11,15 @@ export interface UpcomingItem {
   amount: number;
   /** Whether it changes the balance of the account that follows the budget. */
   counts: boolean;
+  /** Where it comes from; "once" is an entry of its own, "move" a transfer. */
+  kind: "income" | "fixed" | "move" | "once";
+  /** The entry itself, to change it. */
+  once?: OnceRef;
+}
+
+export interface OnceRef {
+  type: "expense" | "income";
+  id: number;
 }
 
 export interface UpcomingInput {
@@ -24,7 +33,7 @@ export interface UpcomingInput {
   }[];
   incomes: { name: string; amount: number; payDay: number | null }[];
   /** One-time entries, costs negative; only the ones still to come are used. */
-  dated: { day: DayKey; name: string; amount: number }[];
+  dated: { day: DayKey; name: string; amount: number; once?: OnceRef }[];
   rules: {
     name: string;
     expenseId: number | null;
@@ -66,7 +75,7 @@ export function upcoming(
       continue;
     }
     for (const day of monthlyDays(payDay, today, through)) {
-      items.push({ day, name: income.name, amount: income.amount, counts: true });
+      items.push({ day, name: income.name, amount: income.amount, counts: true, kind: "income" });
     }
   }
 
@@ -79,6 +88,7 @@ export function upcoming(
           name: cost.name,
           amount: -cost.amount,
           counts: own.fromAccountId === linked?.id,
+          kind: "fixed",
         });
       }
     }
@@ -89,7 +99,7 @@ export function upcoming(
     }
     for (const day of days) {
       if (own && replacedBy(day, cost.frequency, own.startDay)) continue;
-      items.push({ day, name: cost.name, amount: -cost.amount, counts: true });
+      items.push({ day, name: cost.name, amount: -cost.amount, counts: true, kind: "fixed" });
     }
   }
 
@@ -99,12 +109,13 @@ export function upcoming(
     const sign = rule.fromAccountId === linked.id ? -1 : rule.toAccountId === linked.id ? 1 : 0;
     if (sign === 0) continue;
     for (const day of occurrences(rule.startDay, rule.frequency, today, through)) {
-      items.push({ day, name: rule.name, amount: sign * rule.amount, counts: true });
+      items.push({ day, name: rule.name, amount: sign * rule.amount, counts: true, kind: "move" });
     }
   }
 
   for (const entry of dated) {
-    if (entry.day > today && entry.day <= through) items.push({ ...entry, counts: true });
+    const { day, name, amount, once } = entry;
+    if (day > today && day <= through) items.push({ day, name, amount, counts: true, kind: "once", once });
   }
 
   items.sort((a, b) => a.day.localeCompare(b.day) || b.amount - a.amount);

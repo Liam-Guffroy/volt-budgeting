@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useId, useRef, useState } from "react";
-import { Trash2, X } from "lucide-react";
+import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -10,6 +10,7 @@ import { formatEUR } from "@/lib/format";
 import type { DayKey } from "@/lib/month";
 import { parseBalance } from "@/lib/wealth";
 import type { SplitPart } from "@/lib/wealth-rules";
+import { ConfirmForm } from "../confirm-form";
 import { DatePicker } from "../date-picker";
 import { SubmitLabel, useJustSaved, useShakeOnError } from "../form-feedback";
 import { FrequencySelect } from "../frequency-select";
@@ -278,20 +279,13 @@ export function RuleForm({
 
 export function StopRule({ id, name }: { id: number; name: string }) {
   return (
-    <form
+    <ConfirmForm
       action={deleteRule}
-      onSubmit={(e) => {
-        if (!window.confirm(`"${name}" niet langer automatisch overschrijven? Wat al gebeurd is, blijft staan.`)) {
-          e.preventDefault();
-        }
-      }}
-    >
-      <input type="hidden" name="id" value={id} />
-      <Button type="submit" variant="ghost" size="sm" className="text-muted-foreground">
-        <Trash2 aria-hidden />
-        Stoppen
-      </Button>
-    </form>
+      id={id}
+      label="Stoppen"
+      question={`"${name}" niet langer automatisch overschrijven? Wat al gebeurd is, blijft staan.`}
+      confirmLabel="Ja, stoppen"
+    />
   );
 }
 

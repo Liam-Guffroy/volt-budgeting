@@ -1,13 +1,14 @@
 "use client";
 
 import { startTransition, useActionState, useEffect, useId, useRef } from "react";
-import { Trash2, X } from "lucide-react";
+import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { formatDay, formatEUR } from "@/lib/format";
 import type { DayKey } from "@/lib/month";
 import { WEALTH_KINDS, WEALTH_KIND_KEYS, type Balance } from "@/lib/wealth";
+import { ConfirmForm } from "../confirm-form";
 import { DatePicker } from "../date-picker";
 import { SubmitLabel, useJustSaved, useShakeOnError } from "../form-feedback";
 import {
@@ -152,7 +153,7 @@ export function AccountEditor({
       {balances.length > 0 ? (
         <div>
           <h3 className="mb-1 text-sm font-medium text-muted-foreground">Ingevulde bedragen</h3>
-          <ul className="max-h-60 divide-y divide-border overflow-y-auto">
+          <ul className="max-h-60 divide-y divide-border overflow-y-auto overflow-x-hidden">
             {balances.map((b) => (
               <li key={b.id} className="flex items-center gap-3 py-1.5 text-sm">
                 <span className="flex-1 text-muted-foreground">{formatDay(b.day)}</span>
@@ -187,18 +188,13 @@ export function AccountEditor({
           </Button>
           <FormError state={renamed} />
         </form>
-        <form
+        <ConfirmForm
           action={deleteAccount}
-          onSubmit={(e) => {
-            if (!window.confirm(`"${name}" en alle ingevulde bedragen verwijderen?`)) e.preventDefault();
-          }}
-        >
-          <input type="hidden" name="id" value={accountId} />
-          <Button type="submit" variant="ghost" size="sm" className="text-muted-foreground">
-            <Trash2 aria-hidden />
-            Verwijderen
-          </Button>
-        </form>
+          id={accountId}
+          label="Verwijderen"
+          question={`"${name}" en alle ingevulde bedragen verwijderen?`}
+          confirmLabel="Ja, verwijderen"
+        />
       </div>
     </div>
   );

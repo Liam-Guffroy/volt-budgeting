@@ -1,8 +1,9 @@
 "use client";
 
 import { useActionState, useId, useRef, useState } from "react";
-import { FileUp, Trash2 } from "lucide-react";
+import { FileUp } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { ConfirmForm } from "../confirm-form";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { Label } from "@/components/ui/label";
@@ -62,19 +63,12 @@ export function ImportForm({ compact }: { compact?: boolean }) {
 /** Wipe the imported rows, after a confirmation. */
 export function ClearForm() {
   return (
-    <form
+    <ConfirmForm
       action={clearInvestments}
-      onSubmit={(e) => {
-        if (!window.confirm("Alle ingelezen BUX-transacties wissen? Je kan ze daarna opnieuw importeren.")) {
-          e.preventDefault();
-        }
-      }}
-    >
-      <Button type="submit" variant="ghost" size="sm" className="text-muted-foreground">
-        <Trash2 aria-hidden />
-        Ingelezen gegevens wissen
-      </Button>
-    </form>
+      label="Ingelezen gegevens wissen"
+      question="Alle ingelezen BUX-transacties wissen? Je kan ze daarna opnieuw importeren."
+      confirmLabel="Ja, wissen"
+    />
   );
 }
 

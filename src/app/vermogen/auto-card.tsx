@@ -194,7 +194,7 @@ export async function AutoCard({
             <Chevron />
           </summary>
           <p className="text-xs text-muted-foreground">Ging er een niet door? Maak ze ongedaan met het kruisje.</p>
-          <ul className="mt-1 max-h-80 divide-y divide-border overflow-y-auto">
+          <ul className="mt-1 max-h-80 divide-y divide-border overflow-y-auto overflow-x-hidden">
             {moves.map((m) => (
               <li key={m.id} className="flex items-center gap-3 py-1.5 text-sm">
                 <span className="min-w-0 flex-1">

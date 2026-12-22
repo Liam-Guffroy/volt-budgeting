@@ -62,6 +62,29 @@ export function tradingDay(day: DayKey): DayKey {
   return weekday === 6 ? addDays(day, 2) : weekday === 0 ? addDays(day, 1) : day;
 }
 
+/** How far a deposit may land from its planned day: a weekend, a day's delay. */
+const NEAR_DAYS = 4;
+
+/**
+ * The planned deposits that aren't among the real ones yet. The plan and the
+ * bank seldom agree on the exact day, so one counts as done when a deposit of
+ * about that amount landed near it; each real deposit covers one planned one.
+ */
+export function notYetDeposited<T extends { day: DayKey; amount: number }>(
+  planned: T[],
+  real: { day: DayKey; amount: number }[],
+): T[] {
+  const left = [...real];
+  return planned.filter((p) => {
+    const away = (r: { day: DayKey }) => Math.abs(Date.parse(r.day) - Date.parse(p.day)) / 86400000;
+    const [match] = left
+      .filter((r) => away(r) <= NEAR_DAYS && Math.abs(r.amount - p.amount) <= Math.max(2, p.amount * 0.02))
+      .sort((a, b) => away(a) - away(b));
+    if (match) left.splice(left.indexOf(match), 1);
+    return !match;
+  });
+}
+
 /** Bills less often than monthly only have a moment when a due date is set. */
 export const needsDueDate = (e: { frequency: Frequency; nextDue: string | null }) =>
   FREQUENCIES[e.frequency].group === "reserve" && !e.nextDue;

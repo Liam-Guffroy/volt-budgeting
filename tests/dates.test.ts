@@ -4,7 +4,7 @@ import { shiftMonth, daysIn, isDayKey } from "../src/lib/month";
 import { addMonths, upcomingDue } from "../src/lib/reserve";
 import { runBalance, upcoming } from "../src/lib/upcoming";
 import { worthOn, type WealthAccount } from "../src/lib/wealth";
-import { addDays, monthlyDays, occurrences } from "../src/lib/wealth-rules";
+import { addDays, monthlyDays, notYetDeposited, occurrences } from "../src/lib/wealth-rules";
 
 test("months and days", () => {
   assert.equal(shiftMonth("2026-01", -1), "2025-12");
@@ -68,4 +68,16 @@ test("worth: the last balance plus what moved, a debt stops at zero", () => {
 
 test("worth: a yearly change compounds from the balance on", () => {
   assert.ok(Math.abs(worthOn(account({ kind: "voertuig", yearlyChange: -15 }), "2027-01-01") - 850) < 1);
+});
+
+test("a planned deposit that came a day early isn't counted again", () => {
+  const plan = (day: string, amount = 200.39) => ({ day, amount });
+  const real = [plan("2026-11-23"), { day: "2026-12-10", amount: 400 }, plan("2026-12-21")];
+  assert.deepEqual(notYetDeposited([plan("2026-12-22")], real), []);
+  // Next month's is new, and so is one with another amount.
+  assert.deepEqual(notYetDeposited([plan("2026-12-22"), plan("2027-01-21")], real), [plan("2027-01-21")]);
+  assert.deepEqual(notYetDeposited([plan("2026-12-11")], real), [plan("2026-12-11")]);
+  // Weekly: each real one covers a single planned one.
+  const week = [plan("2026-12-01", 50), plan("2026-12-08", 50), plan("2026-12-11", 50)];
+  assert.deepEqual(notYetDeposited(week, week.slice(0, 2)), [week[2]]);
 });

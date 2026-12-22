@@ -7,7 +7,7 @@ import { todayKey } from "@/lib/month";
 import { buildPortfolio, kindOf } from "@/lib/portfolio";
 import { loadPrices } from "@/lib/quotes";
 import { addMonths } from "@/lib/reserve";
-import { addDays, tradingDay, type SplitPart } from "@/lib/wealth-rules";
+import { addDays, notYetDeposited, tradingDay, type SplitPart } from "@/lib/wealth-rules";
 
 /** The Belgian stock exchange tax rates; which one applies depends on the fund. */
 const TOB_RATES = [0.0012, 0.0035, 0.0132];
@@ -60,19 +60,24 @@ export interface Planned {
 /**
  * Fill in what the automatic BUX deposits did since the last import: the
  * deposit, the shares at that day's closing price, the tax, and the monthly
- * subscription. Nothing is stored. As soon as an import reaches past a deposit
- * the real rows are there and the estimate for it is gone.
+ * subscription. Nothing is stored. As soon as an import holds the deposit
+ * itself, or reaches past its day, the estimate for it is gone.
  */
 export async function withPlanned(userId: number, rows: InvestmentRow[]): Promise<Planned> {
   if (rows.length === 0) return { rows, estimated: 0 };
   const today = todayKey();
   const lastDay = dayOf(rows[rows.length - 1]);
-  const moves = (
-    await db
-      .select()
-      .from(wealthMovements)
-      .where(and(eq(wealthMovements.userId, userId), eq(wealthMovements.toBux, true)))
-      .orderBy(asc(wealthMovements.day))
+  const planned = await db
+    .select()
+    .from(wealthMovements)
+    .where(and(eq(wealthMovements.userId, userId), eq(wealthMovements.toBux, true)))
+    .orderBy(asc(wealthMovements.day));
+  const deposits = rows
+    .filter((r) => kindOf(r) === "deposit" && r.transfer.startsWith("CASH"))
+    .map((r) => ({ day: dayOf(r), amount: r.amount }));
+  const moves = notYetDeposited(
+    planned.map((m) => ({ ...m, amount: Number(m.amount) })),
+    deposits,
   ).filter((m) => tradingDay(m.day) > lastDay);
   if (moves.length === 0) return { rows, estimated: 0 };
 
@@ -102,7 +107,7 @@ export async function withPlanned(userId: number, rows: InvestmentRow[]): Promis
       // Never before the last real row: rows have to stay in time order.
       const paidOn = m.day > lastDay ? m.day : addDays(lastDay, 1);
       if (paidOn > today) return;
-      extra.push(make(paidOn, "12:00:00.000", { category: "deposits", type: "Payment Deposit", amount: Number(m.amount) }));
+      extra.push(make(paidOn, "12:00:00.000", { category: "deposits", type: "Payment Deposit", amount: m.amount }));
       const day = tradingDay(m.day);
       const parts = (m.split ?? []).filter((p) => p.amount > 0 && known.has(p.assetId));
       if (day > today || parts.length === 0) return;

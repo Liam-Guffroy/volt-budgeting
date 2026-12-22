@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { formatEUR } from "@/lib/format";
@@ -87,7 +88,11 @@ export function OneTimeSection({
       <div className="border-t border-border">
           {entries.length === 0 ? (
             <p className="px-4 py-6 text-sm text-muted-foreground">
-              {emptyText} in {monthLabel}.
+              {emptyText} in {monthLabel}. Typ ze hierboven, of{" "}
+              <Link href="/inlezen" className="text-primary underline underline-offset-4">
+                lees de export van je bank in
+              </Link>
+              .
             </p>
           ) : (
             <>

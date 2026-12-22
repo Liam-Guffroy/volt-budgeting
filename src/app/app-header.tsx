@@ -18,6 +18,7 @@ const PAGES = [
   { key: "beleggen", href: "/beleggen", label: "Beleggen", menu: true },
   { key: "vermogen", href: "/vermogen", label: "Vermogen", menu: true },
   { key: "categorieen", href: "/categorieen", label: "Categorieën", menu: true },
+  { key: "inlezen", href: "/inlezen", label: "Bank inlezen", menu: true },
   { key: "gegevens", href: "/gegevens", label: "Gegevens", menu: true },
 ] as const;
 

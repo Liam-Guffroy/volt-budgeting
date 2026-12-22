@@ -39,7 +39,7 @@ export default async function DataPage() {
   await requireUser();
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8">
+    <div className="mx-auto max-w-5xl px-4 py-8">
       <AppHeader active="gegevens" />
 
       <p className="mb-6 max-w-prose text-sm text-muted-foreground">
@@ -47,7 +47,7 @@ export default async function DataPage() {
         posten zitten erin.
       </p>
 
-      <ul className="space-y-3">
+      <ul className="max-w-3xl space-y-3">
         {DOWNLOADS.map(({ href, Icon, title, text, file }) => (
           <li key={href}>
             <Card className="flex flex-wrap items-center gap-4 p-5">

@@ -6,6 +6,7 @@ import {
   BarChart3,
   CalendarDays,
   Download,
+  FileUp,
   Landmark,
   LineChart,
   LogOut,
@@ -38,6 +39,7 @@ const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   beleggen: LineChart,
   vermogen: Landmark,
   categorieen: Tags,
+  inlezen: FileUp,
   gegevens: Download,
 };
 

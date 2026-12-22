@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SubmitLabel, useJustSaved, useShakeOnError } from "../form-feedback";
-import { keepFields } from "../vermogen/forms";
 import { changePassword } from "./actions";
 
 export function PasswordForm() {
@@ -21,7 +20,7 @@ export function PasswordForm() {
   }, [state]);
 
   return (
-    <form ref={form} onSubmit={keepFields(action)} className="max-w-sm space-y-4">
+    <form ref={form} action={action} className="max-w-sm space-y-4">
       <div className="space-y-2">
         <Label htmlFor={`${id}-current`}>Huidig wachtwoord</Label>
         <Input ref={current} id={`${id}-current`} name="current" type="password" autoComplete="current-password" />

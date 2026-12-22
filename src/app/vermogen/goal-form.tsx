@@ -39,7 +39,7 @@ export function GoalForm({
   }, [state, goal]);
 
   return (
-    <form ref={form} onSubmit={keepFields(action)} className="grid gap-3 sm:grid-cols-2">
+    <form ref={form} method="post" onSubmit={keepFields(action)} className="grid gap-3 sm:grid-cols-2">
       {goal ? <input type="hidden" name="id" value={goal.id} /> : null}
       <div className="space-y-2">
         <Label htmlFor={`${id}-name`}>Waarvoor</Label>

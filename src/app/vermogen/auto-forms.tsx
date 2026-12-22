@@ -57,7 +57,7 @@ export function LinkForm({
   const id = useId();
   return (
     <form
-      onSubmit={keepFields(action)}
+      method="post" onSubmit={keepFields(action)}
       className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_auto] sm:items-end"
     >
       <div className="space-y-2">
@@ -125,7 +125,7 @@ export function RuleForm({
   const left = Math.round((total - divided) * 100) / 100;
 
   return (
-    <form onSubmit={keepFields(action)} className="space-y-4">
+    <form method="post" onSubmit={keepFields(action)} className="space-y-4">
       {rule ? <input type="hidden" name="ruleId" value={rule.id} /> : null}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="space-y-2 sm:col-span-2">

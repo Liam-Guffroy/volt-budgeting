@@ -56,7 +56,7 @@ export function AddAccountForm({ today }: { today: DayKey }) {
   return (
     <form
       ref={form}
-      onSubmit={keepFields(action)}
+      method="post" onSubmit={keepFields(action)}
       className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_12rem_9rem_10rem_auto] lg:items-end"
     >
       <div className="space-y-2">
@@ -137,7 +137,7 @@ export function AccountEditor({
           Klopt het niet meer? Vul het saldo in dat je bij je bank ziet staan, dan telt het vanaf daar verder.
         </p>
       ) : null}
-      <form ref={form} onSubmit={keepFields(action)} className="flex flex-wrap items-end gap-3">
+      <form ref={form} method="post" onSubmit={keepFields(action)} className="flex flex-wrap items-end gap-3">
         <input type="hidden" name="accountId" value={accountId} />
         <div className="w-36 space-y-2">
           <Label htmlFor={`${id}-amount`}>{debt ? "Nog te betalen" : "Nieuw saldo"}</Label>
@@ -180,7 +180,7 @@ export function AccountEditor({
       ) : null}
 
       <div className="flex flex-wrap items-end justify-between gap-3 border-t border-border pt-4">
-        <form onSubmit={keepFields(rename)} className="flex flex-wrap items-end gap-2">
+        <form method="post" onSubmit={keepFields(rename)} className="flex flex-wrap items-end gap-2">
           <input type="hidden" name="accountId" value={accountId} />
           <div className="w-52 space-y-2">
             <Label htmlFor={`${id}-name`}>Naam</Label>

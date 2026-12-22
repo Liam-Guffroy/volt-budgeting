@@ -15,6 +15,8 @@ import {
   users,
   wealthAccounts,
   wealthBalances,
+  wealthMovements,
+  wealthRules,
 } from "@/db/schema";
 import { FREQUENCIES, monthlyEquivalent } from "@/lib/budget";
 import { csvAmount, csvCell, csvDate, toCsv } from "@/lib/csv";
@@ -103,7 +105,7 @@ function csvResponse(filename: string, body: string): Response {
  */
 async function backup(userId: number, today: string): Promise<Response> {
   const mine = <T extends { userId: unknown }>(table: T) => eq(table.userId as never, userId);
-  const [account, setting, recurring, costs, incomes, budgetRows, links, own, quick, hidden, months, invest, wealth] =
+  const [account, setting, recurring, costs, incomes, budgetRows, links, own, quick, hidden, months, invest, wealth, wealthAuto, wealthMoved] =
     await Promise.all([
       db.select({ name: users.name }).from(users).where(eq(users.id, userId)),
       db.select().from(settings).where(mine(settings)),
@@ -128,6 +130,8 @@ async function backup(userId: number, today: string): Promise<Response> {
         .innerJoin(wealthAccounts, eq(wealthBalances.accountId, wealthAccounts.id))
         .where(mine(wealthAccounts))
         .orderBy(asc(wealthAccounts.id), asc(wealthBalances.day)),
+      db.select().from(wealthRules).where(mine(wealthRules)).orderBy(asc(wealthRules.id)),
+      db.select().from(wealthMovements).where(mine(wealthMovements)).orderBy(asc(wealthMovements.day)),
     ]);
 
   // Drop the database's own bookkeeping from every row.
@@ -151,6 +155,8 @@ async function backup(userId: number, today: string): Promise<Response> {
     frozenMonths: clean(months),
     investmentTransactions: clean(invest),
     wealthBalances: wealth,
+    wealthTransfers: clean(wealthAuto),
+    wealthMovements: clean(wealthMoved),
   };
 
   return new Response(JSON.stringify(body, null, 2), {

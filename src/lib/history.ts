@@ -9,6 +9,7 @@ import {
   type SnapshotExpense,
 } from "@/db/schema";
 import type { BudgetExpense } from "./budget";
+import { bookMovements } from "./wealth-book";
 import { currentMonth, shiftMonth, type MonthKey } from "./month";
 
 /**
@@ -65,6 +66,9 @@ async function currentBasis(
  * Cheap when there's nothing to do (two small queries).
  */
 export async function ensureSnapshots(userId: number): Promise<void> {
+  // The same moment suits the automatic movements on /vermogen.
+  await bookMovements(userId);
+
   const lastMonth = shiftMonth(currentMonth(), -1);
   const first = await firstMonthOf(userId);
   if (!first || first > lastMonth) return; // nothing has finished yet

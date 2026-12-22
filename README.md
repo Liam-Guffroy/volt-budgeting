@@ -442,6 +442,26 @@ balance, so older balances can be added to go further back. The difference with
 a month ago only shows when everything already counted then. What is set aside
 for bills (*Due dates*) isn't added: that money already sits on an account.
 
+### Automatic updates
+
+One account can follow the budget: from after its last balance, one-time costs
+and income count on it by date, salary comes in and fixed costs go off on a
+chosen day. Less-than-monthly costs go off on their due date and are skipped
+without one. `wealth_rules` are transfers that repeat (pension saving on the
+1st, a deposit to BUX); one tied to a fixed cost uses its amount, and replaces
+that cost's normal payment so it goes off once.
+
+`lib/wealth-book.ts` writes what came due to `wealth_movements` on the next
+visit, so changing an amount only affects later ones, and an undone movement
+stays undone. One-time entries aren't stored there; they're added up live. A
+new balance always wins: only what moved after it counts.
+
+A BUX deposit can be split over shares. `beleggen/planned.ts` turns the ones
+after the last import into estimated rows: shares at that day's close, TOB at
+the rate last paid on that share, the subscription, no trading fee (the BUX plan
+has none). They're never stored and disappear once an import reaches past them.
+Dividends and interest aren't estimated.
+
 ## Jaaroverzicht
 
 `/jaar?year=YYYY` puts a year side by side: what was left in total, income and

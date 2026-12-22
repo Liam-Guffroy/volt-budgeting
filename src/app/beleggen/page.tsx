@@ -7,12 +7,14 @@ import { todayKey } from "@/lib/month";
 import { buildPortfolio, isCash, kindOf, listed, type RowKind } from "@/lib/portfolio";
 import type { CategoryStat } from "@/lib/stats";
 import { requireUser } from "@/lib/session";
+import { bookMovements } from "@/lib/wealth-book";
 import { cn } from "@/lib/utils";
 import { AppHeader } from "../app-header";
 import { BarList } from "../statistieken/bar-list";
 import { CategoryPie, pieColor } from "../statistieken/category-pie";
 import { Heading, Tile } from "../statistieken/parts";
 import { ClearForm, ImportForm, PeriodPicker, SymbolForm } from "./forms";
+import { withPlanned } from "./planned";
 import { loadInvestmentRows } from "./rows";
 import { nextDay, periodReturn, previousDay, valueAt, valueSeries } from "./valuation";
 import { ValueChart } from "./value-chart";
@@ -113,7 +115,9 @@ export default async function InvestingPage({
 }) {
   const userId = await requireUser();
   const params = await searchParams;
-  const rows = await loadInvestmentRows(userId);
+  await bookMovements(userId);
+  const imported = await loadInvestmentRows(userId);
+  const { rows, estimated } = await withPlanned(userId, imported);
 
   if (rows.length === 0) {
     return (
@@ -391,6 +395,13 @@ export default async function InvestingPage({
               ? ` Zonder koers (aan de laatste transactieprijs): ${guessed.map((h) => h.name).join(", ")}.`
               : ""}
           </p>
+          {estimated > 0 ? (
+            <p className="mt-2 text-sm text-muted-foreground">
+              Met {estimated} geschatte automatische {estimated === 1 ? "storting" : "stortingen"} sinds je laatste
+              export van {formatDay(imported[imported.length - 1].time.slice(0, 10))}. Lees een nieuwe in voor de
+              echte cijfers.
+            </p>
+          ) : null}
 
           <div className="mt-6 border-t border-border pt-5">
             <PeriodPicker
@@ -856,6 +867,7 @@ export default async function InvestingPage({
                       </p>
                       <p className="text-xs text-muted-foreground">
                         {formatDay(r.time.slice(0, 10))}
+                        {r.estimated ? " · geschat" : ""}
                         {r.quantity && (r.category === "trades" || shares)
                           ? ` · ${quantity.format(r.quantity)} stuks`
                           : ""}
@@ -898,7 +910,8 @@ export default async function InvestingPage({
           <ImportForm compact />
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
             <p className="text-xs text-muted-foreground">
-              {rows.length} regels ingelezen, laatste van {formatDay(rows[rows.length - 1].time.slice(0, 10))}.
+              {imported.length} regels ingelezen, laatste van{" "}
+              {formatDay(imported[imported.length - 1].time.slice(0, 10))}.
             </p>
             <ClearForm />
           </div>

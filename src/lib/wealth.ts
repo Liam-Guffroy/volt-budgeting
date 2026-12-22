@@ -8,6 +8,7 @@ export const WEALTH_KINDS = {
   pensioen: "Pensioensparen",
   belegging: "Andere belegging",
   woning: "Woning of grond",
+  voertuig: "Voertuig",
   bezit: "Andere bezitting",
   schuld: "Lening of schuld",
 } as const;
@@ -29,8 +30,21 @@ export interface WealthAccount {
   id: number;
   name: string;
   kind: WealthKind;
+  /** Set when this account follows the budget: counted from after this day. */
+  linkedFrom: DayKey | null;
+  incomeDay: number | null;
+  costsDay: number | null;
   /** Oldest first. */
   balances: Balance[];
+  /** What came in (positive) or went out by itself, in any order. */
+  flows: { day: DayKey; amount: number }[];
+}
+
+/** What moved after the balance in force on a day, up to and including that day. */
+export function flowsSince(account: WealthAccount, day: DayKey): number {
+  const start = balanceOn(account, day)?.day;
+  if (!start) return 0;
+  return account.flows.reduce((t, f) => (f.day > start && f.day <= day ? t + f.amount : t), 0);
 }
 
 /** The balance in force on a day: the last one entered on or before it. */
@@ -43,10 +57,16 @@ export function balanceOn(account: WealthAccount, day: DayKey): Balance | null {
   return found;
 }
 
-/** What an account adds to the total on a day; a debt takes away. */
+/**
+ * What an account adds to the total on a day; a debt takes away. That's the
+ * last balance filled in plus what moved since. Money going to a debt pays it
+ * off, so it counts the same way there, down to nothing left.
+ */
 export function worthOn(account: WealthAccount, day: DayKey): number {
   const amount = balanceOn(account, day)?.amount ?? 0;
-  return account.kind === "schuld" ? -amount : amount;
+  const moved = flowsSince(account, day);
+  const worth = account.kind === "schuld" ? Math.min(0, moved - amount) : amount + moved;
+  return Math.round(worth * 100) / 100 + 0;
 }
 
 /** The first day any of the accounts has a balance. */

@@ -1,8 +1,5 @@
 import Link from "next/link";
 import { ChevronDown, ChevronRight } from "lucide-react";
-import { asc, eq } from "drizzle-orm";
-import { db } from "@/db";
-import { wealthAccounts, wealthBalances } from "@/db/schema";
 import { Card } from "@/components/ui/card";
 import { formatDay, formatEUR } from "@/lib/format";
 import { todayKey, type DayKey } from "@/lib/month";
@@ -11,18 +8,20 @@ import { cn } from "@/lib/utils";
 import {
   balanceOn,
   firstBalanceDay,
+  flowsSince,
   partsOn,
-  toWealthKind,
   WEALTH_KINDS,
-  WEALTH_KIND_KEYS,
   worthOn,
-  type WealthAccount,
 } from "@/lib/wealth";
+import { bookMovements } from "@/lib/wealth-book";
 import { AppHeader } from "../app-header";
+import { withPlanned } from "../beleggen/planned";
 import { loadInvestmentRows } from "../beleggen/rows";
 import { nextDay, sampleDays, valueAt, valueSeries } from "../beleggen/valuation";
 import { ValueChart, type ChartPoint } from "../beleggen/value-chart";
 import { Heading } from "../statistieken/parts";
+import { loadAccounts } from "./accounts";
+import { AutoCard } from "./auto-card";
 import { AccountEditor, AddAccountForm } from "./forms";
 
 export const metadata = { title: "Vermogen — Volt" };
@@ -33,33 +32,6 @@ const STALE_DAYS = 45;
 const signedEUR = (v: number) => (v > 0.005 ? "+" : "") + formatEUR(v);
 const daysBetween = (a: DayKey, b: DayKey) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
 
-async function loadAccounts(userId: number): Promise<WealthAccount[]> {
-  const rows = await db
-    .select({
-      id: wealthAccounts.id,
-      name: wealthAccounts.name,
-      kind: wealthAccounts.kind,
-      balanceId: wealthBalances.id,
-      day: wealthBalances.day,
-      amount: wealthBalances.amount,
-    })
-    .from(wealthAccounts)
-    .leftJoin(wealthBalances, eq(wealthBalances.accountId, wealthAccounts.id))
-    .where(eq(wealthAccounts.userId, userId))
-    .orderBy(asc(wealthAccounts.id), asc(wealthBalances.day));
-  const accounts = new Map<number, WealthAccount>();
-  for (const r of rows) {
-    const a = accounts.get(r.id) ?? { id: r.id, name: r.name, kind: toWealthKind(r.kind), balances: [] };
-    accounts.set(r.id, a);
-    if (r.balanceId !== null && r.day !== null) {
-      a.balances.push({ id: r.balanceId, day: r.day, amount: Number(r.amount) });
-    }
-  }
-  return [...accounts.values()].sort(
-    (a, b) => WEALTH_KIND_KEYS.indexOf(a.kind) - WEALTH_KIND_KEYS.indexOf(b.kind) || a.id - b.id,
-  );
-}
-
 /**
  * Everything together: the BUX account at live prices plus the balances the
  * user fills in, minus debts. The chart starts at the first balance filled in
@@ -68,7 +40,9 @@ async function loadAccounts(userId: number): Promise<WealthAccount[]> {
 export default async function WealthPage() {
   const userId = await requireUser();
   const today = todayKey();
-  const [accounts, bux] = await Promise.all([loadAccounts(userId), loadInvestmentRows(userId)]);
+  await bookMovements(userId);
+  const [accounts, imported] = await Promise.all([loadAccounts(userId), loadInvestmentRows(userId)]);
+  const { rows: bux, estimated } = await withPlanned(userId, imported);
   const buxFirst = bux.length > 0 ? bux[0].time.slice(0, 10) : null;
 
   // Before the first balance the total would be BUX alone, and then jump: not
@@ -192,7 +166,11 @@ export default async function WealthPage() {
                     href="/beleggen"
                     className="flex items-center gap-3 rounded-md py-3 transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
-                    <AccountLine name="BUX" note="Belegging, automatisch met de laatste koersen" value={buxValue} />
+                    <AccountLine name="BUX" note={
+                        estimated > 0
+                          ? `Belegging, met de laatste koersen en ${estimated} geschatte ${estimated === 1 ? "storting" : "stortingen"}`
+                          : "Belegging, automatisch met de laatste koersen"
+                      } value={buxValue} />
                     <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />
                   </Link>
                 </li>
@@ -200,6 +178,7 @@ export default async function WealthPage() {
               {accounts.map((a, i) => {
                 const latest = balanceOn(a, today);
                 const age = latest ? daysBetween(latest.day, today) : 0;
+                const auto = a.flows.some((f) => latest && f.day > latest.day && f.day <= today);
                 return (
                   <li key={a.id}>
                     <details className="group">
@@ -208,10 +187,10 @@ export default async function WealthPage() {
                           name={a.name}
                           note={
                             latest
-                              ? `${WEALTH_KINDS[a.kind]}, ${latest.day === today ? "vandaag bijgewerkt" : `van ${formatDay(latest.day)}`}`
+                              ? `${WEALTH_KINDS[a.kind]}, ${latest.day === today ? "vandaag bijgewerkt" : auto ? `saldo van ${formatDay(latest.day)}, sindsdien automatisch` : `van ${formatDay(latest.day)}`}`
                               : `${WEALTH_KINDS[a.kind]}, nog geen bedrag`
                           }
-                          warning={age > STALE_DAYS ? `Al ${age} dagen niet bijgewerkt` : undefined}
+                          warning={!auto && age > STALE_DAYS ? `Al ${age} dagen niet bijgewerkt` : undefined}
                           value={worths[i]}
                         />
                         <ChevronDown
@@ -223,6 +202,7 @@ export default async function WealthPage() {
                         accountId={a.id}
                         name={a.name}
                         debt={a.kind === "schuld"}
+                        moved={Math.round(flowsSince(a, today) * 100) / 100}
                         balances={[...a.balances].reverse()}
                         today={today}
                       />
@@ -244,6 +224,10 @@ export default async function WealthPage() {
             </p>
           ) : null}
         </Card>
+
+        {accounts.length > 0 ? (
+          <AutoCard userId={userId} accounts={accounts} bux={imported} today={today} />
+        ) : null}
       </div>
     </div>
   );

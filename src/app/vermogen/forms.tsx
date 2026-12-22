@@ -25,14 +25,14 @@ const initial: WealthState = {};
  * Submit without React's own form reset, which also empties the fields when
  * the server refuses them: what was typed stays, to be corrected.
  */
-const keepFields =
+export const keepFields =
   (action: (data: FormData) => void) => (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const data = new FormData(e.currentTarget);
     startTransition(() => action(data));
   };
 
-function FormError({ state }: { state: WealthState }) {
+export function FormError({ state }: { state: WealthState }) {
   return state.error ? (
     <p role="alert" className="basis-full text-sm text-[var(--color-negative)] sm:col-span-full">
       {state.error}
@@ -98,12 +98,15 @@ export function AccountEditor({
   accountId,
   name,
   debt,
+  moved,
   balances,
   today,
 }: {
   accountId: number;
   name: string;
   debt: boolean;
+  /** What moved by itself since the last balance. */
+  moved: number;
   /** Newest first. */
   balances: Balance[];
   today: DayKey;
@@ -124,6 +127,12 @@ export function AccountEditor({
 
   return (
     <div className="space-y-5 pb-4 pt-2">
+      {moved !== 0 ? (
+        <p className="text-sm text-muted-foreground">
+          Sinds je laatste saldo is er automatisch {formatEUR(Math.abs(moved))} {moved > 0 ? "bijgekomen" : "afgegaan"}.
+          Klopt het niet meer? Vul het saldo in dat je bij je bank ziet staan, dan telt het vanaf daar verder.
+        </p>
+      ) : null}
       <form ref={form} onSubmit={keepFields(action)} className="flex flex-wrap items-end gap-3">
         <input type="hidden" name="accountId" value={accountId} />
         <div className="w-36 space-y-2">

@@ -30,6 +30,8 @@ export interface InvestmentRow {
   /** BUX's own profit or loss on a sale, in euro. */
   profitLoss: number | null;
   description: string | null;
+  /** Filled in from an automatic deposit, not from an import. */
+  estimated?: boolean;
 }
 
 const COLUMNS = {

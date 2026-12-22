@@ -14,6 +14,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { FREQUENCY_KEYS } from "../lib/budget";
 import { QUICK_ADD_KINDS } from "../lib/quick-adds";
+import type { SplitPart } from "../lib/wealth-rules";
 
 export const frequencyEnum = pgEnum("frequency", FREQUENCY_KEYS);
 export const quickAddKindEnum = pgEnum("quick_add_kind", QUICK_ADD_KINDS);
@@ -312,8 +313,72 @@ export const wealthAccounts = pgTable("wealth_accounts", {
     .references(() => users.id, { onDelete: "cascade" }),
   name: text("name").notNull(),
   kind: text("kind").notNull(),
+  // Set on the one account that follows the budget: from after `linkedFrom`
+  // one-time entries count on it, salary comes in on `incomeDay` and fixed
+  // costs go off on `costsDay` (31 = last day), booked up to `bookedThrough`.
+  linkedFrom: date("linked_from", { mode: "string" }),
+  incomeDay: integer("income_day"),
+  costsDay: integer("costs_day"),
+  bookedThrough: date("booked_through", { mode: "string" }),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
+
+/**
+ * Money that moves by itself every so often, e.g. pension saving on the 1st.
+ * With `expenseId` the amount and frequency are those of that fixed cost. It
+ * goes to an account or, with `toBux`, to BUX, where `split` says how much
+ * buys what. No `fromAccountId` = from somewhere that isn't tracked.
+ */
+export const wealthRules = pgTable("wealth_rules", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  expenseId: integer("expense_id").references(() => expenses.id, { onDelete: "cascade" }),
+  fromAccountId: integer("from_account_id").references(() => wealthAccounts.id, {
+    onDelete: "set null",
+  }),
+  toAccountId: integer("to_account_id").references(() => wealthAccounts.id, {
+    onDelete: "cascade",
+  }),
+  toBux: boolean("to_bux").notNull().default(false),
+  split: jsonb("split").$type<SplitPart[]>(),
+  amount: numeric("amount", { precision: 12, scale: 2 }).notNull(),
+  frequency: frequencyEnum("frequency").notNull(),
+  startDay: date("start_day", { mode: "string" }).notNull(),
+  bookedThrough: date("booked_through", { mode: "string" }).notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+/**
+ * Movements that happened by themselves (lib/wealth-book.ts writes them).
+ * `source` is what made it: "rule:4", "income" or "expense:12". Stopping a
+ * rule keeps what it already did.
+ */
+export const wealthMovements = pgTable(
+  "wealth_movements",
+  {
+    id: serial("id").primaryKey(),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    ruleId: integer("rule_id").references(() => wealthRules.id, { onDelete: "set null" }),
+    source: text("source").notNull(),
+    name: text("name").notNull(),
+    fromAccountId: integer("from_account_id").references(() => wealthAccounts.id, {
+      onDelete: "set null",
+    }),
+    toAccountId: integer("to_account_id").references(() => wealthAccounts.id, {
+      onDelete: "set null",
+    }),
+    toBux: boolean("to_bux").notNull().default(false),
+    split: jsonb("split").$type<SplitPart[]>(),
+    amount: numeric("amount", { precision: 12, scale: 2 }).notNull(),
+    day: date("day", { mode: "string" }).notNull(),
+  },
+  (t) => [uniqueIndex("wealth_movements_user_source_day").on(t.userId, t.source, t.day)],
+);
 
 /**
  * What was on such an account on a day, one per day; it holds until the next

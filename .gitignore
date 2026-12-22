@@ -8,3 +8,6 @@ next-env.d.ts
 /drizzle/meta
 .DS_Store
 .idea
+
+# The local test database (npm run local)
+.local

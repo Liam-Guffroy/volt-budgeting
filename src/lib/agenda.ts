@@ -1,27 +1,26 @@
-import type { DayKey, MonthKey } from "./month";
-import { monthBounds } from "./month";
+import type { DayKey } from "./month";
 import { upcoming, type UpcomingInput, type UpcomingItem } from "./upcoming";
 import { addDays, occurrences } from "./wealth-rules";
 import type { Frequency } from "./budget";
 
-/** One month of money on a calendar, past and future — pure. */
+/** Money on a calendar, past and future: a week, a month or a year — pure. */
 
 export type AgendaEvent = Pick<UpcomingItem, "day" | "name" | "amount" | "once"> & {
   key: string;
   kind: UpcomingItem["kind"] | "goal";
 };
 
-/** How far past the month the balance is followed, to judge a cost at its end. */
+/** How far past the last day the balance is followed, to judge a cost planned near it. */
 const LOOK_AHEAD = 35;
 
 export interface Agenda {
   events: AgendaEvent[];
   /** What the account holds at the end of each day; days it isn't known are missing. */
   balances: Record<DayKey, number>;
-  /** Still to come this month, or everything in a finished one. */
+  /** Still to come in these days, or everything once they're all past. */
   toPay: number;
   toGet: number;
-  /** Lowest end of day from today on, within the month. */
+  /** Lowest end of day from today on, within these days. */
   lowest: { day: DayKey; balance: number } | null;
   /** Fixed costs and incomes without a day to put them on. */
   undated: number;
@@ -29,21 +28,20 @@ export interface Agenda {
 
 /**
  * `balanceOn` gives the followed account's balance up to and including today,
- * or null when it isn't known; without one there are no balances. A finished
- * month lists only what was entered: its fixed costs may have been different.
+ * or null when it isn't known; without one there are no balances. Months gone
+ * by list only what was entered: their fixed costs may have been different.
  */
 export function buildAgenda(
   input: UpcomingInput,
   goals: { id: number; name: string; target: number; byDay: DayKey | null }[],
-  month: MonthKey,
+  { first, last }: { first: DayKey; last: DayKey },
   today: DayKey,
   balanceOn: ((day: DayKey) => number | null) | null,
 ): Agenda {
-  const { first, last } = monthBounds(month);
-  const finished = last < today && month !== today.slice(0, 7);
+  const finished = last < today;
 
-  const inMonth = upcoming(input, addDays(first, -1), last);
-  const listed = finished ? inMonth.items.filter((i) => i.once) : inMonth.items;
+  const all = upcoming(input, addDays(first, -1), last);
+  const listed = all.items.filter((i) => i.once || i.day.slice(0, 7) >= today.slice(0, 7));
   const events: AgendaEvent[] = [
     ...listed.map((i, n) => ({
       key: i.once ? `${i.once.type}-${i.once.id}` : `${i.kind}-${i.day}-${n}`,
@@ -91,8 +89,19 @@ export function buildAgenda(
     toPay: open.reduce((t, i) => t + Math.min(i.amount, 0), 0),
     toGet: open.reduce((t, i) => t + Math.max(i.amount, 0), 0),
     lowest,
-    undated: finished ? 0 : inMonth.undated,
+    undated: finished ? 0 : all.undated,
   };
+}
+
+/** The Monday of the week a day is in. */
+export function weekStart(day: DayKey): DayKey {
+  return addDays(day, -((new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7));
+}
+
+/** The week's number: the week with the year's first Thursday is week 1. */
+export function weekNumber(monday: DayKey): number {
+  const thursday = addDays(monday, 3);
+  return Math.floor((Date.parse(thursday) - Date.parse(`${thursday.slice(0, 4)}-01-01`)) / 86400000 / 7) + 1;
 }
 
 export const REPEATS = {

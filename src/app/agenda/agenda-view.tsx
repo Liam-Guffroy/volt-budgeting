@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useOptimistic, useRef, useState, useTransition } from "react";
+import { calm } from "../motion/calm";
 import { Card } from "@/components/ui/card";
 import type { AgendaEvent } from "@/lib/agenda";
 import { formatDay, formatEUR } from "@/lib/format";
-import { daysIn, type DayKey, type MonthKey } from "@/lib/month";
+import type { DayKey } from "@/lib/month";
 import { cn } from "@/lib/utils";
 import { addDays } from "@/lib/wealth-rules";
 import { showToast } from "../toaster";
@@ -30,19 +31,23 @@ export const KINDS = {
 const CHIPS = 3;
 
 /**
- * The month as a calendar with the chosen day beside it. Tap a day to see and
+ * The month as a calendar, or a week as a row per day with everything on it,
+ * with the chosen day beside it. Tap a day to see and
  * plan it; with a mouse, something you entered yourself can be dragged to
  * another day (its date field does the same). Arrow keys walk over the days.
  */
 export function AgendaView({
-  month,
+  layout,
+  days,
   today,
   events: saved,
   balances,
   account,
   initialDay,
 }: {
-  month: MonthKey;
+  layout: "week" | "month";
+  /** The days on screen, in order. */
+  days: DayKey[];
   today: DayKey;
   events: AgendaEvent[];
   balances: Record<DayKey, number>;
@@ -56,13 +61,12 @@ export function AgendaView({
     all.map((e) => (e.key === move.key ? { ...e, day: move.day } : e)),
   );
   const grid = useRef<HTMLOListElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
 
   const byDay = new Map<DayKey, AgendaEvent[]>();
   for (const e of events) byDay.set(e.day, [...(byDay.get(e.day) ?? []), e]);
-  const count = daysIn(month);
-  const days = Array.from({ length: count }, (_, i) => `${month}-${String(i + 1).padStart(2, "0")}`);
   // Monday first: getUTCDay() counts from Sunday.
-  const lead = (new Date(`${month}-01T00:00:00Z`).getUTCDay() + 6) % 7;
+  const lead = (new Date(`${days[0]}T00:00:00Z`).getUTCDay() + 6) % 7;
   const used = new Set(events.map((e) => e.kind));
 
   function move(event: AgendaEvent, to: DayKey, back = false) {
@@ -134,8 +138,18 @@ export function AgendaView({
     window.addEventListener("keydown", onKey);
   }
 
+  /** On a phone the day's list sits below the calendar: bring it into view. */
+  function pick(day: DayKey) {
+    setPicked(day);
+    const el = panel.current;
+    if (el && el.getBoundingClientRect().top > window.innerHeight - 260) {
+      el.scrollIntoView({ block: "center", behavior: calm() ? "auto" : "smooth" });
+    }
+  }
+
   function onKeyDown(e: React.KeyboardEvent) {
-    const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key];
+    const down = layout === "week" ? 1 : 7;
+    const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -down, ArrowDown: down }[e.key];
     if (!step) return;
     e.preventDefault();
     const to = addDays(picked, step);
@@ -144,6 +158,22 @@ export function AgendaView({
     grid.current?.querySelector<HTMLElement>(`[data-day="${to}"]`)?.focus();
   }
 
+  const about = (day: DayKey, list: AgendaEvent[], left: number | undefined) => ({
+    type: "button" as const,
+    "data-day": day,
+    tabIndex: day === picked ? 0 : -1,
+    "aria-pressed": day === picked,
+    "aria-current": day === today ? ("date" as const) : undefined,
+    "aria-label": [
+      formatDay(day, today),
+      list.length > 0 ? `${list.length} ${list.length === 1 ? "post" : "posten"}` : "niets gepland",
+      left !== undefined ? `saldo ${formatEUR(left)}` : "",
+    ]
+      .filter(Boolean)
+      .join(", "),
+    onClick: () => pick(day),
+  });
+
   const chosen = byDay.get(picked) ?? [];
   const title = longDay.format(new Date(`${picked}T00:00:00Z`));
   const balance = balances[picked];
@@ -151,94 +181,147 @@ export function AgendaView({
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <Card className="p-2 sm:p-4">
-        <div aria-hidden className="mb-1 grid grid-cols-7 gap-1 text-center text-xs text-muted-foreground">
-          {WEEKDAYS.map((d) => (
-            <span key={d}>{d}</span>
-          ))}
-        </div>
-        <ol ref={grid} onKeyDown={onKeyDown} className="grid grid-cols-7 gap-1">
-          {days.map((day, i) => {
-            const list = byDay.get(day) ?? [];
-            const left = balances[day];
-            const short = left !== undefined && left < 0;
-            return (
-              <li key={day} className="min-w-0" style={i === 0 ? { gridColumnStart: lead + 1 } : undefined}>
-                <button
-                  type="button"
-                  data-day={day}
-                  data-drop-target
-                  tabIndex={day === picked ? 0 : -1}
-                  aria-pressed={day === picked}
-                  aria-current={day === today ? "date" : undefined}
-                  aria-label={[
-                    formatDay(day, today),
-                    list.length > 0 ? `${list.length} ${list.length === 1 ? "post" : "posten"}` : "niets gepland",
-                    left !== undefined ? `saldo ${formatEUR(left)}` : "",
-                  ]
-                    .filter(Boolean)
-                    .join(", ")}
-                  onClick={() => setPicked(day)}
-                  className={cn(
-                    "flex h-14 w-full flex-col rounded-xl p-1 text-left text-xs hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-28 sm:p-1.5",
-                    day < today && "text-muted-foreground",
-                    day === picked && "bg-muted ring-2 ring-inset ring-primary",
-                  )}
-                >
-                  <span className="flex w-full items-center justify-between gap-1">
-                    <span
-                      className={cn(
-                        "tabular-nums",
-                        day === today &&
-                          "-m-0.5 flex size-5 items-center justify-center rounded-full bg-primary font-semibold text-primary-foreground",
-                      )}
-                    >
-                      {i + 1}
+        {layout === "week" ? (
+          <ol ref={grid} onKeyDown={onKeyDown} className="space-y-1">
+            {days.map((day) => {
+              const list = byDay.get(day) ?? [];
+              const left = balances[day];
+              return (
+                <li key={day}>
+                  <button
+                    {...about(day, list, left)}
+                    className={cn(
+                      "grid min-h-16 w-full grid-cols-[2.75rem_minmax(0,1fr)_auto] items-start gap-x-3 rounded-2xl p-2.5 text-left hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-[2.75rem_minmax(0,1fr)_6rem] sm:p-3",
+                      day === picked && "bg-muted ring-2 ring-inset ring-primary",
+                    )}
+                  >
+                    <span className="flex flex-col items-center leading-tight">
+                      <span className="text-xs text-muted-foreground">
+                        {WEEKDAYS[(new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7]}
+                      </span>
+                      <span
+                        className={cn(
+                          "mt-0.5 flex size-8 items-center justify-center font-display text-lg font-bold tabular-nums",
+                          day < today && "text-muted-foreground",
+                          day === today && "rounded-full bg-primary text-primary-foreground",
+                        )}
+                      >
+                        {Number(day.slice(8))}
+                      </span>
+                    </span>
+                    <span className={cn("min-w-0 space-y-1 self-center", list.length > 0 && "col-span-2 sm:col-span-1")}>
+                      {list.map((e) => (
+                        <span
+                          key={e.key}
+                          onPointerDown={(p) => grab(p, e)}
+                          className={cn(
+                            "flex items-baseline justify-between gap-3 rounded-lg px-2.5 py-1.5 text-sm text-foreground",
+                            e.once && "cursor-grab select-none",
+                          )}
+                          style={{ background: `color-mix(in oklab, ${KINDS[e.kind].color} 24%, var(--color-card))` }}
+                        >
+                          <span className="truncate">{e.name}</span>
+                          <span className="shrink-0 font-medium tabular-nums">{formatEUR(e.amount)}</span>
+                        </span>
+                      ))}
+                      {list.length === 0 ? <span className="text-sm text-muted-foreground">Niets</span> : null}
                     </span>
                     {left !== undefined ? (
                       <span
                         className={cn(
-                          "hidden truncate text-[11px] tabular-nums sm:inline",
-                          short ? "font-medium text-[var(--color-negative)]" : "text-muted-foreground",
+                          "text-right text-xs tabular-nums sm:col-span-1 sm:col-start-3 sm:mt-0 sm:self-center sm:text-sm",
+                          list.length > 0 ? "col-span-2 col-start-2 mt-1" : "self-center",
+                          left < 0 ? "font-medium text-[var(--color-negative)]" : "text-muted-foreground",
                         )}
                       >
-                        {whole.format(left)}
+                        <span className="sm:sr-only">Saldo </span>
+                        {formatEUR(left)}
                       </span>
                     ) : null}
-                  </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        ) : (
+          <>
+            <div aria-hidden className="mb-1 grid grid-cols-7 gap-1 text-center text-xs text-muted-foreground">
+              {WEEKDAYS.map((d) => (
+                <span key={d}>{d}</span>
+              ))}
+            </div>
+            <ol ref={grid} onKeyDown={onKeyDown} className="grid grid-cols-7 gap-1">
+              {days.map((day, i) => {
+                const list = byDay.get(day) ?? [];
+                const left = balances[day];
+                const short = left !== undefined && left < 0;
+                return (
+                  <li key={day} className="min-w-0" style={i === 0 ? { gridColumnStart: lead + 1 } : undefined}>
+                    <button
+                      {...about(day, list, left)}
+                      className={cn(
+                        "flex h-14 w-full flex-col rounded-xl p-1 text-left text-xs hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-28 sm:p-1.5",
+                        day < today && "text-muted-foreground",
+                        day === picked && "bg-muted ring-2 ring-inset ring-primary",
+                      )}
+                    >
+                      <span className="flex w-full items-center justify-between gap-1">
+                        <span
+                          className={cn(
+                            "tabular-nums",
+                            day === today &&
+                              "-m-0.5 flex size-5 items-center justify-center rounded-full bg-primary font-semibold text-primary-foreground",
+                          )}
+                        >
+                          {i + 1}
+                        </span>
+                        {left !== undefined ? (
+                          <span
+                            className={cn(
+                              "hidden truncate text-[11px] tabular-nums sm:inline",
+                              short ? "font-medium text-[var(--color-negative)]" : "text-muted-foreground",
+                            )}
+                          >
+                            {whole.format(left)}
+                          </span>
+                        ) : null}
+                      </span>
 
-                  {/* From sm: names. On a phone: a dot each, red below zero. */}
-                  <span className="mt-1 hidden w-full space-y-0.5 sm:block">
-                    {list.slice(0, list.length > CHIPS ? CHIPS - 1 : CHIPS).map((e) => (
-                      <span
-                        key={e.key}
-                        title={`${e.name}, ${formatEUR(e.amount)}`}
-                        onPointerDown={(p) => grab(p, e)}
-                        className={cn(
-                          "block truncate rounded-md px-1.5 py-0.5 text-[11px] leading-4 text-foreground",
-                          e.once && "cursor-grab select-none",
-                        )}
-                        style={{ background: `color-mix(in oklab, ${KINDS[e.kind].color} 24%, var(--color-card))` }}
-                      >
-                        {e.name}
+                      {/* From sm: names. On a phone: a dot each, red below zero. */}
+                      <span className="mt-1 hidden w-full space-y-0.5 sm:block">
+                        {list.slice(0, list.length > CHIPS ? CHIPS - 1 : CHIPS).map((e) => (
+                          <span
+                            key={e.key}
+                            title={`${e.name}, ${formatEUR(e.amount)}`}
+                            onPointerDown={(p) => grab(p, e)}
+                            className={cn(
+                              "block truncate rounded-md px-1.5 py-0.5 text-[11px] leading-4 text-foreground",
+                              e.once && "cursor-grab select-none",
+                            )}
+                            style={{ background: `color-mix(in oklab, ${KINDS[e.kind].color} 24%, var(--color-card))` }}
+                          >
+                            {e.name}
+                          </span>
+                        ))}
+                        {list.length > CHIPS ? (
+                          <span className="block px-1.5 text-[11px] text-muted-foreground">+{list.length - CHIPS + 1}</span>
+                        ) : null}
                       </span>
-                    ))}
-                    {list.length > CHIPS ? (
-                      <span className="block px-1.5 text-[11px] text-muted-foreground">+{list.length - CHIPS + 1}</span>
-                    ) : null}
-                  </span>
-                  <span aria-hidden className="mt-auto flex w-full flex-wrap gap-0.5 pb-0.5 sm:hidden">
-                    {list.slice(0, 4).map((e) => (
-                      <span key={e.key} className="size-1.5 rounded-full" style={{ background: KINDS[e.kind].color }} />
-                    ))}
-                  </span>
-                  {short ? (
-                    <span aria-hidden className="h-0.5 w-full rounded-full bg-[var(--color-negative)] sm:hidden" />
-                  ) : null}
-                </button>
-              </li>
-            );
-          })}
-        </ol>
+                      <span aria-hidden className="mt-auto flex w-full flex-wrap gap-0.5 pb-0.5 sm:hidden">
+                        {list.slice(0, 4).map((e) => (
+                          <span key={e.key} className="size-1.5 rounded-full" style={{ background: KINDS[e.kind].color }} />
+                        ))}
+                      </span>
+                      {short ? (
+                        <span aria-hidden className="h-0.5 w-full rounded-full bg-[var(--color-negative)] sm:hidden" />
+                      ) : null}
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          </>
+        )}
 
         <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 px-1.5 text-xs text-muted-foreground">
           {(Object.keys(KINDS) as (keyof typeof KINDS)[])
@@ -255,7 +338,7 @@ export function AgendaView({
         </div>
       </Card>
 
-      <Card className="p-5 lg:sticky lg:top-6" aria-live="polite">
+      <Card ref={panel} className="scroll-mt-24 p-5 lg:sticky lg:top-6" aria-live="polite">
         <h2 className="font-display text-lg font-bold first-letter:uppercase">{title}</h2>
         {balance !== undefined ? (
           <p className="text-sm text-muted-foreground">

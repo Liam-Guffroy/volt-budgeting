@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildAgenda, lowestWith, plannedDays } from "../src/lib/agenda";
+import { buildAgenda, lowestWith, plannedDays, weekNumber, weekStart } from "../src/lib/agenda";
+import { monthBounds } from "../src/lib/month";
 import type { UpcomingInput } from "../src/lib/upcoming";
 import { takeDate } from "../src/lib/when";
 
@@ -19,7 +20,7 @@ const goals = [{ id: 3, name: "Vakantie", target: 900, byDay: "2027-01-31" }];
 const has100 = () => 100;
 
 test("this month: all of it on the calendar, only what's left to come adds up", () => {
-  const a = buildAgenda(input, goals, "2026-12", today, has100);
+  const a = buildAgenda(input, goals, monthBounds("2026-12"), today, has100);
   assert.deepEqual(a.events.map((e) => [e.day, e.name]), [
     ["2026-12-01", "Huur"],
     ["2026-12-10", "Bakker"],
@@ -32,7 +33,7 @@ test("this month: all of it on the calendar, only what's left to come adds up", 
 });
 
 test("a later month starts from everything that comes before it", () => {
-  const a = buildAgenda(input, goals, "2027-01", today, has100);
+  const a = buildAgenda(input, goals, monthBounds("2027-01"), today, has100);
   assert.equal(a.balances["2027-01-01"], 1400);
   assert.equal(a.balances["2027-01-15"], 1319.9);
   assert.deepEqual(a.lowest, { day: "2027-01-15", balance: 1319.9 });
@@ -42,14 +43,14 @@ test("a later month starts from everything that comes before it", () => {
 });
 
 test("a finished month lists only what was entered", () => {
-  const a = buildAgenda({ ...input, dated: [{ ...input.dated[0], day: "2026-11-03" }] }, [], "2026-11", today, null);
+  const a = buildAgenda({ ...input, dated: [{ ...input.dated[0], day: "2026-11-03" }] }, [], monthBounds("2026-11"), today, null);
   assert.deepEqual(a.events.map((e) => e.key), ["expense-7"]);
   assert.deepEqual(a.balances, {});
   assert.equal(a.toPay, -5);
 });
 
 test("what planning something does to the lowest balance", () => {
-  const { balances } = buildAgenda(input, [], "2027-01", today, has100);
+  const { balances } = buildAgenda(input, [], monthBounds("2027-01"), today, has100);
   const days = plannedDays("2027-01-20", "weekly", 2);
   assert.deepEqual(days, ["2027-01-20", "2027-01-27"]);
   // Past the month: the rent of 1 February makes it worse than the 20th.
@@ -72,4 +73,19 @@ test("a date at the end of what was typed", () => {
   assert.equal(day("bakker 5 dinsdag"), "2026-12-29"); // today is one: the next
   for (const s of ["iphone 15", "colruyt 23,50", "feest 31/2", "vrijdag"]) assert.equal(day(s), null, s);
   assert.equal(takeDate("tandarts 80 15/1", today)?.rest, "tandarts 80");
+});
+
+test("a week over two months: past ones only what was entered, this one all", () => {
+  const dated = [{ ...input.dated[0], day: "2026-11-30" }];
+  const costs = [...input.costs, { ...input.costs[0], id: 2, name: "Oud", payDay: 30 }];
+  const a = buildAgenda({ ...input, costs, dated }, [], { first: "2026-11-30", last: "2026-12-06" }, today, has100);
+  assert.deepEqual(a.events.map((e) => e.name), ["Bakker", "Huur"]);
+  assert.equal(a.toPay, -705);
+});
+
+test("weeks start on Monday and are numbered the Belgian way", () => {
+  assert.equal(weekStart("2026-12-22"), "2026-12-21");
+  assert.equal(weekStart("2026-12-27"), "2026-12-21");
+  assert.equal(weekStart("2026-12-21"), "2026-12-21");
+  assert.deepEqual(["2026-12-21", "2026-12-28", "2027-01-04", "2024-12-30", "2025-01-06"].map(weekNumber), [52, 53, 1, 1, 2]);
 });

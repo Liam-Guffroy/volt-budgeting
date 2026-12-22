@@ -4,23 +4,25 @@ import { eq } from "drizzle-orm";
 import { buttonVariants } from "@/components/ui/button";
 import { db } from "@/db";
 import { savingsGoals } from "@/db/schema";
-import { buildAgenda } from "@/lib/agenda";
+import { buildAgenda, weekNumber, weekStart } from "@/lib/agenda";
 import { formatDay, formatEUR } from "@/lib/format";
 import { loadMoneyAhead } from "@/lib/money-ahead";
-import { isDayKey, monthBounds, monthText, todayKey, toMonth } from "@/lib/month";
+import { isDayKey, monthBounds, monthText, todayKey, toMonth, type DayKey } from "@/lib/month";
 import { requireUser } from "@/lib/session";
 import { addDays } from "@/lib/wealth-rules";
-import { monthWhere } from "@/lib/where";
+import { monthWhere, type Where } from "@/lib/where";
 import { AppHeader } from "../app-header";
 import { FoldCard } from "../fold-card";
 import { MonthNav } from "../month-nav";
 import { Tile } from "../statistieken/parts";
 import { AgendaView } from "./agenda-view";
+import { StepNav, ViewSwitch, type AgendaMode } from "./view-nav";
+import { YearView } from "./year-view";
 
 export const metadata: Metadata = { title: "Agenda — Volt" };
 
 /**
- * A month on a calendar: fixed costs, incomes, automatic transfers, goals and
+ * A week, a month or a year on a calendar: fixed costs, incomes, automatic transfers, goals and
  * everything entered or planned by hand, with the balance each day leaves.
  * Something planned is an ordinary one-time entry on a later day, so it counts
  * in its month on every other page too.
@@ -28,14 +30,20 @@ export const metadata: Metadata = { title: "Agenda — Volt" };
 export default async function AgendaPage({
   searchParams,
 }: {
-  searchParams: Promise<{ month?: string; dag?: string }>;
+  searchParams: Promise<{ month?: string; dag?: string; week?: string; jaar?: string }>;
 }) {
   const userId = await requireUser();
   const params = await searchParams;
-  const month = isDayKey(params.dag) ? params.dag.slice(0, 7) : toMonth(params.month);
   const today = todayKey();
-  const { first, last } = monthBounds(month);
-  // Entries between now and the month too, for the balance it starts with.
+  const month = isDayKey(params.dag) ? params.dag.slice(0, 7) : toMonth(params.month);
+  const mode: AgendaMode = isDayKey(params.week) ? "week" : /^20\d\d$/.test(params.jaar ?? "") ? "jaar" : "maand";
+  const { first, last } =
+    mode === "week"
+      ? { first: weekStart(params.week!), last: addDays(weekStart(params.week!), 6) }
+      : mode === "jaar"
+        ? { first: `${params.jaar}-01-01`, last: `${params.jaar}-12-31` }
+        : monthBounds(month);
+  // Entries between now and these days too, for the balance they start with.
   const from = first < today ? first : today;
   const [{ input, account, balanceOn }, goals] = await Promise.all([
     loadMoneyAhead(userId, from, addDays(last, 35)),
@@ -45,16 +53,30 @@ export default async function AgendaPage({
   const { events, balances, toPay, toGet, lowest, undated } = buildAgenda(
     input,
     goals.map((g) => ({ ...g, target: Number(g.target) })),
-    month,
+    { first, last },
     today,
     balanceOn,
   );
 
   const finished = last < today;
-  const isCurrent = month === today.slice(0, 7);
+  const isCurrent = first <= today && today <= last;
+  // Where another view opens: today when it's on screen.
+  const anchor = isCurrent ? today : first;
+  const days: DayKey[] = [];
+  if (mode !== "jaar") for (let day = first; day <= last; day = addDays(day, 1)) days.push(day);
   const planned = events.filter((e) => e.once && e.day > today);
   const end = balances[last];
-  const label = monthText(month);
+  const year = Number(first.slice(0, 4));
+  const week = `Week ${weekNumber(first)}`;
+  const label = mode === "week" ? "deze week" : mode === "jaar" ? String(year) : monthText(month);
+  const where: Where =
+    mode === "maand"
+      ? monthWhere(month, "/agenda")
+      : mode === "week"
+        ? { label: week, ...(isCurrent ? {} : { resetHref: `/agenda?week=${today}`, resetLabel: "Naar deze week" }) }
+        : { label, ...(isCurrent ? {} : { resetHref: `/agenda?jaar=${today.slice(0, 4)}`, resetLabel: "Naar dit jaar" }) };
+  // Of months gone by only what was entered is known.
+  const entriesOnly = last.slice(0, 7) < today.slice(0, 7);
   const picked = isDayKey(params.dag)
     ? params.dag
     : isCurrent
@@ -63,18 +85,31 @@ export default async function AgendaPage({
 
   return (
     <div className="page mx-auto max-w-5xl px-4 py-8">
-      <AppHeader active="agenda" where={monthWhere(month, "/agenda")} />
-      <div className="mb-6 flex justify-center sm:justify-start">
-        <MonthNav month={month} basePath="/agenda" />
+      <AppHeader active="agenda" where={where} />
+      <div className="mb-6 flex flex-col items-center gap-3 sm:flex-row sm:justify-between">
+        {mode === "maand" ? (
+          <MonthNav month={month} basePath="/agenda" />
+        ) : mode === "week" ? (
+          <StepNav
+            unit="week"
+            label={week}
+            detail={`${formatDay(first, first)} tot ${formatDay(last, today)}`}
+            previous={`/agenda?week=${addDays(first, -7)}`}
+            next={`/agenda?week=${addDays(first, 7)}`}
+          />
+        ) : (
+          <StepNav unit="jaar" label={label} previous={`/agenda?jaar=${year - 1}`} next={`/agenda?jaar=${year + 1}`} />
+        )}
+        <ViewSwitch mode={mode} day={anchor} />
       </div>
 
       <div className="space-y-6">
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           <Tile label={finished ? "Uitgegeven" : "Nog te betalen"} value={formatEUR(-toPay || 0)}>
-            {finished ? "aan eenmalige kosten" : isCurrent ? `van morgen tot ${formatDay(last, today)}` : `in ${label}`}
+            {entriesOnly ? "aan eenmalige kosten" : finished ? `in ${label}` : isCurrent ? `van morgen tot ${formatDay(last, today)}` : `in ${label}`}
           </Tile>
           <Tile label={finished ? "Ontvangen" : "Nog te ontvangen"} value={formatEUR(toGet)}>
-            {finished ? "aan eenmalig inkomen" : isCurrent ? `van morgen tot ${formatDay(last, today)}` : `in ${label}`}
+            {entriesOnly ? "aan eenmalig inkomen" : finished ? `in ${label}` : isCurrent ? `van morgen tot ${formatDay(last, today)}` : `in ${label}`}
           </Tile>
           {end !== undefined ? (
             <Tile label={finished ? "Saldo op het einde" : "Verwacht saldo"} value={formatEUR(end)}>
@@ -96,17 +131,22 @@ export default async function AgendaPage({
           )}
         </div>
 
-        <AgendaView
-          key={month}
-          month={month}
-          today={today}
-          events={events}
-          balances={balances}
-          account={account?.name ?? null}
-          initialDay={picked}
-        />
+        {mode === "jaar" ? (
+          <YearView year={year} today={today} events={events} balances={balances} />
+        ) : (
+          <AgendaView
+            key={first + mode}
+            layout={mode === "week" ? "week" : "month"}
+            days={days}
+            today={today}
+            events={events}
+            balances={balances}
+            account={account?.name ?? null}
+            initialDay={picked}
+          />
+        )}
 
-        {events.length > 0 ? (
+        {mode === "maand" && events.length > 0 ? (
           <FoldCard
             id="agenda-lijst"
             title={`Alles in ${label}`}
@@ -131,9 +171,14 @@ export default async function AgendaPage({
           </FoldCard>
         ) : null}
 
-        {finished ? (
-          <p className="text-sm text-muted-foreground">
-            Deze maand is voorbij. Je ziet hier wat je zelf invulde, niet de vaste kosten van toen.
+        {first.slice(0, 7) < today.slice(0, 7) ? (
+          <p className="max-w-prose text-sm text-muted-foreground">
+            Van maanden die voorbij zijn, zie je hier wat je zelf invulde, niet de vaste kosten van toen.
+          </p>
+        ) : null}
+        {mode === "jaar" && !finished && account ? (
+          <p className="max-w-prose text-sm text-muted-foreground">
+            De verwachte saldo’s tellen alleen wat al vastligt of gepland is, niet je dagelijkse uitgaven.
           </p>
         ) : null}
         <Hint href="/account#herinneringen" action="Herinneringen instellen">

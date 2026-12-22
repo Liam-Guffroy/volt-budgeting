@@ -363,13 +363,14 @@ math in `src/lib/recap.ts`, the card in `src/app/month-recap.tsx`.
 
 ## Agenda
 
-`/agenda` shows a month as a calendar: fixed costs, incomes, automatic
+`/agenda` shows a month as a calendar, a week with a row per day (`?week=` any
+day of it) or a year as twelve small months (`?jaar=`): fixed costs, incomes, automatic
 transfers, savings goals with a date and everything entered by hand. With an
 account linked to the budget (Vermogen), each day also shows the balance it
 leaves, worked out in `src/lib/agenda.ts`. Something planned is an ordinary
 one-time entry on a later day, so it needs no table of its own and counts in its
 month on every page. A repeated one is saved as that many entries. With a mouse
-an entry can be dragged to another day. A finished month lists only what was
+an entry can be dragged to another day. A past month lists only what was
 entered: its fixed costs may have been different then.
 
 Quick search plans too: `tandarts 80 15/1`, `bakker 5 morgen`

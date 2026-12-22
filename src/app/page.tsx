@@ -25,7 +25,7 @@ import {
   type SortableList,
 } from "@/lib/list-sort";
 import { formatDay, formatEUR } from "@/lib/format";
-import { ensureSnapshots, monthBasis } from "@/lib/history";
+import { ensureSnapshots, basisFrom, frozenMonth } from "@/lib/history";
 import { currentMonth, formatMonth, todayKey, toMonth, type MonthKey } from "@/lib/month";
 import {
   SECTION_LABELS,
@@ -125,6 +125,8 @@ export default async function PlannerPage({
     hiddenRows,
     budgetRows,
     incomeRows,
+    links,
+    snapshot,
   ] = await Promise.all([
     db
       .select()
@@ -162,6 +164,8 @@ export default async function PlannerPage({
       .where(eq(budgetsTable.userId, userId))
       .orderBy(asc(budgetsTable.id)),
     listIncomes(userId),
+    getCategoryLinks(userId),
+    frozenMonth(userId, month),
   ]);
 
   // Un-hidden built-ins first, then this account's own buttons; hidden
@@ -206,7 +210,7 @@ export default async function PlannerPage({
 
   // A finished month is calculated from its frozen income and recurring
   // costs; the editable lists below always show today's.
-  const basis = await monthBasis(userId, month, { income, expenses: parsed });
+  const basis = basisFrom(snapshot, { income, expenses: parsed });
   const summary = summarize(basis.income, basis.expenses, oneTime, oneTimeIncome);
   const currentSummary = basis.frozen ? summarize(income, parsed) : summary;
   const frozenNote = basis.frozen
@@ -215,7 +219,6 @@ export default async function PlannerPage({
 
   // Budgets against this month's one-time costs, by category ("Lidl"
   // counts toward "Boodschappen" when linked).
-  const links = await getCategoryLinks(userId);
   const budgets = budgetProgress(
     budgetRows.map((b) => ({ id: b.id, name: b.name, key: b.key, amount: Number(b.amount) })),
     inCategories(oneTime, links),

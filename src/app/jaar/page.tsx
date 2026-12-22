@@ -13,7 +13,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import type { BudgetExpense } from "@/lib/budget";
 import { formatDay, formatEUR } from "@/lib/format";
-import { ensureSnapshots, monthBases } from "@/lib/history";
+import { ensureSnapshots, basesFrom, frozenRange } from "@/lib/history";
 import { currentMonth, formatMonth, type MonthKey } from "@/lib/month";
 import { requireUser } from "@/lib/session";
 import { foldedParts, largest, topCategories, type DatedEntry } from "@/lib/stats";
@@ -61,7 +61,31 @@ export default async function YearPage({
   const now = currentMonth();
   const thisYear = Number(now.slice(0, 4));
 
-  const [account, settingRow, expenseRows, firstCost, firstIncome] = await Promise.all([
+  const inYear = (table: typeof oneTimeExpenses | typeof oneTimeIncomes, y: number) =>
+    and(eq(table.userId, userId), gte(table.month, `${y}-01`), lte(table.month, `${y}-12`));
+  const loadYear = (y: number) =>
+    Promise.all([
+      db
+        .select({
+          entryDate: oneTimeExpenses.entryDate,
+          name: oneTimeExpenses.name,
+          amount: oneTimeExpenses.amount,
+        })
+        .from(oneTimeExpenses)
+        .where(inYear(oneTimeExpenses, y)),
+      db
+        .select({
+          entryDate: oneTimeIncomes.entryDate,
+          name: oneTimeIncomes.name,
+          amount: oneTimeIncomes.amount,
+        })
+        .from(oneTimeIncomes)
+        .where(inYear(oneTimeIncomes, y)),
+      frozenRange(userId, `${y}-01`, `${y}-12`),
+    ]);
+  const asked = Math.min(toYear((await searchParams).year, thisYear), thisYear);
+
+  const [account, settingRow, expenseRows, firstCost, firstIncome, links, askedYear] = await Promise.all([
     db
       .select({
         // created_at holds the database's UTC clock time; resolve it to an
@@ -80,6 +104,8 @@ export default async function YearPage({
       .select({ month: min(oneTimeIncomes.month) })
       .from(oneTimeIncomes)
       .where(eq(oneTimeIncomes.userId, userId)),
+    getCategoryLinks(userId),
+    loadYear(asked),
   ]);
 
   // The account's first month in use: when it was made, or an earlier month an
@@ -91,14 +117,9 @@ export default async function YearPage({
   ].sort()[0];
   const firstYear = Math.min(Number(firstActive.slice(0, 4)), thisYear);
   // Only years with something to show: a stray ?year= lands on the nearest one.
-  const year = Math.min(
-    Math.max(toYear((await searchParams).year, thisYear), firstYear),
-    thisYear,
-  );
+  const year = Math.max(asked, firstYear);
 
   const counted = countedMonths(year, firstActive, now);
-  const inYear = (table: typeof oneTimeExpenses | typeof oneTimeIncomes) =>
-    and(eq(table.userId, userId), gte(table.month, `${year}-01`), lte(table.month, `${year}-12`));
 
   const income = settingRow[0] ? Number(settingRow[0].monthlyIncome) : 0;
   const expenses: BudgetExpense[] = expenseRows.map((r) => ({
@@ -108,25 +129,8 @@ export default async function YearPage({
     frequency: r.frequency,
   }));
 
-  const [costRows, incomeRows, bases] = await Promise.all([
-    db
-      .select({
-        entryDate: oneTimeExpenses.entryDate,
-        name: oneTimeExpenses.name,
-        amount: oneTimeExpenses.amount,
-      })
-      .from(oneTimeExpenses)
-      .where(inYear(oneTimeExpenses)),
-    db
-      .select({
-        entryDate: oneTimeIncomes.entryDate,
-        name: oneTimeIncomes.name,
-        amount: oneTimeIncomes.amount,
-      })
-      .from(oneTimeIncomes)
-      .where(inYear(oneTimeIncomes)),
-    monthBases(userId, counted, { income, expenses }),
-  ]);
+  const [costRows, incomeRows, frozen] = year === asked ? askedYear : await loadYear(year);
+  const bases = basesFrom(frozen, counted, { income, expenses });
 
   // Entries dated in a month that hasn't started yet stay out, like the month.
   const isCounted = (e: DatedEntry) => counted.includes(e.date.slice(0, 7));
@@ -147,7 +151,6 @@ export default async function YearPage({
     value: byMonth.get(m)?.remaining ?? null,
     inProgress: byMonth.get(m)?.inProgress ?? false,
   }));
-  const links = await getCategoryLinks(userId);
   const categories = topCategories(inCategories(costs, links), 8);
   const parts = categoryParts(costs, links);
   const biggest = largest(costs, 5);

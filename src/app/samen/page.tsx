@@ -9,7 +9,7 @@ import {
 import { Card } from "@/components/ui/card";
 import { summarize, type BudgetExpense, type BudgetSummary } from "@/lib/budget";
 import { formatEUR } from "@/lib/format";
-import { ensureSnapshots, monthBasis } from "@/lib/history";
+import { ensureSnapshots, basisFrom, frozenMonth } from "@/lib/history";
 import { householdOf } from "@/lib/household";
 import { formatMonth, toMonth, type MonthKey } from "@/lib/month";
 import { requireUser } from "@/lib/session";
@@ -53,11 +53,13 @@ async function memberMonth(
       .from(table)
       .where(and(eq(table.userId, member.id), eq(table.month, month)));
 
-  const [settingRow, expenseRows, costRows, incomeRows] = await Promise.all([
+  const [settingRow, expenseRows, costRows, incomeRows, links, snapshot] = await Promise.all([
     db.select().from(settings).where(eq(settings.userId, member.id)),
     db.select().from(expensesTable).where(eq(expensesTable.userId, member.id)),
     ofMonth(oneTimeExpenses),
     ofMonth(oneTimeIncomes),
+    getCategoryLinks(member.id),
+    frozenMonth(member.id, month),
   ]);
 
   const expenses: BudgetExpense[] = expenseRows.map((r) => ({
@@ -66,7 +68,7 @@ async function memberMonth(
     amount: Number(r.amount),
     frequency: r.frequency,
   }));
-  const basis = await monthBasis(member.id, month, {
+  const basis = basisFrom(snapshot, {
     income: settingRow[0] ? Number(settingRow[0].monthlyIncome) : 0,
     expenses,
   });
@@ -75,7 +77,7 @@ async function memberMonth(
     rows.map((r, id) => ({ id, name: r.name, amount: Number(r.amount) }));
   const costs = entries(costRows);
   // Named by the member's own categories, for the shared category list.
-  const categorized = inCategories(costs, await getCategoryLinks(member.id));
+  const categorized = inCategories(costs, links);
   const summary = summarize(basis.income, basis.expenses, costs, entries(incomeRows));
 
   return {

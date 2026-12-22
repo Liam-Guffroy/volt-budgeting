@@ -7,7 +7,7 @@ import { todayKey } from "@/lib/month";
 import { buildPortfolio, isCash, kindOf, listed, type RowKind } from "@/lib/portfolio";
 import type { CategoryStat } from "@/lib/stats";
 import { requireUser } from "@/lib/session";
-import { bookMovements } from "@/lib/wealth-book";
+import { ensureSnapshots } from "@/lib/history";
 import { cn } from "@/lib/utils";
 import { AppHeader } from "../app-header";
 import { BarList } from "../statistieken/bar-list";
@@ -115,7 +115,7 @@ export default async function InvestingPage({
 }) {
   const userId = await requireUser();
   const params = await searchParams;
-  await bookMovements(userId);
+  await ensureSnapshots(userId);
   const imported = await loadInvestmentRows(userId);
   const { rows, estimated } = await withPlanned(userId, imported);
 

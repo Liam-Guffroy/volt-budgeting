@@ -13,7 +13,7 @@ import { Card } from "@/components/ui/card";
 import { monthlyEquivalent, summarize, type BudgetExpense } from "@/lib/budget";
 import { budgetProgress } from "@/lib/budgets";
 import { formatDay, formatEUR } from "@/lib/format";
-import { ensureSnapshots, monthBasis } from "@/lib/history";
+import { ensureSnapshots, basisFrom, frozenMonth } from "@/lib/history";
 import {
   daysIn,
   formatMonth,
@@ -88,7 +88,7 @@ export default async function StatisticsPage({
   const inRange = (table: typeof oneTimeExpenses | typeof oneTimeIncomes) =>
     and(eq(table.userId, userId), gte(table.month, rangeStart), lte(table.month, month));
 
-  const [account, settingRow, expenseRows, costRows, incomeRows, budgetRows] = await Promise.all([
+  const [account, settingRow, expenseRows, costRows, incomeRows, budgetRows, links, snapshot] = await Promise.all([
     db
       .select({
         // created_at holds the database's UTC clock time; resolve it to an
@@ -116,6 +116,8 @@ export default async function StatisticsPage({
       .from(oneTimeIncomes)
       .where(inRange(oneTimeIncomes)),
     db.select().from(budgetsTable).where(eq(budgetsTable.userId, userId)),
+    getCategoryLinks(userId),
+    frozenMonth(userId, month),
   ]);
 
   const income = settingRow[0] ? Number(settingRow[0].monthlyIncome) : 0;
@@ -131,7 +133,7 @@ export default async function StatisticsPage({
   const costs = inMonth(allCosts, month);
   const prevCosts = inMonth(allCosts, prev);
   // A finished month uses its frozen income and recurring costs.
-  const basis = await monthBasis(userId, month, { income, expenses });
+  const basis = basisFrom(snapshot, { income, expenses });
   const summary = summarize(
     basis.income,
     basis.expenses,
@@ -183,7 +185,6 @@ export default async function StatisticsPage({
     ? prevCosts.filter((e) => dayOf(e.date) <= reachedDay)
     : prevCosts;
   // Grouped by category: linked names ("Lidl") count under theirs.
-  const links = await getCategoryLinks(userId);
   const categories = topCategories(
     inCategories(costs, links),
     6,

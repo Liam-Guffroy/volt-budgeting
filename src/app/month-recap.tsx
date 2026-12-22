@@ -8,7 +8,7 @@ import { Card } from "@/components/ui/card";
 import type { BudgetExpense } from "@/lib/budget";
 import type { Budget } from "@/lib/budgets";
 import { formatEUR } from "@/lib/format";
-import { monthBases } from "@/lib/history";
+import { basesFrom, frozenRange } from "@/lib/history";
 import { currentMonth, shiftMonth, todayKey, type MonthKey } from "@/lib/month";
 import { RECAP_COOKIE, RECAP_DAYS, buildRecap } from "@/lib/recap";
 import type { DatedEntry } from "@/lib/stats";
@@ -61,7 +61,7 @@ export async function MonthRecap({
 
   const range = <T extends typeof oneTimeExpenses | typeof oneTimeIncomes>(table: T) =>
     and(eq(table.userId, userId), gte(table.month, before), lte(table.month, last));
-  const [costRows, incomeRows, bases] = await Promise.all([
+  const [costRows, incomeRows, frozen, links] = await Promise.all([
     db
       .select({ entryDate: oneTimeExpenses.entryDate, name: oneTimeExpenses.name, amount: oneTimeExpenses.amount })
       .from(oneTimeExpenses)
@@ -70,8 +70,10 @@ export async function MonthRecap({
       .select({ entryDate: oneTimeIncomes.entryDate, name: oneTimeIncomes.name, amount: oneTimeIncomes.amount })
       .from(oneTimeIncomes)
       .where(range(oneTimeIncomes)),
-    monthBases(userId, [before, last], current),
+    frozenRange(userId, before, last),
+    getCategoryLinks(userId),
   ]);
+  const bases = basesFrom(frozen, [before, last], current);
   const costs = toEntries(costRows);
   const incomes = toEntries(incomeRows);
 
@@ -81,7 +83,7 @@ export async function MonthRecap({
     hasBefore ? summary(before) : null,
     inCategories(
       costs.filter((c) => c.date.startsWith(last)),
-      await getCategoryLinks(userId),
+      links,
     ),
     budgets,
   );

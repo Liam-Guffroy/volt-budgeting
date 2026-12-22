@@ -1,7 +1,7 @@
 import "server-only";
 import crypto from "node:crypto";
 import { cache } from "react";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
@@ -103,6 +103,8 @@ export interface Account {
   id: number;
   name: string;
   isAdmin: boolean;
+  /** Shares a household with at least one other account. */
+  inHousehold: boolean;
 }
 
 /**
@@ -118,7 +120,13 @@ export const getAccount = cache(async (): Promise<Account | null> => {
   if (userId === null) return null;
 
   const [account] = await db
-    .select({ id: users.id, name: users.name, isAdmin: users.isAdmin })
+    .select({
+      id: users.id,
+      name: users.name,
+      isAdmin: users.isAdmin,
+      // Written out: inside a subquery Drizzle wouldn't qualify the columns.
+      inHousehold: sql<boolean>`exists (select 1 from users other where other.household_id = users.household_id and other.id <> users.id)`,
+    })
     .from(users)
     .where(eq(users.id, userId));
   return account ?? null;

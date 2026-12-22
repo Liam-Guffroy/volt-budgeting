@@ -199,12 +199,16 @@ export async function valueSeries(
   const currencies = new Set(
     [...series.values()].flatMap((s) => (s && s.currency !== "EUR" ? [s.currency] : [])),
   );
-  const fx = new Map<string, { series: PriceSeries | null; scale: number }>();
-  for (const c of currencies) {
-    const pence = c === "GBp" || c === "GBX";
-    const code = pence ? "GBP" : c.toUpperCase();
-    fx.set(c, { series: await fetchSeries(`EUR${code}=X`, startDay, interval), scale: pence ? 100 : 1 });
-  }
+  const fx = new Map(
+    await Promise.all(
+      [...currencies].map(async (c) => {
+        const pence = c === "GBp" || c === "GBX";
+        const code = pence ? "GBP" : c.toUpperCase();
+        const rate = await fetchSeries(`EUR${code}=X`, startDay, interval);
+        return [c, { series: rate, scale: pence ? 100 : 1 }] as const;
+      }),
+    ),
+  );
   const at = (s: PriceSeries | null | undefined, endUnix: number) => {
     if (!s) return null;
     let found: number | null = null;

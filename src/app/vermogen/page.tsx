@@ -14,7 +14,7 @@ import {
   WEALTH_KINDS,
   worthOn,
 } from "@/lib/wealth";
-import { bookMovements } from "@/lib/wealth-book";
+import { ensureSnapshots } from "@/lib/history";
 import { AppHeader } from "../app-header";
 import { withPlanned } from "../beleggen/planned";
 import { loadInvestmentRows } from "../beleggen/rows";
@@ -41,7 +41,7 @@ const daysBetween = (a: DayKey, b: DayKey) => Math.round((Date.parse(b) - Date.p
 export default async function WealthPage() {
   const userId = await requireUser();
   const today = todayKey();
-  await bookMovements(userId);
+  await ensureSnapshots(userId);
   const [accounts, imported] = await Promise.all([loadAccounts(userId), loadInvestmentRows(userId)]);
   const { rows: bux, estimated } = await withPlanned(userId, imported);
   const buxFirst = bux.length > 0 ? bux[0].time.slice(0, 10) : null;

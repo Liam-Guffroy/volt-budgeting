@@ -9,8 +9,9 @@ import {
   type SnapshotExpense,
 } from "@/db/schema";
 import type { BudgetExpense } from "./budget";
+import { cache } from "react";
 import { bookMovements } from "./wealth-book";
-import { currentMonth, shiftMonth, type MonthKey } from "./month";
+import { currentMonth, shiftMonth, todayKey, type MonthKey } from "./month";
 
 /**
  * History for income and recurring costs.
@@ -26,6 +27,31 @@ import { currentMonth, shiftMonth, type MonthKey } from "./month";
  * before a change can land. A month frozen with the wrong amounts (say the
  * raise was entered a month late) can be re-frozen from the current ones.
  */
+
+/**
+ * Whether there's nothing to freeze or book, which is nearly always: one query
+ * instead of the six that doing it takes, shared by everything in a request.
+ */
+export const isCaughtUp = cache(async (userId: number): Promise<boolean> => {
+  const lastMonth = shiftMonth(currentMonth(), -1);
+  const today = todayKey();
+  const { rows } = await db.execute<{ first: MonthKey; frozen: number; due: boolean }>(sql`
+    select
+      to_char((u.created_at at time zone current_setting('TimeZone')) at time zone 'Europe/Brussels', 'YYYY-MM') as first,
+      (select count(*)::int from month_snapshots s
+        where s.user_id = u.id and s.month <= ${lastMonth}
+          and s.month >= to_char((u.created_at at time zone current_setting('TimeZone')) at time zone 'Europe/Brussels', 'YYYY-MM')) as frozen,
+      exists (select 1 from wealth_rules r where r.user_id = u.id and r.booked_through < ${today}::date)
+        or exists (select 1 from wealth_accounts a where a.user_id = u.id and a.linked_from is not null and a.booked_through < ${today}::date)
+        or (exists (select 1 from settings t where t.user_id = u.id and t.monthly_income > 0)
+          and not exists (select 1 from fixed_incomes i where i.user_id = u.id)) as due
+    from users u where u.id = ${userId}`);
+  const row = rows[0];
+  if (!row || row.due) return false;
+  if (row.first > lastMonth) return true;
+  const index = (m: MonthKey) => Number(m.slice(0, 4)) * 12 + Number(m.slice(5, 7));
+  return row.frozen >= index(lastMonth) - index(row.first) + 1;
+});
 
 /** The account's first month, in Belgian time (created_at holds UTC clock time). */
 async function firstMonthOf(userId: number): Promise<MonthKey | null> {
@@ -66,6 +92,7 @@ async function currentBasis(
  * Cheap when there's nothing to do (two small queries).
  */
 export async function ensureSnapshots(userId: number): Promise<void> {
+  if (await isCaughtUp(userId)) return;
   // The same moment suits the automatic movements on /vermogen.
   await bookMovements(userId);
 
@@ -123,46 +150,55 @@ export async function monthBasis(
   month: MonthKey,
   current: { income: number; expenses: BudgetExpense[] },
 ): Promise<MonthBasis> {
-  if (month < currentMonth()) {
-    const [snapshot] = await db
-      .select()
-      .from(monthSnapshots)
-      .where(and(eq(monthSnapshots.userId, userId), eq(monthSnapshots.month, month)));
-    if (snapshot) {
-      return {
-        income: Number(snapshot.income),
-        // Frozen costs have no row of their own any more; index ids keep the
-        // budget math's shape.
-        expenses: snapshot.expenses.map((e, id) => ({ id, ...e })),
-        frozen: true,
-      };
-    }
-  }
-  return { ...current, frozen: false };
+  return basisFrom(await frozenMonth(userId, month), current);
 }
 
-/**
- * `monthBasis` for a run of months in one query — the year overview needs
- * twelve at once. `months` must be sorted, oldest first.
- */
-export async function monthBases(
-  userId: number,
-  months: MonthKey[],
-  current: { income: number; expenses: BudgetExpense[] },
-): Promise<Map<MonthKey, MonthBasis>> {
-  const bases = new Map<MonthKey, MonthBasis>();
-  if (months.length === 0) return bases;
+/** A finished month's frozen copy, to load alongside the current values. */
+export async function frozenMonth(userId: number, month: MonthKey) {
+  if (month >= currentMonth()) return null;
+  const [snapshot] = await db
+    .select()
+    .from(monthSnapshots)
+    .where(and(eq(monthSnapshots.userId, userId), eq(monthSnapshots.month, month)));
+  return snapshot ?? null;
+}
 
-  const snapshots = await db
+/** The second half of `monthBasis`, once both are loaded. */
+export function basisFrom(
+  snapshot: Awaited<ReturnType<typeof frozenMonth>>,
+  current: { income: number; expenses: BudgetExpense[] },
+): MonthBasis {
+  if (!snapshot) return { ...current, frozen: false };
+  return {
+    income: Number(snapshot.income),
+    // Frozen costs have no row of their own any more; index ids keep the
+    // budget math's shape.
+    expenses: snapshot.expenses.map((e, id) => ({ id, ...e })),
+    frozen: true,
+  };
+}
+
+/** The frozen months from one to another, to load alongside the current values. */
+export function frozenRange(userId: number, from: MonthKey, to: MonthKey) {
+  return db
     .select()
     .from(monthSnapshots)
     .where(
       and(
         eq(monthSnapshots.userId, userId),
-        gte(monthSnapshots.month, months[0]),
-        lte(monthSnapshots.month, months[months.length - 1]),
+        gte(monthSnapshots.month, from),
+        lte(monthSnapshots.month, to),
       ),
     );
+}
+
+/** What each of these months is calculated from, given their frozen copies. */
+export function basesFrom(
+  snapshots: Awaited<ReturnType<typeof frozenRange>>,
+  months: MonthKey[],
+  current: { income: number; expenses: BudgetExpense[] },
+): Map<MonthKey, MonthBasis> {
+  const bases = new Map<MonthKey, MonthBasis>();
   const frozen = new Map(snapshots.map((s) => [s.month, s]));
   const now = currentMonth();
 

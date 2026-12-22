@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
-import { householdOf } from "@/lib/household";
 import { getAccount } from "@/lib/session";
 import type { Where } from "@/lib/where";
 import { cn } from "@/lib/utils";
@@ -37,7 +36,7 @@ type PageKey = (typeof PAGES)[number]["key"];
 export async function AppHeader({ active, where }: { active: PageKey; where?: Where }) {
   const pageLabel = PAGES.find((p) => p.key === active)?.label ?? "";
   const account = await getAccount();
-  const inHousehold = account !== null && (await householdOf(account.id)) !== null;
+  const inHousehold = account?.inHousehold === true;
   const pages = PAGES.filter((p) =>
     p.key === "samen"
       ? inHousehold || active === "samen"

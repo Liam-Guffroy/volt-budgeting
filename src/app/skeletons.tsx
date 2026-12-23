@@ -35,14 +35,14 @@ function HeaderSkeleton({ page }: { page: string }) {
   return (
     <header className="sticky top-0 z-30 -mx-4 -mt-8 mb-5 flex items-center gap-3 bg-background/85 px-4 pb-3 pt-[max(0.9rem,env(safe-area-inset-top))] backdrop-blur-md lg:static lg:mx-0 lg:mt-0 lg:mb-8 lg:gap-4 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[13px] text-muted-foreground">
+        <p className="header-brand truncate text-[13px] text-muted-foreground">
           <span className="font-semibold text-primary">Volt</span>
         </p>
         <h1 className="truncate font-display text-2xl font-bold tracking-tight lg:text-3xl">
           {page}
         </h1>
       </div>
-      <div className="hidden items-center gap-3 lg:flex">
+      <div className="header-menu hidden items-center gap-3 lg:flex">
         <Bone className="h-12 w-[24rem] rounded-full bg-card" />
         <Bone className="size-11 rounded-full bg-card" />
       </div>

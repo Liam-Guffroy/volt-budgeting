@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
+import { PAGES, type PageKey } from "@/lib/nav";
 import { getAccount } from "@/lib/session";
 import type { Where } from "@/lib/where";
 import { cn } from "@/lib/utils";
@@ -8,28 +9,7 @@ import { AccountMenu } from "./account-menu";
 import { CommandMenu } from "./command-menu";
 import { SlidingPill } from "./motion/sliding-pill";
 
-const PAGES = [
-  { key: "planner", href: "/", label: "Planner" },
-  { key: "statistieken", href: "/statistieken", label: "Statistieken" },
-  { key: "agenda", href: "/agenda", label: "Agenda" },
-  { key: "jaar", href: "/jaar", label: "Jaar" },
-  { key: "zoeken", href: "/zoeken", label: "Zoeken" },
-  { key: "samen", href: "/samen", label: "Samen" },
-  // Less used: in the account menu (desktop) and the drawer (phones), not
-  // in the page tabs.
-  { key: "beleggen", href: "/beleggen", label: "Beleggen", menu: true },
-  { key: "vermogen", href: "/vermogen", label: "Vermogen", menu: true },
-  { key: "categorieen", href: "/categorieen", label: "Categorieën", menu: true },
-  { key: "inlezen", href: "/inlezen", label: "Bank inlezen", menu: true },
-  { key: "gegevens", href: "/gegevens", label: "Gegevens", menu: true },
-  { key: "account", href: "/account", label: "Account", menu: true },
-  // A card on the account page; on a phone the drawer goes straight to it.
-  { key: "beheer", href: "/account#beheer", label: "Beheer", menu: true },
-] as const;
-
 const inMenu = (p: (typeof PAGES)[number]) => "menu" in p && p.menu;
-
-export type PageKey = (typeof PAGES)[number]["key"];
 
 /**
  * Title, page navigation, theme toggle and logout — shared by every page.
@@ -66,7 +46,7 @@ export async function AppHeader({ active, where }: { active: PageKey; where?: Wh
       {/* Small line: the app; big line: the page. The month or year is in the
           picker just below. */}
       <div className="min-w-0 flex-1">
-        <p className="text-[13px] font-semibold text-primary">Volt</p>
+        <p className="header-brand text-[13px] font-semibold text-primary">Volt</p>
         <h1 className="truncate font-display text-2xl font-bold tracking-tight lg:text-3xl">
           {pageLabel}
         </h1>
@@ -82,8 +62,9 @@ export async function AppHeader({ active, where }: { active: PageKey; where?: Wh
       ) : null}
 
       {/* Desktop: the pages as one segmented control (the current one raised),
-          then the account menu with theme and logout. */}
-      <div className="hidden shrink-0 items-center gap-3 lg:flex">
+          then the account menu with theme and logout. Gone while the menu is
+          a sidebar (side-nav.tsx). */}
+      <div className="header-menu hidden shrink-0 items-center gap-3 lg:flex">
         <nav
           aria-label="Pagina's"
           className="flex items-center gap-0.5 rounded-full bg-card p-1 dark:border dark:border-border"

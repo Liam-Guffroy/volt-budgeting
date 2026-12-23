@@ -665,7 +665,14 @@ Small touches, following a set of design rules:
   with the current page in a light pill with its name; *Meer* opens the side
   drawer with everything else (Jaar, Zoeken, Samen, Beheer, theme, logout). It sits in the root layout, so it stays while a page
   loads.
-- **Desktop menu** (`lg` and up): the pages as one segmented control with the
+- **Desktop menu as a sidebar** (`side-nav.tsx`, looks in `lib/nav.ts` and the
+  end of `globals.css`): Alt+M steps through the menu at the top and eight
+  sidebars, Alt+Shift+M goes back, and typing "menu" in Ctrl+K lists them. The
+  choice is a cookie, so it's per browser. Between 1024 and 1280 pixels a sidebar
+  is a strip of icons that opens under the mouse. The balance and the small
+  calendar (`side-peek.tsx`, `side-month.tsx`) are only read while that look is
+  chosen.
+- **Desktop menu** (`lg` and up, the default): the pages as one segmented control with the
   current one in the dark pill, and a round button with your initial
   (`account-menu.tsx`) for your name, the theme switch and logout.
 - **Date picker** (`date-picker.tsx`): every date field uses the same

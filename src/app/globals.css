@@ -670,3 +670,400 @@ html[data-dragging] * {
     transition: none !important;
   }
 }
+
+/* ---- The menu as a sidebar (side-nav.tsx), from lg up ---- */
+
+.sidenav {
+  display: none;
+}
+@media (min-width: 1024px) {
+  /* Room beside the page, and the header's own menu makes way. --side is what
+     the sidebar takes, --strip what it takes as icons only. */
+  body:has(.sidenav) {
+    --strip: 4.5rem;
+    --wide: 15rem;
+    --gap: 0rem;
+    --side: var(--strip);
+  }
+  body:has(.sidenav:is([data-look="donker"], [data-look="smal"])) {
+    --gap: 0.75rem;
+  }
+  body:has(.sidenav) #app-root {
+    padding-left: calc(var(--side) + var(--gap));
+  }
+  body:has(.sidenav) .header-menu,
+  body:has(.sidenav) .header-brand {
+    display: none;
+  }
+
+  .sidenav {
+    position: fixed;
+    z-index: 40;
+    inset: var(--gap) auto var(--gap) var(--gap);
+    display: flex;
+    flex-direction: column;
+    width: var(--side);
+    overflow: hidden;
+    white-space: nowrap;
+    background: var(--color-card);
+    color: var(--color-foreground);
+    transition:
+      width 200ms cubic-bezier(0.645, 0.045, 0.355, 1),
+      box-shadow 200ms ease-out;
+  }
+  .sidenav nav {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    padding: 0.25rem 0.75rem 1rem;
+    overflow: hidden auto;
+    scrollbar-width: none;
+  }
+  .sidenav nav ul + ul {
+    margin-top: 1rem;
+  }
+  .sidenav-foot {
+    padding: 0.75rem;
+  }
+  .sidenav-brand {
+    padding: 1.25rem 0 1rem 1.75rem;
+    font-family: var(--font-display);
+    font-size: 1.375rem;
+    font-weight: 700;
+    line-height: 1.75rem;
+    letter-spacing: -0.02em;
+    color: var(--color-primary);
+  }
+  /* The icon stands in the middle of the strip, the name just past its edge. */
+  .sidenav :is(.sidenav-row, .sidenav-foot button) {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 1.125rem;
+    width: 100%;
+    height: 2.5rem;
+    padding: 0 0.9375rem;
+    overflow: hidden;
+    border-radius: 0.75rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--color-muted-foreground);
+    transition: color 150ms ease-out;
+  }
+  .sidenav :is(.sidenav-row, .sidenav-foot button):hover {
+    color: var(--color-foreground);
+    background: color-mix(in oklab, var(--color-foreground) 5%, transparent);
+  }
+  .sidenav :is(.sidenav-row, .sidenav-foot button):focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: -2px;
+  }
+  .sidenav .sidenav-row[aria-current] {
+    color: var(--pill-ink, var(--color-primary));
+    font-weight: 600;
+  }
+  .sidenav nav .sidenav-row[aria-current]:hover {
+    background: none;
+  }
+  /* Until the pill has been measured, and at the foot, the row has its own. */
+  .sidenav nav:not([data-ready]) .sidenav-row[aria-current],
+  .sidenav-foot .sidenav-row[aria-current] {
+    background: var(--pill, var(--color-muted));
+  }
+  .sidenav-pill {
+    position: absolute;
+    top: 0;
+    left: 0;
+    /* As wide as a row; it widens along with the strip. */
+    width: calc(100% - 1.5rem);
+    opacity: 0;
+    border-radius: 0.75rem;
+    background: var(--pill, var(--color-muted));
+  }
+  .sidenav nav[data-ready] .sidenav-pill {
+    transition: transform 220ms cubic-bezier(0.645, 0.045, 0.355, 1);
+  }
+  /* The strip has room for the V. */
+  .sidenav:not(:hover, :has(:focus-visible), [data-look="namen"]) .sidenav-brand span + span {
+    opacity: 0;
+  }
+  .sidenav-face {
+    display: grid;
+    place-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    margin: 0 -0.3125rem;
+    flex-shrink: 0;
+    border-radius: 50%;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--color-primary);
+    background: color-mix(in oklab, var(--color-primary) 15%, transparent);
+  }
+  .sidenav-peek {
+    display: none;
+  }
+
+  /* Vast paneel: white, edge to edge. */
+  .sidenav[data-look="paneel"] {
+    border-right: 1px solid var(--color-border);
+  }
+
+  /* Donker en zwevend: the phone's dark menu, standing up. */
+  .sidenav[data-look="donker"] {
+    --color-foreground: #eceef0;
+    --color-muted-foreground: var(--color-nav-foreground);
+    --color-primary: var(--color-mint);
+    --color-ring: var(--color-mint);
+    --pill: var(--color-nav-active);
+    --pill-ink: var(--color-nav-active-foreground);
+    background: var(--color-nav);
+    border-radius: 1.75rem;
+  }
+  .sidenav[data-look="donker"] :is(.sidenav-row, .sidenav-pill, button) {
+    border-radius: 1rem;
+  }
+
+  /* Smal: a capsule halfway down the edge, only as tall as it needs. */
+  .sidenav[data-look="smal"] {
+    --pill: var(--color-primary);
+    --pill-ink: var(--color-primary-foreground);
+    inset: 50% auto auto var(--gap);
+    max-height: calc(100dvh - 1.5rem);
+    translate: 0 -50%;
+    border-radius: 2.25rem;
+    padding-top: 0.5rem;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px -12px rgb(0 0 0 / 0.16);
+  }
+  .sidenav[data-look="smal"] .sidenav-brand {
+    display: none;
+  }
+  .sidenav[data-look="smal"] nav {
+    padding-top: 0.5rem;
+  }
+  .sidenav[data-look="smal"] :is(.sidenav-row, .sidenav-pill, button) {
+    border-radius: 1.5rem;
+  }
+
+  /* Groene tabs: the current page is cut out of the green and runs into the page. */
+  .sidenav[data-look="tabs"] {
+    --color-foreground: #ffffff;
+    --color-muted-foreground: var(--color-hero-muted);
+    --color-primary: var(--color-mint);
+    --color-ring: var(--color-mint);
+    background: var(--color-hero);
+  }
+  .sidenav[data-look="tabs"] nav {
+    --pill: var(--color-background);
+    padding-top: 1rem;
+  }
+  .sidenav[data-look="tabs"] .sidenav-pill {
+    width: calc(100% - 0.75rem);
+    border-radius: 1.25rem 0 0 1.25rem;
+  }
+  .sidenav[data-look="tabs"] .sidenav-pill::before,
+  .sidenav[data-look="tabs"] .sidenav-pill::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    width: 1rem;
+    height: 1rem;
+    background: radial-gradient(circle at 0 0, transparent 1rem, var(--pill) calc(1rem + 0.5px));
+  }
+  .sidenav[data-look="tabs"] .sidenav-pill::before {
+    bottom: 100%;
+  }
+  .sidenav[data-look="tabs"] .sidenav-pill::after {
+    top: 100%;
+    scale: 1 -1;
+  }
+  .sidenav[data-look="tabs"] nav .sidenav-row[aria-current] {
+    color: #1f5e45;
+  }
+  .dark .sidenav[data-look="tabs"] nav .sidenav-row[aria-current] {
+    color: #7fc4a0;
+  }
+  .sidenav[data-look="tabs"] .sidenav-foot .sidenav-row[aria-current] {
+    background: rgb(255 255 255 / 0.12);
+  }
+
+  /* Met je saldo: no panel, big names on the page itself. */
+  .sidenav[data-look="saldo"] {
+    --pill: transparent;
+    --pill-ink: var(--color-foreground);
+    background: var(--color-background);
+  }
+
+  /* Met een kalender: white, with this month at the foot. */
+  .sidenav[data-look="maand"] {
+    border-right: 1px solid var(--color-border);
+  }
+
+  /* Tegels: every page a tile, two beside each other. */
+  .sidenav[data-look="tegels"] {
+    --pill: var(--color-primary);
+    --pill-ink: var(--color-primary-foreground);
+    background: var(--color-background);
+  }
+
+  /* Iconen met naam: like the tabs of a phone, but standing. Never opens. */
+  body:has(.sidenav[data-look="namen"]) {
+    --strip: 6rem;
+  }
+  .sidenav[data-look="namen"] {
+    border-right: 1px solid var(--color-border);
+  }
+  .sidenav[data-look="namen"] .sidenav-brand {
+    padding: 1rem 0 0.5rem;
+    text-align: center;
+  }
+  .sidenav[data-look="namen"] nav {
+    padding-inline: 0.5rem;
+  }
+  .sidenav[data-look="namen"] nav ul + ul {
+    margin-top: 0.25rem;
+    padding-top: 0.25rem;
+    border-top: 1px solid var(--color-border);
+  }
+  .sidenav[data-look="namen"] nav .sidenav-row {
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.25rem;
+    height: 3.125rem;
+    padding: 0;
+    font-size: 0.6875rem;
+    line-height: 1;
+  }
+  .sidenav[data-look="namen"] .sidenav-pill {
+    width: calc(100% - 1rem);
+  }
+  .sidenav[data-look="namen"] .sidenav-foot {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-block: 0.25rem 0.5rem;
+  }
+  .sidenav[data-look="namen"] .sidenav-foot :is(.sidenav-row, button) {
+    width: 3rem;
+    height: 2.25rem;
+  }
+
+  /* Icons only: open over the page under the mouse, or for the Tab key. */
+  .sidenav:not([data-look="namen"]):is(:hover, :has(:focus-visible)) {
+    width: var(--wide);
+  }
+  .sidenav:hover {
+    transition-delay: 80ms;
+  }
+  .sidenav:is(:hover, :has(:focus-visible)):not([data-look="tabs"], [data-look="namen"]) {
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.06), 0 16px 40px -12px rgb(0 0 0 / 0.28);
+  }
+}
+@media (min-width: 1280px) {
+  /* Wide enough for the names beside a full-width page. */
+  body:has(.sidenav:not([data-look="smal"], [data-look="namen"])) {
+    --side: var(--wide);
+  }
+  .sidenav:not([data-look="smal"]),
+  .sidenav:not([data-look="smal"], [data-look="tabs"]):is(:hover, :has(:focus-visible)) {
+    box-shadow: none;
+  }
+  .sidenav .sidenav-brand span + span {
+    opacity: 1 !important;
+  }
+  .sidenav[data-look="saldo"] .sidenav-peek {
+    display: block;
+    padding: 0 1.5rem 1.25rem;
+    min-height: 9.5rem;
+  }
+  .sidenav[data-look="saldo"] .sidenav-brand {
+    padding-left: 1.5rem;
+  }
+  .sidenav[data-look="saldo"] :is(nav, .sidenav-foot) {
+    padding-inline: 0.5625rem;
+  }
+  .sidenav[data-look="saldo"] nav svg {
+    display: none;
+  }
+  .sidenav[data-look="saldo"] nav ul:first-of-type .sidenav-row {
+    font-family: var(--font-display);
+    font-size: 1.1875rem;
+  }
+  .sidenav[data-look="saldo"] nav .sidenav-row {
+    height: 2.25rem;
+  }
+  .sidenav[data-look="saldo"] nav .sidenav-row[aria-current] {
+    font-weight: 700;
+  }
+  .sidenav[data-look="saldo"] .sidenav-pill {
+    width: calc(100% - 1.125rem);
+  }
+
+  .sidenav[data-look="maand"] .sidenav-peek {
+    display: block;
+    min-height: 13.5rem;
+    padding: 0.75rem 1.25rem 0.5rem;
+  }
+  .sidenav[data-look="maand"] nav .sidenav-row {
+    height: 2.25rem;
+  }
+  /* Both leave less room: account, theme and logout share one line. */
+  .sidenav:is([data-look="saldo"], [data-look="maand"], [data-look="tegels"]) .sidenav-foot {
+    display: flex;
+  }
+  .sidenav:is([data-look="saldo"], [data-look="maand"], [data-look="tegels"]) .sidenav-foot > .sidenav-row {
+    flex: 1;
+    min-width: 0;
+    gap: 0.875rem;
+  }
+  .sidenav:is([data-look="saldo"], [data-look="maand"], [data-look="tegels"]) .sidenav-foot button {
+    width: 3rem;
+    flex-shrink: 0;
+  }
+
+  .sidenav[data-look="tegels"] nav ul {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+  }
+  .sidenav[data-look="tegels"] nav ul + ul {
+    margin-top: 1.25rem;
+  }
+  .sidenav[data-look="tegels"] nav .sidenav-row {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0;
+    height: 4.25rem;
+    padding: 0.75rem;
+    border-radius: 1.125rem;
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
+    color: var(--color-foreground);
+  }
+  .sidenav[data-look="tegels"] nav .sidenav-row:not([aria-current]) {
+    background: var(--color-card);
+  }
+  .sidenav[data-look="tegels"] nav .sidenav-row:not([aria-current]):hover {
+    background: color-mix(in oklab, var(--color-foreground) 6%, var(--color-card));
+  }
+  .sidenav[data-look="tegels"] nav .sidenav-row[aria-current] {
+    color: var(--pill-ink);
+  }
+  .sidenav[data-look="tegels"] .sidenav-pill {
+    width: calc((100% - 2rem) / 2);
+    border-radius: 1.125rem;
+  }
+}
+/* No room for the month as well as every page. */
+@media (max-height: 719px) {
+  .sidenav[data-look="maand"] .sidenav-peek {
+    display: none !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sidenav,
+  .sidenav nav[data-ready] .sidenav-pill {
+    transition: none;
+  }
+}

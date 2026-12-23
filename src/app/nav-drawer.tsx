@@ -5,7 +5,7 @@ import Link from "next/link";
 import {
   BarChart3,
   CalendarDays,
-  CalendarRange,
+  LayoutGrid,
   Download,
   FileUp,
   UserRound,
@@ -20,9 +20,9 @@ import {
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import type { PageKey } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 import { logout } from "./actions";
-import type { PageKey } from "./app-header";
 import { OPEN_MENU_EVENT } from "./bottom-nav";
 import { forgetPush } from "./push-client";
 import { ThemeToggle } from "./theme-toggle";
@@ -33,11 +33,11 @@ export interface NavPage {
   label: string;
 }
 
-const ICONS: Record<PageKey, React.ComponentType<{ className?: string }>> = {
+export const ICONS: Record<PageKey, React.ComponentType<{ className?: string }>> = {
   planner: Wallet,
   statistieken: BarChart3,
   agenda: CalendarDays,
-  jaar: CalendarRange,
+  jaar: LayoutGrid,
   zoeken: Search,
   samen: Users,
   beheer: ShieldCheck,

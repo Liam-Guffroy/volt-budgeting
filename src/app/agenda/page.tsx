@@ -1,15 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { and, eq, gte, lte, sum } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { buttonVariants } from "@/components/ui/button";
 import { db } from "@/db";
-import { oneTimeExpenses, savingsGoals } from "@/db/schema";
+import { savingsGoals } from "@/db/schema";
 import { buildAgenda, weekNumber, weekStart } from "@/lib/agenda";
 import { formatDay, formatEUR } from "@/lib/format";
 import { loadMoneyAhead } from "@/lib/money-ahead";
 import { isDayKey, monthBounds, monthText, todayKey, toMonth, type DayKey } from "@/lib/month";
 import { requireUser } from "@/lib/session";
 import { spendingLevels, weekdayAverages } from "@/lib/spending";
+import { loadSpent } from "@/lib/spent";
 import { addDays } from "@/lib/wealth-rules";
 import { monthWhere, type Where } from "@/lib/where";
 import { AppHeader } from "../app-header";
@@ -51,26 +52,15 @@ export default async function AgendaPage({
   const yearStart = `${first.slice(0, 4)}-01-01`;
   const yearEnd = `${last.slice(0, 4)}-12-31`;
   const spentThrough = yearEnd < today ? yearEnd : today;
-  const [{ input, account, balanceOn }, goals, spent] = await Promise.all([
+  const [{ input, account, balanceOn }, goals, totals] = await Promise.all([
     loadMoneyAhead(userId, from, addDays(last, 35)),
     db.select().from(savingsGoals).where(eq(savingsGoals.userId, userId)),
     first > today
-      ? []
-      : db
-          .select({ day: oneTimeExpenses.entryDate, total: sum(oneTimeExpenses.amount) })
-          .from(oneTimeExpenses)
-          .where(
-            and(
-              eq(oneTimeExpenses.userId, userId),
-              gte(oneTimeExpenses.entryDate, yearStart),
-              lte(oneTimeExpenses.entryDate, spentThrough),
-            ),
-          )
-          .groupBy(oneTimeExpenses.entryDate)
-          .orderBy(oneTimeExpenses.entryDate),
+      ? {}
+      : loadSpent(userId, yearStart, spentThrough),
   ]);
-  const totals = Object.fromEntries(spent.map((s) => [s.day, Number(s.total)]));
   const levels = spendingLevels(totals);
+  const firstSpent = Object.keys(totals)[0];
 
   const { events, balances, toPay, toGet, lowest, undated } = buildAgenda(
     input,
@@ -169,8 +159,8 @@ export default async function AgendaPage({
           />
         )}
 
-        {mode === "jaar" && spent.length > 0 ? (
-          <WeekdayCard averages={weekdayAverages(totals, spent[0].day, spentThrough)} year={year} />
+        {mode === "jaar" && firstSpent ? (
+          <WeekdayCard averages={weekdayAverages(totals, firstSpent, spentThrough)} year={year} />
         ) : null}
 
         {mode === "maand" && events.length > 0 ? (

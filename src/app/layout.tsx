@@ -1,10 +1,16 @@
+import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Inter } from "next/font/google";
+import { cookies } from "next/headers";
+import { NAV_COOKIE, toNavLook } from "@/lib/nav";
 import { THEME_COLORS } from "@/lib/theme";
 import { getAccount } from "@/lib/session";
 import { BottomNav } from "./bottom-nav";
 import { OfflineSync } from "./offline-queue";
 import { RubberBand } from "./rubber-band";
+import { SideNav } from "./side-nav";
+import { SideMonth } from "./side-month";
+import { SidePeek } from "./side-peek";
 import { ServiceWorker } from "./service-worker";
 import { Toaster } from "./toaster";
 import "./globals.css";
@@ -48,6 +54,7 @@ export default async function RootLayout({
   children: React.ReactNode;
 }) {
   const account = await getAccount();
+  const look = toNavLook((await cookies()).get(NAV_COOKIE)?.value);
   return (
     <html
       lang="nl-BE"
@@ -62,6 +69,21 @@ export default async function RootLayout({
       <body className="font-sans antialiased">
         {/* RubberBand moves this wrapper when a page is dragged past its edge. */}
         <div id="app-root">{children}</div>
+        {account ? (
+          <SideNav
+            key={account.id}
+            initial={look}
+            name={account.name}
+            inHousehold={account.inHousehold}
+            peek={
+              look === "saldo" || look === "maand" ? (
+                <Suspense>
+                  {look === "saldo" ? <SidePeek userId={account.id} /> : <SideMonth userId={account.id} />}
+                </Suspense>
+              ) : null
+            }
+          />
+        ) : null}
         <BottomNav />
         <RubberBand />
         <Toaster />

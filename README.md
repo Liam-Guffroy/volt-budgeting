@@ -660,10 +660,11 @@ Small touches, following a set of design rules:
   a "Naar deze maand" / "Naar dit jaar" button sits next to it
   (`src/lib/where.ts`). Below `lg` the header sticks to the top of the
   screen, so this stays in view while scrolling.
-- **Bottom menu** (phones and tablets, `bottom-nav.tsx`): a dark pill
+- **Bottom menu** (phones and tablets, `bottom-nav.tsx`): a green pill
   floating above the bottom edge. Planner, Statistieken and Agenda are icons,
   with the current page in a light pill with its name; *Meer* opens the side
-  drawer with everything else (Jaar, Zoeken, Samen, Beheer, theme, logout). It sits in the root layout, so it stays while a page
+  drawer (`nav-drawer.tsx`), the same green menu as on a computer, with the balance
+  and what comes next on top. Both sit in the root layout, so they stay while a page
   loads.
 - **Desktop menu** (`lg` and up, `side-nav.tsx`, styles at the end of
   `globals.css`): a green bar down the left. On top the linked account's balance

@@ -6,6 +6,7 @@ import { FOLD_COOKIE } from "@/lib/nav";
 import { THEME_COLORS } from "@/lib/theme";
 import { getAccount } from "@/lib/session";
 import { BottomNav } from "./bottom-nav";
+import { NavDrawer } from "./nav-drawer";
 import { OfflineSync } from "./offline-queue";
 import { RubberBand } from "./rubber-band";
 import { SideNav } from "./side-nav";
@@ -54,6 +55,20 @@ export default async function RootLayout({
 }) {
   const account = await getAccount();
   const folded = (await cookies()).get(FOLD_COOKIE)?.value === "1";
+  // On top of both menus; read once (side-peek.tsx).
+  const peek = account ? (
+    <Suspense
+      fallback={
+        <>
+          <div className="h-5 w-24 rounded bg-white/10" />
+          <div className="mt-1 h-8 w-32 rounded bg-white/10" />
+          <div className="mt-3 h-[4.5rem] rounded bg-white/10" />
+        </>
+      }
+    >
+      <SidePeek userId={account.id} />
+    </Suspense>
+  ) : null;
   return (
     <html
       lang="nl-BE"
@@ -74,19 +89,16 @@ export default async function RootLayout({
             startFolded={folded}
             name={account.name}
             inHousehold={account.inHousehold}
-            peek={
-              <Suspense
-                fallback={
-                  <>
-                    <div className="h-5 w-24 rounded bg-white/10" />
-                    <div className="mt-1 h-8 w-32 rounded bg-white/10" />
-                    <div className="mt-3 h-[4.5rem] rounded bg-white/10" />
-                  </>
-                }
-              >
-                <SidePeek userId={account.id} />
-              </Suspense>
-            }
+            peek={peek}
+          />
+        ) : null}
+        {account ? (
+          <NavDrawer
+            key={`drawer-${account.id}`}
+            name={account.name}
+            inHousehold={account.inHousehold}
+            isAdmin={account.isAdmin}
+            peek={peek}
           />
         ) : null}
         <BottomNav />

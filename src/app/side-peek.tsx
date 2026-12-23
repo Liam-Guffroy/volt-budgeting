@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { formatDay, formatEUR } from "@/lib/format";
 import { loadMoneyAhead } from "@/lib/money-ahead";
 import { todayKey } from "@/lib/month";
@@ -5,12 +6,17 @@ import { upcoming } from "@/lib/upcoming";
 import { addDays } from "@/lib/wealth-rules";
 import { cn } from "@/lib/utils";
 
-/** On top of the sidebar: what the linked account holds and what comes next. */
+/** Both menus show it (the sidebar and the phone's drawer), so it's read once. */
+const readAhead = cache((userId: number, today: string, through: string) =>
+  // It stands beside every page: when it can't be read, the page still works.
+  loadMoneyAhead(userId, today, through).catch(() => null),
+);
+
+/** On top of the menu: what the linked account holds and what comes next. */
 export async function SidePeek({ userId }: { userId: number }) {
   const today = todayKey();
   const through = addDays(today, 31);
-  // It stands beside every page: when it can't be read, the page still works.
-  const ahead = await loadMoneyAhead(userId, today, through).catch(() => null);
+  const ahead = await readAhead(userId, today, through);
   if (!ahead) return null;
   const balance = ahead.balanceOn?.(today) ?? null;
   const next = upcoming(ahead.input, today, through).items.slice(0, 3);

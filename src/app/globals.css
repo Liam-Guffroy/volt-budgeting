@@ -143,8 +143,52 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* The mobile page menu (nav-drawer.tsx): slides in from the left over a
-   fading backdrop, and the page behind it stops scrolling while it's open. */
+/* The mobile page menu (nav-drawer.tsx), in the sidebar's green: slides in from
+   the left over a fading backdrop, and the page behind it stops scrolling while
+   it's open. */
+.nav-drawer {
+  --color-foreground: #ffffff;
+  --color-muted: rgb(255 255 255 / 0.12);
+  --color-muted-foreground: var(--color-hero-muted);
+  --color-primary: var(--color-mint);
+  --color-ring: var(--color-mint);
+  --color-positive: #b8e0c6;
+  --color-negative: #ffb9a8;
+}
+.nav-drawer-row,
+.nav-drawer-foot > button {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  height: 2.75rem;
+  padding: 0 0.8125rem;
+  border-radius: 0.75rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--color-muted-foreground);
+}
+/* The theme button's words don't fit beside the name; the icon does. */
+.nav-drawer-foot > button {
+  width: 2.75rem;
+  flex-shrink: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.nav-drawer-row:active {
+  background: var(--color-muted);
+}
+.nav-drawer-row:focus-visible {
+  outline: 2px solid var(--color-ring);
+  outline-offset: -2px;
+}
+.nav-drawer-row[aria-current] {
+  font-weight: 600;
+  color: #1f5e45;
+  background: var(--color-background);
+}
+.dark .nav-drawer-row[aria-current] {
+  color: #7fc4a0;
+}
 .nav-drawer[open] {
   animation: nav-drawer-in 200ms ease-out;
 }

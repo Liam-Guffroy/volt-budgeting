@@ -5,7 +5,7 @@ import { upcoming } from "@/lib/upcoming";
 import { addDays } from "@/lib/wealth-rules";
 import { cn } from "@/lib/utils";
 
-/** On top of the sidebar with the balance: what the linked account holds and what comes next. */
+/** On top of the sidebar: what the linked account holds and what comes next. */
 export async function SidePeek({ userId }: { userId: number }) {
   const today = todayKey();
   const through = addDays(today, 31);

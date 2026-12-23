@@ -4,11 +4,9 @@ import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Search } from "lucide-react";
 import { formatDay, formatEUR } from "@/lib/format";
-import { NAV_LOOKS } from "@/lib/nav";
 import { todayKey } from "@/lib/month";
 import { cn } from "@/lib/utils";
 import { addCost, asCost } from "./quick-cost";
-import { setNavLook } from "./side-nav";
 
 interface Option {
   key: string;
@@ -28,7 +26,7 @@ const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").
 
 /**
  * Ctrl+K (or ⌘K): type a page's name and press Enter to go there, or anything
- * else to search the one-time entries. "colruyt 23,50" adds that cost, "tandarts 80 15/1" plans it, "menu" changes how the menu looks. No open or close animation: something
+ * else to search the one-time entries. "colruyt 23,50" adds that cost, "tandarts 80 15/1" plans it. No open or close animation: something
  * used by keyboard, many times a day, should just be there.
  */
 export function CommandMenu({ pages }: { pages: { key: string; href: string; label: string }[] }) {
@@ -60,13 +58,6 @@ export function CommandMenu({ pages }: { pages: { key: string; href: string; lab
       { key: "nieuw", href: "/", label: "Kost toevoegen" },
     ].filter((p) => plain(p.label).includes(q));
     if (!q) return found;
-    // "menu" lists the ways to show the menu; below lg there's only one.
-    if (q.length > 1 && window.matchMedia("(min-width: 1024px)").matches) {
-      for (const l of NAV_LOOKS) {
-        const label = `Menu: ${l.label.charAt(0).toLowerCase()}${l.label.slice(1)}`;
-        if (plain(label).includes(q)) found.push({ key: `menu-${l.key}`, href: "", label });
-      }
-    }
     const search = { key: "zoek", href: `/zoeken?q=${encodeURIComponent(text.trim())}`, label: `Zoek “${text.trim()}” in je posten` };
     const cost = asCost(text);
     if (!cost) return [...found, search];
@@ -83,8 +74,6 @@ export function CommandMenu({ pages }: { pages: { key: string; href: string; lab
     if (!option) return;
     dialog.current?.close();
     if (option.key === "voegtoe") return void addCost(text);
-    const look = NAV_LOOKS.find((l) => option.key === `menu-${l.key}`);
-    if (look) return setNavLook(look.key);
     router.push(option.href);
     if (option.key === "nieuw") focusSoon("one-time-name");
   }

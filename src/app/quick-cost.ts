@@ -5,7 +5,7 @@ import { addOneTimeExpense } from "./actions";
 import { isOffline, queueEntry } from "./offline-queue";
 import { showToast } from "./toaster";
 
-/** A cost typed as one line, for Ctrl+K and the sidebar. */
+/** A cost typed as one line, for Ctrl+K. */
 
 /**
  * "colruyt 23,50" as a cost, "tandarts 80 15/1" or "… vrijdag" on that day.

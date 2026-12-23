@@ -665,17 +665,12 @@ Small touches, following a set of design rules:
   with the current page in a light pill with its name; *Meer* opens the side
   drawer with everything else (Jaar, Zoeken, Samen, Beheer, theme, logout). It sits in the root layout, so it stays while a page
   loads.
-- **Desktop menu as a sidebar** (`side-nav.tsx`, looks in `lib/nav.ts` and the
-  end of `globals.css`): Alt+M steps through the menu at the top and twelve
-  sidebars, Alt+Shift+M goes back, and typing "menu" in Ctrl+K lists them. The
-  choice is a cookie, so it's per browser. Between 1024 and 1280 pixels a sidebar
-  is a strip of icons that opens under the mouse. A look is a skin plus, for
-  some, something beside the pages: the balance (`side-peek.tsx`), this month
-  (`side-month.tsx`), budgets (`side-budgets.tsx`) or a field to add a cost
-  (`side-add.tsx`). Those figures are only read while such a look is chosen.
-- **Desktop menu** (`lg` and up, the default): the pages as one segmented control with the
-  current one in the dark pill, and a round button with your initial
-  (`account-menu.tsx`) for your name, the theme switch and logout.
+- **Desktop menu** (`lg` and up, `side-nav.tsx`, styles at the end of
+  `globals.css`): a green bar down the left. On top the linked account's balance
+  and the next three costs or incomes (`side-peek.tsx`), then the pages, with the
+  current one as a tab that runs into the page, and your account, the theme and
+  logout at the foot. Between 1024 and 1280 pixels it's a strip of icons that opens
+  under the mouse. It sits in the root layout, so it stays while a page loads.
 - **Date picker** (`date-picker.tsx`): every date field uses the same
   calendar in Volt's style instead of the browser's own: weeks start on
   Monday, the title opens a grid of months, days outside the allowed range
@@ -752,7 +747,7 @@ src/
     apple-icon.png          # iOS home-screen icon
     page.tsx                # planner: requireUser(), reads this user's data, composes UI
     actions.ts             # setIncome / addExpense / updateExpense / deleteExpense / logout (Zod, userId-scoped)
-    app-header.tsx          # title + page nav (Planner / Statistieken / Jaar / …) + theme + logout
+    app-header.tsx          # the page's title, the phone's drawer and Ctrl+K
     skeletons.tsx           # loading placeholders used by every loading.tsx
     rubber-band.tsx         # client: rubber-band overscroll on non-iOS touch devices
     toaster.tsx             # client: toasts + showToast()
@@ -765,7 +760,7 @@ src/
     form-feedback.tsx       # client: saved label, shake on error, for the forms
     offline-queue.tsx       # client: entries saved offline, sent when back online
     service-worker.tsx      # client: registers public/sw.js, clears saved pages on login
-    account-menu.tsx        # client: desktop initial button with theme and logout
+    side-nav.tsx            # client: the desktop sidebar
     bottom-nav.tsx          # client: floating menu pill below lg
     month-picker.tsx        # client: month grid behind the month in the month switcher
     nav-drawer.tsx          # client: the same menu as a side drawer from the left below lg (modal <dialog>)

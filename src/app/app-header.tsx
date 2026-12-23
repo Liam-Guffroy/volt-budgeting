@@ -5,18 +5,14 @@ import { getAccount } from "@/lib/session";
 import type { Where } from "@/lib/where";
 import { cn } from "@/lib/utils";
 import { NavDrawer } from "./nav-drawer";
-import { AccountMenu } from "./account-menu";
 import { CommandMenu } from "./command-menu";
-import { SlidingPill } from "./motion/sliding-pill";
-
-const inMenu = (p: (typeof PAGES)[number]) => "menu" in p && p.menu;
 
 /**
- * Title, page navigation, theme toggle and logout — shared by every page.
+ * The page's title, and the phone's menu and Ctrl+K — shared by every page.
  * "Samen" only appears for accounts that share a household with someone, and
  * "Beheer" only for admins (the account page checks that itself as well). Below `lg`
  * the main pages are in the bottom bar (bottom-nav.tsx) and the rest in a side
- * drawer (NavDrawer). The line under the title names the page and, given
+ * drawer (NavDrawer); from `lg` up the menu is a sidebar (side-nav.tsx). The line under the title names the page and, given
  * `where`, the month or year being viewed.
  */
 export async function AppHeader({ active, where }: { active: PageKey; where?: Where }) {
@@ -46,7 +42,7 @@ export async function AppHeader({ active, where }: { active: PageKey; where?: Wh
       {/* Small line: the app; big line: the page. The month or year is in the
           picker just below. */}
       <div className="min-w-0 flex-1">
-        <p className="header-brand text-[13px] font-semibold text-primary">Volt</p>
+        <p className="text-[13px] font-semibold text-primary lg:hidden">Volt</p>
         <h1 className="truncate font-display text-2xl font-bold tracking-tight lg:text-3xl">
           {pageLabel}
         </h1>
@@ -60,43 +56,6 @@ export async function AppHeader({ active, where }: { active: PageKey; where?: Wh
           {where.resetLabel ?? "Naar nu"}
         </Link>
       ) : null}
-
-      {/* Desktop: the pages as one segmented control (the current one raised),
-          then the account menu with theme and logout. Gone while the menu is
-          a sidebar (side-nav.tsx). */}
-      <div className="header-menu hidden shrink-0 items-center gap-3 lg:flex">
-        <nav
-          aria-label="Pagina's"
-          className="flex items-center gap-0.5 rounded-full bg-card p-1 dark:border dark:border-border"
-        >
-          {pages.filter((p) => !inMenu(p)).map((page) => {
-            const current = page.key === active;
-            return (
-              <Link
-                key={page.key}
-                href={page.href}
-                aria-current={current ? "page" : undefined}
-                className={cn(
-                  "press relative isolate rounded-full px-4 py-2 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  current
-                    ? "text-nav-active"
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground",
-                )}
-              >
-                {current ? <SlidingPill group="header" className="bg-nav" /> : null}
-                {page.label}
-              </Link>
-            );
-          })}
-        </nav>
-        {account ? (
-          <AccountMenu
-            name={account.name}
-            links={pages.filter((p) => inMenu(p) && p.key !== "beheer").map(({ key, href, label }) => ({ key, href, label }))}
-            active={active}
-          />
-        ) : null}
-      </div>
     </header>
   );
 }

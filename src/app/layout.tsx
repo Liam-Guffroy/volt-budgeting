@@ -1,16 +1,12 @@
 import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Inter } from "next/font/google";
-import { cookies } from "next/headers";
-import { NAV_COOKIE, navLook, toNavLook } from "@/lib/nav";
 import { THEME_COLORS } from "@/lib/theme";
 import { getAccount } from "@/lib/session";
 import { BottomNav } from "./bottom-nav";
 import { OfflineSync } from "./offline-queue";
 import { RubberBand } from "./rubber-band";
 import { SideNav } from "./side-nav";
-import { SideBudgets } from "./side-budgets";
-import { SideMonth } from "./side-month";
 import { SidePeek } from "./side-peek";
 import { ServiceWorker } from "./service-worker";
 import { Toaster } from "./toaster";
@@ -55,8 +51,6 @@ export default async function RootLayout({
   children: React.ReactNode;
 }) {
   const account = await getAccount();
-  const look = toNavLook((await cookies()).get(NAV_COOKIE)?.value);
-  const { peek } = navLook(look);
   return (
     <html
       lang="nl-BE"
@@ -74,21 +68,20 @@ export default async function RootLayout({
         {account ? (
           <SideNav
             key={account.id}
-            initial={look}
             name={account.name}
             inHousehold={account.inHousehold}
             peek={
-              peek && peek !== "snel" ? (
-                <Suspense>
-                  {peek === "saldo" ? (
-                    <SidePeek userId={account.id} />
-                  ) : peek === "maand" ? (
-                    <SideMonth userId={account.id} />
-                  ) : (
-                    <SideBudgets userId={account.id} />
-                  )}
-                </Suspense>
-              ) : null
+              <Suspense
+                fallback={
+                  <>
+                    <div className="h-5 w-24 rounded bg-white/10" />
+                    <div className="mt-1 h-8 w-32 rounded bg-white/10" />
+                    <div className="mt-3 h-[4.5rem] rounded bg-white/10" />
+                  </>
+                }
+              >
+                <SidePeek userId={account.id} />
+              </Suspense>
             }
           />
         ) : null}

@@ -7,11 +7,13 @@ import { Card } from "@/components/ui/card";
 import type { AgendaEvent } from "@/lib/agenda";
 import { formatDay, formatEUR } from "@/lib/format";
 import type { DayKey } from "@/lib/month";
+import { heat, type Level } from "@/lib/spending";
 import { cn } from "@/lib/utils";
 import { addDays } from "@/lib/wealth-rules";
 import { showToast } from "../toaster";
 import { moveEntry } from "./actions";
 import { DayEvent } from "./day-event";
+import { HeatLegend } from "./heat-legend";
 import { PlanForm } from "./plan-form";
 
 const WEEKDAYS = ["ma", "di", "wo", "do", "vr", "za", "zo"];
@@ -42,6 +44,7 @@ export function AgendaView({
   today,
   events: saved,
   balances,
+  levels,
   account,
   initialDay,
 }: {
@@ -51,6 +54,8 @@ export function AgendaView({
   today: DayKey;
   events: AgendaEvent[];
   balances: Record<DayKey, number>;
+  /** How dear each past day was. */
+  levels: Record<DayKey, Level>;
   /** The account the balances are of. */
   account: string | null;
   initialDay: DayKey;
@@ -190,19 +195,20 @@ export function AgendaView({
                 <li key={day}>
                   <button
                     {...about(day, list, left)}
+                    style={{ background: heat(levels[day], true) }}
                     className={cn(
                       "grid min-h-16 w-full grid-cols-[2.75rem_minmax(0,1fr)_auto] items-start gap-x-3 rounded-2xl p-2.5 text-left hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-[2.75rem_minmax(0,1fr)_6rem] sm:p-3",
                       day === picked && "bg-muted ring-2 ring-inset ring-primary",
                     )}
                   >
                     <span className="flex flex-col items-center leading-tight">
-                      <span className="text-xs text-muted-foreground">
+                      <span className={cn("text-xs", !levels[day] && "text-muted-foreground")}>
                         {WEEKDAYS[(new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7]}
                       </span>
                       <span
                         className={cn(
                           "mt-0.5 flex size-8 items-center justify-center font-display text-lg font-bold tabular-nums",
-                          day < today && "text-muted-foreground",
+                          day < today && !levels[day] && "text-muted-foreground",
                           day === today && "rounded-full bg-primary text-primary-foreground",
                         )}
                       >
@@ -231,7 +237,7 @@ export function AgendaView({
                         className={cn(
                           "text-right text-xs tabular-nums sm:col-span-1 sm:col-start-3 sm:mt-0 sm:self-center sm:text-sm",
                           list.length > 0 ? "col-span-2 col-start-2 mt-1" : "self-center",
-                          left < 0 ? "font-medium text-[var(--color-negative)]" : "text-muted-foreground",
+                          left < 0 ? "font-medium text-[var(--color-negative)]" : !levels[day] && "text-muted-foreground",
                         )}
                       >
                         <span className="sm:sr-only">Saldo </span>
@@ -259,9 +265,10 @@ export function AgendaView({
                   <li key={day} className="min-w-0" style={i === 0 ? { gridColumnStart: lead + 1 } : undefined}>
                     <button
                       {...about(day, list, left)}
+                      style={{ background: heat(levels[day], true) }}
                       className={cn(
                         "flex h-14 w-full flex-col rounded-xl p-1 text-left text-xs hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-28 sm:p-1.5",
-                        day < today && "text-muted-foreground",
+                        day < today && !levels[day] && "text-muted-foreground",
                         day === picked && "bg-muted ring-2 ring-inset ring-primary",
                       )}
                     >
@@ -279,7 +286,7 @@ export function AgendaView({
                           <span
                             className={cn(
                               "hidden truncate text-[11px] tabular-nums sm:inline",
-                              short ? "font-medium text-[var(--color-negative)]" : "text-muted-foreground",
+                              short ? "font-medium text-[var(--color-negative)]" : levels[day] ? "text-foreground" : "text-muted-foreground",
                             )}
                           >
                             {whole.format(left)}
@@ -304,7 +311,7 @@ export function AgendaView({
                           </span>
                         ))}
                         {list.length > CHIPS ? (
-                          <span className="block px-1.5 text-[11px] text-muted-foreground">+{list.length - CHIPS + 1}</span>
+                          <span className={cn("block px-1.5 text-[11px]", levels[day] ? "text-foreground" : "text-muted-foreground")}>+{list.length - CHIPS + 1}</span>
                         ) : null}
                       </span>
                       <span aria-hidden className="mt-auto flex w-full flex-wrap gap-0.5 pb-0.5 sm:hidden">
@@ -332,6 +339,7 @@ export function AgendaView({
                 {KINDS[k].label}
               </span>
             ))}
+          {days.some((d) => levels[d]) ? <HeatLegend soft /> : null}
           {used.has("once") ? (
             <span className="hidden lg:pointer-fine:inline">Sleep een eenmalige post naar een andere dag om hem te verplaatsen.</span>
           ) : null}

@@ -373,6 +373,10 @@ month on every page. A repeated one is saved as that many entries. With a mouse
 an entry can be dragged to another day. A past month lists only what was
 entered: its fixed costs may have been different then.
 
+Past days are coloured by what was spent on them, fixed costs left out
+(`src/lib/spending.ts`): four equal groups from cheap to dear within that year.
+The year also shows the average per weekday.
+
 Quick search plans too: `tandarts 80 15/1`, `bakker 5 morgen`
 (`src/lib/when.ts` reads the date).
 

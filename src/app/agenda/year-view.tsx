@@ -3,10 +3,12 @@ import { Card } from "@/components/ui/card";
 import type { AgendaEvent } from "@/lib/agenda";
 import { formatEUR } from "@/lib/format";
 import { daysIn, monthBounds, monthText, type DayKey } from "@/lib/month";
+import { heat, type Level } from "@/lib/spending";
 import { cn } from "@/lib/utils";
+import { HeatLegend } from "./heat-legend";
 
 /**
- * Twelve months at a glance: which days have something on them, what goes out
+ * Twelve months at a glance: how much each past day cost, which days ahead have something on them, what goes out
  * and comes in, and what that leaves. A month opens in the month view.
  */
 export function YearView({
@@ -14,15 +16,18 @@ export function YearView({
   today,
   events,
   balances,
+  levels,
 }: {
   year: number;
   today: DayKey;
   events: AgendaEvent[];
   balances: Record<DayKey, number>;
+  /** How dear each past day was. */
+  levels: Record<DayKey, Level>;
 }) {
-  const busy = new Set(events.map((e) => e.day));
+  const busy = new Set(events.filter((e) => e.day > today).map((e) => e.day));
   const months = Array.from({ length: 12 }, (_, i) => `${year}-${String(i + 1).padStart(2, "0")}`);
-  const short = Object.entries(balances).some(([day, v]) => day.startsWith(String(year)) && v < 0);
+  const short = Object.entries(balances).some(([day, v]) => day > today && day.startsWith(String(year)) && v < 0);
 
   return (
     <div>
@@ -60,10 +65,10 @@ export function YearView({
                       return (
                         <span
                           key={day}
-                          style={i === 0 ? { gridColumnStart: lead + 1 } : undefined}
+                          style={{ gridColumnStart: i === 0 ? lead + 1 : undefined, background: heat(levels[day]) }}
                           className={cn(
                             "size-2.5 rounded-[3px]",
-                            balances[day] < 0
+                            day > today && balances[day] < 0
                               ? "bg-[var(--color-negative)]"
                               : busy.has(day)
                                 ? "bg-primary"
@@ -81,7 +86,8 @@ export function YearView({
         })}
       </ul>
       <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-        <Key className="bg-primary">Er staat iets op die dag</Key>
+        {Object.keys(levels).length > 0 ? <HeatLegend /> : null}
+        {busy.size > 0 ? <Key className="bg-primary">Gepland</Key> : null}
         {short ? <Key className="bg-[var(--color-negative)]">Onder nul</Key> : null}
       </div>
     </div>

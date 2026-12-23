@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { eq } from "drizzle-orm";
+import { and, eq, gte, lte, sum } from "drizzle-orm";
 import { buttonVariants } from "@/components/ui/button";
 import { db } from "@/db";
-import { savingsGoals } from "@/db/schema";
+import { oneTimeExpenses, savingsGoals } from "@/db/schema";
 import { buildAgenda, weekNumber, weekStart } from "@/lib/agenda";
 import { formatDay, formatEUR } from "@/lib/format";
 import { loadMoneyAhead } from "@/lib/money-ahead";
 import { isDayKey, monthBounds, monthText, todayKey, toMonth, type DayKey } from "@/lib/month";
 import { requireUser } from "@/lib/session";
+import { spendingLevels, weekdayAverages } from "@/lib/spending";
 import { addDays } from "@/lib/wealth-rules";
 import { monthWhere, type Where } from "@/lib/where";
 import { AppHeader } from "../app-header";
@@ -17,6 +18,7 @@ import { MonthNav } from "../month-nav";
 import { Tile } from "../statistieken/parts";
 import { AgendaView } from "./agenda-view";
 import { StepNav, ViewSwitch, type AgendaMode } from "./view-nav";
+import { WeekdayCard } from "./weekday-card";
 import { YearView } from "./year-view";
 
 export const metadata: Metadata = { title: "Agenda — Volt" };
@@ -45,10 +47,30 @@ export default async function AgendaPage({
         : monthBounds(month);
   // Entries between now and these days too, for the balance they start with.
   const from = first < today ? first : today;
-  const [{ input, account, balanceOn }, goals] = await Promise.all([
+  // Colours compare a day with the rest of its year, whichever view it's in.
+  const yearStart = `${first.slice(0, 4)}-01-01`;
+  const yearEnd = `${last.slice(0, 4)}-12-31`;
+  const spentThrough = yearEnd < today ? yearEnd : today;
+  const [{ input, account, balanceOn }, goals, spent] = await Promise.all([
     loadMoneyAhead(userId, from, addDays(last, 35)),
     db.select().from(savingsGoals).where(eq(savingsGoals.userId, userId)),
+    first > today
+      ? []
+      : db
+          .select({ day: oneTimeExpenses.entryDate, total: sum(oneTimeExpenses.amount) })
+          .from(oneTimeExpenses)
+          .where(
+            and(
+              eq(oneTimeExpenses.userId, userId),
+              gte(oneTimeExpenses.entryDate, yearStart),
+              lte(oneTimeExpenses.entryDate, spentThrough),
+            ),
+          )
+          .groupBy(oneTimeExpenses.entryDate)
+          .orderBy(oneTimeExpenses.entryDate),
   ]);
+  const totals = Object.fromEntries(spent.map((s) => [s.day, Number(s.total)]));
+  const levels = spendingLevels(totals);
 
   const { events, balances, toPay, toGet, lowest, undated } = buildAgenda(
     input,
@@ -132,7 +154,7 @@ export default async function AgendaPage({
         </div>
 
         {mode === "jaar" ? (
-          <YearView year={year} today={today} events={events} balances={balances} />
+          <YearView year={year} today={today} events={events} balances={balances} levels={levels} />
         ) : (
           <AgendaView
             key={first + mode}
@@ -141,10 +163,15 @@ export default async function AgendaPage({
             today={today}
             events={events}
             balances={balances}
+            levels={levels}
             account={account?.name ?? null}
             initialDay={picked}
           />
         )}
+
+        {mode === "jaar" && spent.length > 0 ? (
+          <WeekdayCard averages={weekdayAverages(totals, spent[0].day, spentThrough)} year={year} />
+        ) : null}
 
         {mode === "maand" && events.length > 0 ? (
           <FoldCard

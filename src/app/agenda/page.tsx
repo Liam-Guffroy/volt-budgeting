@@ -211,6 +211,9 @@ export default async function AgendaPage({
         <Hint href="/account#herinneringen" action="Herinneringen instellen">
           Krijg ’s ochtends een melding op je gsm als er iets afgaat of als je onder nul dreigt te zakken.
         </Hint>
+        <Hint href="/account#agenda-koppeling" action="Agenda koppelen">
+          Zet dit ook in Google Agenda, Apple Agenda of Outlook.
+        </Hint>
         {!account ? (
           <Hint href="/vermogen" action="Rekening koppelen">
             Koppel je zichtrekening aan je inkomsten en kosten, dan staat bij elke dag wat je nog over hebt.

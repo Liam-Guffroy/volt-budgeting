@@ -57,6 +57,9 @@ export function ReminderForm({ settings }: { settings: ReminderSettings }) {
       <Check name="incomes" checked={settings.incomes}>
         Meld ook wat er binnenkomt
       </Check>
+      <Check name="weekly" checked={settings.weekly}>
+        Stuur op zondagavond een overzicht van mijn week
+      </Check>
       {state.error ? (
         <p role="alert" className="text-sm text-[var(--color-negative)]">
           {state.error}

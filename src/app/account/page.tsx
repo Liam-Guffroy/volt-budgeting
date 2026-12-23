@@ -2,6 +2,7 @@ import { getAccount, requireUser } from "@/lib/session";
 import { AppHeader } from "../app-header";
 import { AdminCard } from "../beheer/admin-card";
 import { FoldCard } from "../fold-card";
+import { FeedCard } from "./feed-card";
 import { PasswordForm } from "./form";
 import { ReminderCard } from "./reminder-card";
 
@@ -19,6 +20,7 @@ export default async function AccountPage({
       <AppHeader active="account" />
       <div className="space-y-6">
         <ReminderCard userId={userId} />
+        <FeedCard userId={userId} />
         <FoldCard id="wachtwoord" title="Wachtwoord wijzigen">
           <PasswordForm />
         </FoldCard>

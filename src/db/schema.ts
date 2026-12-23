@@ -283,6 +283,20 @@ export const reminderSettings = pgTable("reminder_settings", {
   remindedThrough: date("reminded_through", { mode: "string" }),
   warnedFor: date("warned_for", { mode: "string" }),
   sentOn: date("sent_on", { mode: "string" }),
+  /** Sunday evening's summary of the week. */
+  weekly: boolean("weekly").notNull().default(true),
+  weeklySentOn: date("weekly_sent_on", { mode: "string" }),
+});
+
+/** The secret link other calendar apps follow the agenda with. */
+export const calendarFeeds = pgTable("calendar_feeds", {
+  userId: integer("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  token: text("token").notNull().unique(),
+  /** Whether the amounts are in it, or only the names. */
+  amounts: boolean("amounts").notNull().default(true),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
 export type User = typeof users.$inferSelect;

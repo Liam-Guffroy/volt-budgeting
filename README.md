@@ -393,8 +393,22 @@ said before is kept in `reminder_settings`, so a missed morning is made up for.
 There's nothing to set up: the keys browsers ask for are derived from
 `APP_SECRET` (`src/lib/push.ts`). Change that and devices have to sign up again.
 Set `CRON_SECRET` in Vercel to let only Vercel start the job. An iPhone only
-allows notifications for an app on the home screen. The service worker isn't
+allows notifications for an app on the home screen.
+
+Sunday evening Vercel calls `/api/weekoverzicht` (17:00 UTC, between 18 and 20 in
+Belgium). It says what the week cost next to the eight before it, the largest
+category, what next week brings and which budgets are used up
+(`src/lib/weekly.ts`).
+ The service worker isn't
 registered in development, so try it with a production build.
+
+## The agenda in other calendar apps
+
+The account page makes a secret link (`calendar_feeds`) that Google, Apple or
+Outlook can follow: `/api/agenda/<token>.ics`, built in `src/lib/ical.ts`. It holds
+this month's and next year's fixed costs, incomes, transfers and goals, and
+planned entries; what was already spent isn't in it. Whoever has the link can
+read along, so it can be replaced or turned off, and the amounts can be left out.
 
 ## Bank import
 

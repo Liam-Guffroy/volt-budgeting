@@ -12,6 +12,8 @@ export interface ReminderSettings {
   minAmount: number;
   incomes: boolean;
   belowZero: boolean;
+  /** Sunday evening's summary. */
+  weekly: boolean;
 }
 
 export const DEFAULT_REMINDERS: ReminderSettings = {
@@ -19,6 +21,7 @@ export const DEFAULT_REMINDERS: ReminderSettings = {
   minAmount: 0,
   incomes: false,
   belowZero: true,
+  weekly: true,
 };
 
 export const DAYS_BEFORE = {

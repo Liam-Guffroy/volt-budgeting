@@ -6,6 +6,7 @@ export default function Loading() {
       <div className="space-y-6">
         <CardBone lines={2} />
         <CardBone lines={2} />
+        <CardBone lines={2} />
       </div>
     </PageSkeleton>
   );

@@ -4,10 +4,11 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { LogOut } from "lucide-react";
-import { NAV_COOKIE, NAV_LOOKS, nextLook, PAGES, SIDE_GROUPS, type NavLook } from "@/lib/nav";
+import { NAV_COOKIE, NAV_LOOKS, navLook, nextLook, PAGES, SIDE_GROUPS, type NavLook } from "@/lib/nav";
 import { logout } from "./actions";
 import { ICONS } from "./nav-drawer";
 import { forgetPush } from "./push-client";
+import { SideAdd } from "./side-add";
 import { ThemeToggle } from "./theme-toggle";
 
 const EVENT = "volt:nav-look";
@@ -24,7 +25,7 @@ export const setNavLook = (look: NavLook) => window.dispatchEvent(new CustomEven
  * the mouse or the Tab key.
  *
  * In the root layout, so it stays put while a page loads. `peek` holds the
- * figures of the look the server last knew of (`initial`), for the two looks
+ * figures of the look the server last knew of (`initial`), for the looks
  * that have any.
  */
 export function SideNav({
@@ -56,7 +57,8 @@ export function SideNav({
       window.clearTimeout(timer);
       timer = window.setTimeout(() => setTold(null), 2500);
       // Its figures are only read when they're shown.
-      if (next === "saldo" || next === "maand") router.refresh();
+      const { peek } = navLook(next);
+      if (peek && peek !== "snel") router.refresh();
     };
     const onLook = (e: Event) => show((e as CustomEvent<NavLook>).detail);
     const onKey = (e: KeyboardEvent) => {
@@ -101,6 +103,12 @@ export function SideNav({
 
   if (pathname === "/login") return null;
 
+  const { skin, peek: shows } = navLook(look);
+  const extra = shows ? (
+    <div className="sidenav-peek">{shows === "snel" ? <SideAdd /> : navLook(initial).peek === shows ? peek : null}</div>
+  ) : null;
+  const onTop = shows === "saldo" || shows === "snel";
+
   const link = (key: string) => {
     const page = PAGES.find((p) => p.key === key)!;
     const Icon = ICONS[page.key];
@@ -116,21 +124,21 @@ export function SideNav({
 
   return (
     <>
-      {look === "boven" ? null : (
+      {skin === null ? null : (
         // A new one per look: switching by keyboard shouldn't animate.
-        <aside key={look} className="sidenav" data-look={look}>
+        <aside key={look} className="sidenav" data-look={skin} data-peek={shows ?? undefined}>
           <p className="sidenav-brand" aria-hidden>
             <span>V</span>
             <span>olt</span>
           </p>
-          {look === "saldo" ? <div className="sidenav-peek">{initial === look ? peek : null}</div> : null}
+          {onTop ? extra : null}
           <nav ref={list} aria-label="Pagina's">
             <span ref={pill} aria-hidden className="sidenav-pill" />
             {SIDE_GROUPS.map((keys) => (
               <ul key={keys[0]}>{keys.filter((k) => k !== "samen" || inHousehold || pathname === "/samen").map(link)}</ul>
             ))}
           </nav>
-          {look === "maand" ? <div className="sidenav-peek">{initial === look ? peek : null}</div> : null}
+          {onTop ? null : extra}
           <div className="sidenav-foot">
             <Link href="/account" aria-current={pathname === "/account" ? "page" : undefined} className="sidenav-row" aria-label={`Account van ${name}`}>
               <span aria-hidden className="sidenav-face">
@@ -151,7 +159,7 @@ export function SideNav({
       <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-6 z-50 hidden justify-center lg:flex">
         {told ? (
           <p className="rounded-full bg-foreground px-5 py-3 text-sm font-medium text-background shadow-lg">
-            Menu {NAV_LOOKS.findIndex((l) => l.key === told) + 1} van {NAV_LOOKS.length}: {NAV_LOOKS.find((l) => l.key === told)!.label}
+            Menu {NAV_LOOKS.findIndex((l) => l.key === told) + 1} van {NAV_LOOKS.length}: {navLook(told).label}
           </p>
         ) : null}
       </div>

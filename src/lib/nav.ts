@@ -28,19 +28,29 @@ export const SIDE_GROUPS: PageKey[][] = [
   ["categorieen", "inlezen", "gegevens"],
 ];
 
-/** The menu from `lg` up. Alt+M steps through them in this order. */
+/**
+ * The menu from `lg` up. Alt+M steps through them in this order. `skin` is how
+ * it looks (globals.css), `peek` what it shows besides the pages.
+ */
 export const NAV_LOOKS = [
-  { key: "boven", label: "Bovenaan" },
-  { key: "paneel", label: "Vast paneel" },
-  { key: "donker", label: "Donker en zwevend" },
-  { key: "smal", label: "Smal, opent als je erover gaat" },
-  { key: "tabs", label: "Groene tabs" },
-  { key: "saldo", label: "Met je saldo" },
-  { key: "maand", label: "Met een kalender" },
-  { key: "tegels", label: "Tegels" },
-  { key: "namen", label: "Iconen met naam" },
+  { key: "boven", label: "Bovenaan", skin: null, peek: null },
+  { key: "paneel", label: "Vast paneel", skin: "paneel", peek: null },
+  { key: "donker", label: "Donker en zwevend", skin: "donker", peek: null },
+  { key: "smal", label: "Smal, opent als je erover gaat", skin: "smal", peek: null },
+  { key: "tabs", label: "Groene tabs", skin: "tabs", peek: null },
+  { key: "saldo", label: "Met je saldo", skin: "open", peek: "saldo" },
+  { key: "maand", label: "Met een kalender", skin: "paneel", peek: "maand" },
+  { key: "tegels", label: "Tegels", skin: "tegels", peek: null },
+  { key: "namen", label: "Iconen met naam", skin: "namen", peek: null },
+  { key: "groen-saldo", label: "Groene tabs met je saldo", skin: "tabs", peek: "saldo" },
+  { key: "donker-maand", label: "Donker met een kalender", skin: "donker", peek: "maand" },
+  { key: "budget", label: "Met je budgetten", skin: "paneel", peek: "budget" },
+  { key: "snel", label: "Met snel toevoegen", skin: "paneel", peek: "snel" },
 ] as const;
 export type NavLook = (typeof NAV_LOOKS)[number]["key"];
+
+/** Everything about one look. */
+export const navLook = (key: NavLook) => NAV_LOOKS.find((l) => l.key === key)!;
 
 export const NAV_COOKIE = "volt_menu";
 

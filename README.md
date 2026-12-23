@@ -666,12 +666,13 @@ Small touches, following a set of design rules:
   drawer with everything else (Jaar, Zoeken, Samen, Beheer, theme, logout). It sits in the root layout, so it stays while a page
   loads.
 - **Desktop menu as a sidebar** (`side-nav.tsx`, looks in `lib/nav.ts` and the
-  end of `globals.css`): Alt+M steps through the menu at the top and eight
+  end of `globals.css`): Alt+M steps through the menu at the top and twelve
   sidebars, Alt+Shift+M goes back, and typing "menu" in Ctrl+K lists them. The
   choice is a cookie, so it's per browser. Between 1024 and 1280 pixels a sidebar
-  is a strip of icons that opens under the mouse. The balance and the small
-  calendar (`side-peek.tsx`, `side-month.tsx`) are only read while that look is
-  chosen.
+  is a strip of icons that opens under the mouse. A look is a skin plus, for
+  some, something beside the pages: the balance (`side-peek.tsx`), this month
+  (`side-month.tsx`), budgets (`side-budgets.tsx`) or a field to add a cost
+  (`side-add.tsx`). Those figures are only read while such a look is chosen.
 - **Desktop menu** (`lg` and up, the default): the pages as one segmented control with the
   current one in the dark pill, and a round button with your initial
   (`account-menu.tsx`) for your name, the theme switch and logout.

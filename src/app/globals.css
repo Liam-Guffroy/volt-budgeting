@@ -815,6 +815,10 @@ html[data-dragging] * {
     --color-muted-foreground: var(--color-nav-foreground);
     --color-primary: var(--color-mint);
     --color-ring: var(--color-mint);
+    --color-card: var(--color-nav);
+    --color-primary-foreground: #0e241a;
+    --color-positive: #7fc4a0;
+    --color-negative: #f58b76;
     --pill: var(--color-nav-active);
     --pill-ink: var(--color-nav-active-foreground);
     background: var(--color-nav);
@@ -851,6 +855,8 @@ html[data-dragging] * {
     --color-muted-foreground: var(--color-hero-muted);
     --color-primary: var(--color-mint);
     --color-ring: var(--color-mint);
+    --color-positive: #b8e0c6;
+    --color-negative: #ffb9a8;
     background: var(--color-hero);
   }
   .sidenav[data-look="tabs"] nav {
@@ -888,15 +894,10 @@ html[data-dragging] * {
   }
 
   /* Met je saldo: no panel, big names on the page itself. */
-  .sidenav[data-look="saldo"] {
+  .sidenav[data-look="open"] {
     --pill: transparent;
     --pill-ink: var(--color-foreground);
     background: var(--color-background);
-  }
-
-  /* Met een kalender: white, with this month at the foot. */
-  .sidenav[data-look="maand"] {
-    border-right: 1px solid var(--color-border);
   }
 
   /* Tegels: every page a tile, two beside each other. */
@@ -971,52 +972,61 @@ html[data-dragging] * {
   .sidenav .sidenav-brand span + span {
     opacity: 1 !important;
   }
-  .sidenav[data-look="saldo"] .sidenav-peek {
+  .sidenav[data-peek="saldo"] .sidenav-peek {
     display: block;
     padding: 0 1.5rem 1.25rem;
     min-height: 9.5rem;
   }
-  .sidenav[data-look="saldo"] .sidenav-brand {
+  .sidenav[data-look="open"] .sidenav-brand {
     padding-left: 1.5rem;
   }
-  .sidenav[data-look="saldo"] :is(nav, .sidenav-foot) {
+  .sidenav[data-look="open"] :is(nav, .sidenav-foot) {
     padding-inline: 0.5625rem;
   }
-  .sidenav[data-look="saldo"] nav svg {
+  .sidenav[data-look="open"] nav svg {
     display: none;
   }
-  .sidenav[data-look="saldo"] nav ul:first-of-type .sidenav-row {
+  .sidenav[data-look="open"] nav ul:first-of-type .sidenav-row {
     font-family: var(--font-display);
     font-size: 1.1875rem;
   }
-  .sidenav[data-look="saldo"] nav .sidenav-row {
+  .sidenav[data-look="open"] nav .sidenav-row {
     height: 2.25rem;
   }
-  .sidenav[data-look="saldo"] nav .sidenav-row[aria-current] {
+  .sidenav[data-look="open"] nav .sidenav-row[aria-current] {
     font-weight: 700;
   }
-  .sidenav[data-look="saldo"] .sidenav-pill {
+  .sidenav[data-look="open"] .sidenav-pill {
     width: calc(100% - 1.125rem);
   }
 
-  .sidenav[data-look="maand"] .sidenav-peek {
+  .sidenav[data-peek="maand"] .sidenav-peek {
     display: block;
     min-height: 13.5rem;
     padding: 0.75rem 1.25rem 0.5rem;
   }
-  .sidenav[data-look="maand"] nav .sidenav-row {
+  .sidenav[data-peek="budget"] .sidenav-peek {
+    display: block;
+    min-height: 11.5rem;
+    padding: 0.75rem 1.25rem 0.5rem;
+  }
+  .sidenav[data-peek="snel"] .sidenav-peek {
+    display: block;
+    padding: 0 1.25rem 1.25rem;
+  }
+  .sidenav[data-peek] nav .sidenav-row {
     height: 2.25rem;
   }
-  /* Both leave less room: account, theme and logout share one line. */
-  .sidenav:is([data-look="saldo"], [data-look="maand"], [data-look="tegels"]) .sidenav-foot {
+  /* These leave less room: account, theme and logout share one line. */
+  .sidenav:is([data-peek], [data-look="tegels"]) .sidenav-foot {
     display: flex;
   }
-  .sidenav:is([data-look="saldo"], [data-look="maand"], [data-look="tegels"]) .sidenav-foot > .sidenav-row {
+  .sidenav:is([data-peek], [data-look="tegels"]) .sidenav-foot > .sidenav-row {
     flex: 1;
     min-width: 0;
     gap: 0.875rem;
   }
-  .sidenav:is([data-look="saldo"], [data-look="maand"], [data-look="tegels"]) .sidenav-foot button {
+  .sidenav:is([data-peek], [data-look="tegels"]) .sidenav-foot button {
     width: 3rem;
     flex-shrink: 0;
   }
@@ -1055,9 +1065,9 @@ html[data-dragging] * {
     border-radius: 1.125rem;
   }
 }
-/* No room for the month as well as every page. */
-@media (max-height: 719px) {
-  .sidenav[data-look="maand"] .sidenav-peek {
+/* No room for the month or budgets as well as every page. */
+@media (max-height: 743px) {
+  .sidenav:is([data-peek="maand"], [data-peek="budget"]) .sidenav-peek {
     display: none !important;
   }
 }

@@ -206,7 +206,7 @@ export function AgendaView({
                     {...about(day, list, total, left)}
                     style={{ background: heat(levels[day], true) }}
                     className={cn(
-                      "grid min-h-16 w-full grid-cols-[2.75rem_minmax(0,1fr)_auto] items-start gap-x-3 rounded-2xl p-2.5 text-left hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-[2.75rem_minmax(0,1fr)_8rem] sm:p-3",
+                      "grid min-h-16 w-full grid-cols-[2.75rem_minmax(0,1fr)_auto] items-start gap-x-3 rounded-2xl bg-foreground/[0.065] p-2.5 text-left hover:bg-foreground/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-[2.75rem_minmax(0,1fr)_8rem] sm:p-3",
                       day === picked && "bg-muted ring-2 ring-inset ring-primary",
                     )}
                   >
@@ -287,7 +287,7 @@ export function AgendaView({
                       {...about(day, list, total, left)}
                       style={{ background: heat(levels[day], true) }}
                       className={cn(
-                        "flex h-14 w-full flex-col rounded-xl p-1 text-left text-xs hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-32 sm:p-1.5",
+                        "flex h-14 w-full flex-col rounded-xl bg-foreground/[0.065] p-1 text-left text-xs hover:bg-foreground/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-32 sm:p-1.5",
                         day < today && !levels[day] && "text-muted-foreground",
                         day === picked && "bg-muted ring-2 ring-inset ring-primary",
                       )}

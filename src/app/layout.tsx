@@ -1,6 +1,8 @@
 import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Inter } from "next/font/google";
+import { cookies } from "next/headers";
+import { FOLD_COOKIE } from "@/lib/nav";
 import { THEME_COLORS } from "@/lib/theme";
 import { getAccount } from "@/lib/session";
 import { BottomNav } from "./bottom-nav";
@@ -51,6 +53,7 @@ export default async function RootLayout({
   children: React.ReactNode;
 }) {
   const account = await getAccount();
+  const folded = (await cookies()).get(FOLD_COOKIE)?.value === "1";
   return (
     <html
       lang="nl-BE"
@@ -68,6 +71,7 @@ export default async function RootLayout({
         {account ? (
           <SideNav
             key={account.id}
+            startFolded={folded}
             name={account.name}
             inHousehold={account.inHousehold}
             peek={

@@ -669,7 +669,8 @@ Small touches, following a set of design rules:
   `globals.css`): a green bar down the left. On top the linked account's balance
   and the next three costs or incomes (`side-peek.tsx`), then the pages, with the
   current one as a tab that runs into the page, and your account, the theme and
-  logout at the foot. Between 1024 and 1280 pixels it's a strip of icons that opens
+  logout at the foot. The button at the top, or Ctrl+B, folds it to its icons, so
+  no name or amount is in view; that's kept in a cookie. Between 1024 and 1280 pixels it's a strip of icons that opens
   under the mouse. It sits in the root layout, so it stays while a page loads.
 - **Date picker** (`date-picker.tsx`): every date field uses the same
   calendar in Volt's style instead of the browser's own: weeks start on

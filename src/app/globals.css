@@ -685,6 +685,7 @@ html[data-dragging] * {
   }
   body:has(.sidenav) #app-root {
     padding-left: var(--side);
+    transition: padding-left 200ms cubic-bezier(0.645, 0.045, 0.355, 1);
   }
 
   .sidenav {
@@ -714,6 +715,9 @@ html[data-dragging] * {
     line-height: 1.75rem;
     letter-spacing: -0.02em;
     color: var(--color-primary);
+  }
+  .sidenav-fold {
+    display: none;
   }
   .sidenav nav {
     position: relative;
@@ -814,7 +818,8 @@ html[data-dragging] * {
   .sidenav-peek {
     display: none;
   }
-
+}
+@media (min-width: 1024px) and (max-width: 1279.98px) {
   /* Icons only: open over the page under the mouse, or for the Tab key. */
   .sidenav:is(:hover, :has(:focus-visible)) {
     width: var(--wide);
@@ -822,18 +827,67 @@ html[data-dragging] * {
   .sidenav:hover {
     transition-delay: 80ms;
   }
-}
-@media (min-width: 1024px) and (max-width: 1279.98px) {
   /* The strip has room for the V. */
   .sidenav:not(:hover, :has(:focus-visible)) .sidenav-brand span + span {
     opacity: 0;
   }
 }
 @media (min-width: 1280px) {
-  body:has(.sidenav) {
+  body:has(.sidenav:not([data-folded])) {
     --side: var(--wide);
   }
-  .sidenav-peek:not(:empty) {
+  .sidenav-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-right: 0.75rem;
+  }
+  .sidenav-fold {
+    display: grid;
+    place-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    flex-shrink: 0;
+    border-radius: 0.75rem;
+    color: var(--color-muted-foreground);
+    transition: color 150ms ease-out;
+  }
+  .sidenav-fold:hover {
+    color: var(--color-foreground);
+    background: rgb(255 255 255 / 0.07);
+  }
+  .sidenav-fold:focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: -2px;
+  }
+  .sidenav[data-folded] .sidenav-top {
+    flex-direction: column;
+    padding: 0;
+  }
+  .sidenav[data-folded] .sidenav-brand {
+    padding: 1.25rem 0 0.25rem;
+  }
+  .sidenav[data-folded] .sidenav-brand span + span {
+    display: none;
+  }
+  .sidenav[data-folded] nav {
+    padding-top: 0.5rem;
+  }
+  .sidenav-tip {
+    position: fixed;
+    z-index: 41;
+    left: calc(4.5rem + 0.5rem);
+    translate: 0 -50%;
+    padding: 0.375rem 0.75rem;
+    border-radius: 0.625rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    white-space: nowrap;
+    pointer-events: none;
+    color: var(--color-background);
+    background: var(--color-foreground);
+  }
+  .sidenav:not([data-folded]) .sidenav-peek:not(:empty) {
     display: block;
     padding: 0 1.5rem 0.5rem;
   }
@@ -841,15 +895,15 @@ html[data-dragging] * {
     height: 2.25rem;
   }
   /* Account, theme and logout share one line. */
-  .sidenav-foot {
+  .sidenav:not([data-folded]) .sidenav-foot {
     display: flex;
   }
-  .sidenav-foot > .sidenav-row {
+  .sidenav:not([data-folded]) .sidenav-foot > .sidenav-row {
     flex: 1;
     min-width: 0;
     gap: 0.875rem;
   }
-  .sidenav .sidenav-foot button {
+  .sidenav:not([data-folded]) .sidenav-foot button {
     width: 3rem;
     flex-shrink: 0;
   }
@@ -861,6 +915,7 @@ html[data-dragging] * {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  body:has(.sidenav) #app-root,
   .sidenav,
   .sidenav nav[data-ready] .sidenav-pill {
     transition: none;

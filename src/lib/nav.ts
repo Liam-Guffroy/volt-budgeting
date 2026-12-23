@@ -19,6 +19,9 @@ export const PAGES = [
 
 export type PageKey = (typeof PAGES)[number]["key"];
 
+/** "1" while the sidebar is folded to its icons; per browser. */
+export const FOLD_COOKIE = "volt_menu_dicht";
+
 /** The sidebar's links, in groups that belong together. Account sits at its foot. */
 export const SIDE_GROUPS: PageKey[][] = [
   ["planner", "statistieken", "agenda", "jaar", "zoeken", "samen"],

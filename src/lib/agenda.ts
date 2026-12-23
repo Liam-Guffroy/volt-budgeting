@@ -93,6 +93,12 @@ export function buildAgenda(
   };
 }
 
+/** What a day adds or takes, goals aside: those are only aimed for. Null when nothing moves. */
+export function dayTotal(events: Pick<AgendaEvent, "amount" | "kind">[]): number | null {
+  const money = events.filter((e) => e.kind !== "goal");
+  return money.length > 0 ? money.reduce((t, e) => t + Math.round(e.amount * 100), 0) / 100 : null;
+}
+
 /** The Monday of the week a day is in. */
 export function weekStart(day: DayKey): DayKey {
   return addDays(day, -((new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7));

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useOptimistic, useRef, useState, useTransition } from "react";
 import { calm } from "../motion/calm";
 import { Card } from "@/components/ui/card";
-import type { AgendaEvent } from "@/lib/agenda";
+import { dayTotal, type AgendaEvent } from "@/lib/agenda";
 import { formatDay, formatEUR } from "@/lib/format";
 import type { DayKey } from "@/lib/month";
 import { heat, type Level } from "@/lib/spending";
@@ -18,6 +18,12 @@ import { PlanForm } from "./plan-form";
 
 const WEEKDAYS = ["ma", "di", "wo", "do", "vr", "za", "zo"];
 const whole = new Intl.NumberFormat("nl-BE", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
+const signed = (v: number) => (v > 0 ? "+" : "") + formatEUR(v);
+/** For a day in the month: no cents from 100 euros up, so it always fits. */
+const brief = (v: number) => (Math.abs(v) < 100 ? signed(v) : (v > 0 ? "+" : "") + whole.format(v));
+/** For a day on a phone: no euro sign and, from one euro up, no cents. */
+const tiny = (v: number) =>
+  (v > 0 ? "+" : "") + v.toLocaleString("nl-BE", { maximumFractionDigits: Math.abs(v) < 1 ? 2 : 0 });
 const longDay = new Intl.DateTimeFormat("nl-BE", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
 
 /** What is what: every kind has its colour, and its name in the day's list. */
@@ -163,7 +169,7 @@ export function AgendaView({
     grid.current?.querySelector<HTMLElement>(`[data-day="${to}"]`)?.focus();
   }
 
-  const about = (day: DayKey, list: AgendaEvent[], left: number | undefined) => ({
+  const about = (day: DayKey, list: AgendaEvent[], total: number | null, left: number | undefined) => ({
     type: "button" as const,
     "data-day": day,
     tabIndex: day === picked ? 0 : -1,
@@ -172,6 +178,7 @@ export function AgendaView({
     "aria-label": [
       formatDay(day, today),
       list.length > 0 ? `${list.length} ${list.length === 1 ? "post" : "posten"}` : "niets gepland",
+      total !== null ? `totaal ${signed(total)}` : "",
       left !== undefined ? `saldo ${formatEUR(left)}` : "",
     ]
       .filter(Boolean)
@@ -180,6 +187,7 @@ export function AgendaView({
   });
 
   const chosen = byDay.get(picked) ?? [];
+  const chosenTotal = dayTotal(chosen);
   const title = longDay.format(new Date(`${picked}T00:00:00Z`));
   const balance = balances[picked];
 
@@ -191,13 +199,14 @@ export function AgendaView({
             {days.map((day) => {
               const list = byDay.get(day) ?? [];
               const left = balances[day];
+              const total = dayTotal(list);
               return (
                 <li key={day}>
                   <button
-                    {...about(day, list, left)}
+                    {...about(day, list, total, left)}
                     style={{ background: heat(levels[day], true) }}
                     className={cn(
-                      "grid min-h-16 w-full grid-cols-[2.75rem_minmax(0,1fr)_auto] items-start gap-x-3 rounded-2xl p-2.5 text-left hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-[2.75rem_minmax(0,1fr)_6rem] sm:p-3",
+                      "grid min-h-16 w-full grid-cols-[2.75rem_minmax(0,1fr)_auto] items-start gap-x-3 rounded-2xl p-2.5 text-left hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-[2.75rem_minmax(0,1fr)_8rem] sm:p-3",
                       day === picked && "bg-muted ring-2 ring-inset ring-primary",
                     )}
                   >
@@ -232,16 +241,26 @@ export function AgendaView({
                       ))}
                       {list.length === 0 ? <span className="text-sm text-muted-foreground">Niets</span> : null}
                     </span>
-                    {left !== undefined ? (
+                    {total !== null || left !== undefined ? (
                       <span
                         className={cn(
-                          "text-right text-xs tabular-nums sm:col-span-1 sm:col-start-3 sm:mt-0 sm:self-center sm:text-sm",
-                          list.length > 0 ? "col-span-2 col-start-2 mt-1" : "self-center",
-                          left < 0 ? "font-medium text-[var(--color-negative)]" : !levels[day] && "text-muted-foreground",
+                          "flex items-baseline justify-between gap-3 text-right text-xs tabular-nums sm:col-span-1 sm:col-start-3 sm:mt-0 sm:flex-col sm:items-end sm:gap-0.5 sm:self-center",
+                          list.length > 0 ? "col-span-2 col-start-2 mt-1 px-2.5 sm:px-0" : "self-center",
                         )}
                       >
-                        <span className="sm:sr-only">Saldo </span>
-                        {formatEUR(left)}
+                        {left !== undefined ? (
+                          <span
+                            className={cn(
+                              "sm:order-last",
+                              left < 0 ? "font-medium text-[var(--color-negative)]" : !levels[day] && "text-muted-foreground",
+                            )}
+                          >
+                            Saldo {formatEUR(left)}
+                          </span>
+                        ) : null}
+                        {total !== null ? (
+                          <span className={cn("ml-auto text-sm font-semibold", totalColor(total, levels[day]))}>{signed(total)}</span>
+                        ) : null}
                       </span>
                     ) : null}
                   </button>
@@ -260,14 +279,15 @@ export function AgendaView({
               {days.map((day, i) => {
                 const list = byDay.get(day) ?? [];
                 const left = balances[day];
+                const total = dayTotal(list);
                 const short = left !== undefined && left < 0;
                 return (
                   <li key={day} className="min-w-0" style={i === 0 ? { gridColumnStart: lead + 1 } : undefined}>
                     <button
-                      {...about(day, list, left)}
+                      {...about(day, list, total, left)}
                       style={{ background: heat(levels[day], true) }}
                       className={cn(
-                        "flex h-14 w-full flex-col rounded-xl p-1 text-left text-xs hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-28 sm:p-1.5",
+                        "flex h-14 w-full flex-col rounded-xl p-1 text-left text-xs hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-32 sm:p-1.5",
                         day < today && !levels[day] && "text-muted-foreground",
                         day === picked && "bg-muted ring-2 ring-inset ring-primary",
                       )}
@@ -314,6 +334,26 @@ export function AgendaView({
                           <span className={cn("block px-1.5 text-[11px]", levels[day] ? "text-foreground" : "text-muted-foreground")}>+{list.length - CHIPS + 1}</span>
                         ) : null}
                       </span>
+                      {total !== null ? (
+                        <span
+                          className={cn(
+                            "mt-auto hidden w-full truncate text-right text-xs font-semibold tabular-nums sm:block",
+                            totalColor(total, levels[day]),
+                          )}
+                        >
+                          {brief(total)}
+                        </span>
+                      ) : null}
+                      {total !== null ? (
+                        <span
+                          className={cn(
+                            "w-full text-[10px] font-medium leading-4 tracking-tight tabular-nums sm:hidden",
+                            totalColor(total, levels[day]),
+                          )}
+                        >
+                          {tiny(total)}
+                        </span>
+                      ) : null}
                       <span aria-hidden className="mt-auto flex w-full flex-wrap gap-0.5 pb-0.5 sm:hidden">
                         {list.slice(0, 4).map((e) => (
                           <span key={e.key} className="size-1.5 rounded-full" style={{ background: KINDS[e.kind].color }} />
@@ -362,6 +402,12 @@ export function AgendaView({
             {chosen.map((e) => (
               <DayEvent key={e.key} event={e} today={today} />
             ))}
+            {chosenTotal !== null && chosen.length > 1 ? (
+              <li className="flex items-baseline justify-between gap-3 py-2.5 text-sm font-semibold">
+                <span>Totaal</span>
+                <span className={cn("tabular-nums", totalColor(chosenTotal))}>{signed(chosenTotal)}</span>
+              </li>
+            ) : null}
           </ul>
         ) : (
           <p className="mt-3 text-sm text-muted-foreground">
@@ -383,6 +429,10 @@ export function AgendaView({
     </div>
   );
 }
+
+/** Green for a day that adds money, unless the day has a colour of its own. */
+const totalColor = (total: number, level?: Level) =>
+  total > 0 && !level ? "text-[var(--color-positive)]" : "text-foreground";
 
 /** Whether the balance is what was, is or is expected. */
 const balanceVerb = (day: DayKey, today: DayKey) => (day < today ? "stond op" : day === today ? "staat op" : "komt op");

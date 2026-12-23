@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildAgenda, lowestWith, plannedDays, weekNumber, weekStart } from "../src/lib/agenda";
+import { buildAgenda, dayTotal, lowestWith, plannedDays, weekNumber, weekStart } from "../src/lib/agenda";
 import { monthBounds } from "../src/lib/month";
 import type { UpcomingInput } from "../src/lib/upcoming";
 import { takeDate } from "../src/lib/when";
@@ -18,6 +18,14 @@ const input: UpcomingInput = {
 const today = "2026-12-22";
 const goals = [{ id: 3, name: "Vakantie", target: 900, byDay: "2027-01-31" }];
 const has100 = () => 100;
+
+test("a day's total: costs against income, without goals", () => {
+  assert.equal(dayTotal([{ amount: 0.1, kind: "once" }, { amount: 0.2, kind: "once" }]), 0.3);
+  assert.equal(dayTotal([{ amount: 2000, kind: "income" }, { amount: -700.5, kind: "fixed" }]), 1299.5);
+  assert.equal(dayTotal([{ amount: -50, kind: "move" }, { amount: 900, kind: "goal" }]), -50);
+  assert.equal(dayTotal([{ amount: 900, kind: "goal" }]), null);
+  assert.equal(dayTotal([]), null);
+});
 
 test("this month: all of it on the calendar, only what's left to come adds up", () => {
   const a = buildAgenda(input, goals, monthBounds("2026-12"), today, has100);

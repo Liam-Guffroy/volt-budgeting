@@ -26,14 +26,18 @@ const tiny = (v: number) =>
   (v > 0 ? "+" : "") + v.toLocaleString("nl-BE", { maximumFractionDigits: Math.abs(v) < 1 ? 2 : 0 });
 const longDay = new Intl.DateTimeFormat("nl-BE", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
 
-/** What is what: every kind has its colour, and its name in the day's list. */
+/** What is what: every kind has its colour, and its name in the day's list. All income is green. */
 export const KINDS = {
   income: { label: "Vast inkomen", color: "var(--color-chart-4)" },
   fixed: { label: "Vaste kost", color: "var(--color-chart-1)" },
-  once: { label: "Eenmalig", color: "var(--color-chart-2)" },
+  extra: { label: "Eenmalig", color: "var(--color-chart-4)" },
+  once: { label: "Eenmalige kost", color: "var(--color-chart-2)" },
   move: { label: "Overschrijving", color: "var(--color-chart-3)" },
   goal: { label: "Spaardoel", color: "var(--color-chart-5)" },
 } as const;
+
+export const kindOf = (e: Pick<AgendaEvent, "kind" | "once">): keyof typeof KINDS =>
+  e.once?.type === "income" ? "extra" : e.kind;
 
 /** How many entries fit in a day before "+2". */
 const CHIPS = 3;
@@ -78,7 +82,7 @@ export function AgendaView({
   for (const e of events) byDay.set(e.day, [...(byDay.get(e.day) ?? []), e]);
   // Monday first: getUTCDay() counts from Sunday.
   const lead = (new Date(`${days[0]}T00:00:00Z`).getUTCDay() + 6) % 7;
-  const used = new Set(events.map((e) => e.kind));
+  const used = new Set(events.map(kindOf));
 
   function move(event: AgendaEvent, to: DayKey, back = false) {
     if (!event.once || event.day === to) return;
@@ -233,7 +237,7 @@ export function AgendaView({
                             "flex items-baseline justify-between gap-3 rounded-lg px-2.5 py-1.5 text-sm text-foreground",
                             e.once && "cursor-grab select-none",
                           )}
-                          style={{ background: `color-mix(in oklab, ${KINDS[e.kind].color} 24%, var(--color-card))` }}
+                          style={{ background: `color-mix(in oklab, ${KINDS[kindOf(e)].color} 24%, var(--color-card))` }}
                         >
                           <span className="truncate">{e.name}</span>
                           <span className="shrink-0 font-medium tabular-nums">{formatEUR(e.amount)}</span>
@@ -325,7 +329,7 @@ export function AgendaView({
                               "block truncate rounded-md px-1.5 py-0.5 text-[11px] leading-4 text-foreground",
                               e.once && "cursor-grab select-none",
                             )}
-                            style={{ background: `color-mix(in oklab, ${KINDS[e.kind].color} 24%, var(--color-card))` }}
+                            style={{ background: `color-mix(in oklab, ${KINDS[kindOf(e)].color} 24%, var(--color-card))` }}
                           >
                             {e.name}
                           </span>
@@ -356,7 +360,7 @@ export function AgendaView({
                       ) : null}
                       <span aria-hidden className="mt-auto flex w-full flex-wrap gap-0.5 pb-0.5 sm:hidden">
                         {list.slice(0, 4).map((e) => (
-                          <span key={e.key} className="size-1.5 rounded-full" style={{ background: KINDS[e.kind].color }} />
+                          <span key={e.key} className="size-1.5 rounded-full" style={{ background: KINDS[kindOf(e)].color }} />
                         ))}
                       </span>
                       {short ? (
@@ -372,15 +376,16 @@ export function AgendaView({
 
         <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 px-1.5 text-xs text-muted-foreground">
           {(Object.keys(KINDS) as (keyof typeof KINDS)[])
-            .filter((k) => used.has(k))
+            // Both incomes share a colour, so they share a line here.
+            .filter((k) => (k === "income" ? used.has("income") || used.has("extra") : k !== "extra" && used.has(k)))
             .map((k) => (
               <span key={k} className="flex items-center gap-1.5">
                 <span aria-hidden className="size-2.5 rounded-[3px]" style={{ background: KINDS[k].color }} />
-                {KINDS[k].label}
+                {k === "income" ? "Inkomen" : KINDS[k].label}
               </span>
             ))}
           {days.some((d) => levels[d]) ? <HeatLegend soft /> : null}
-          {used.has("once") ? (
+          {used.has("once") || used.has("extra") ? (
             <span className="hidden lg:pointer-fine:inline">Sleep een eenmalige post naar een andere dag om hem te verplaatsen.</span>
           ) : null}
         </div>

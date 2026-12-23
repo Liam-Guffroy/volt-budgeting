@@ -17,7 +17,7 @@ import {
 } from "../actions";
 import { DatePicker } from "../date-picker";
 import { UndoDeleteForm } from "../undo-delete-form";
-import { KINDS } from "./agenda-view";
+import { KINDS, kindOf } from "./agenda-view";
 
 const initial: FormState = {};
 
@@ -66,13 +66,13 @@ export function DayEvent({ event: e, today }: { event: AgendaEvent; today: DayKe
 
   return (
     <li className="flex items-center gap-2 py-2.5">
-      <span aria-hidden className="size-2.5 shrink-0 rounded-[3px]" style={{ background: KINDS[e.kind].color }} />
+      <span aria-hidden className="size-2.5 shrink-0 rounded-[3px]" style={{ background: KINDS[kindOf(e)].color }} />
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-medium" title={e.name}>
           {e.name}
         </p>
         <p className="text-xs text-muted-foreground">
-          {e.once && e.day > today ? "Gepland" : KINDS[e.kind].label}
+          {e.once && e.day > today ? "Gepland" : KINDS[kindOf(e)].label}
         </p>
       </div>
       <p

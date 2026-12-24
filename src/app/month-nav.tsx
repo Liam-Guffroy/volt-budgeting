@@ -9,17 +9,17 @@ import { MonthPicker } from "./month-picker";
  * Month switcher. Plain links (not client state) so each month is a real URL —
  * shareable, bookmarkable, and back/forward works. The month in the middle
  * opens a picker for months further away. `basePath` is the page the links
- * stay on ("/" for the planner, "/statistieken" for the statistics).
+ * stay on ("/planner" for the planner, "/statistieken" for the statistics).
  *
  * "Back to this month" lives in the picker and in the page header, which
  * stays in view while scrolling.
  */
 export function MonthNav({
   month,
-  basePath = "/",
+  basePath,
 }: {
   month: MonthKey;
-  basePath?: string;
+  basePath: string;
 }) {
   return (
     <div className="flex items-center gap-2">

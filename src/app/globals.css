@@ -953,7 +953,7 @@ html[data-dragging] * {
   }
 }
 /* A low window keeps the balance and every page, not what comes next. */
-@media (max-height: 719px) {
+@media (max-height: 819px) {
   .sidenav-peek ul {
     display: none;
   }

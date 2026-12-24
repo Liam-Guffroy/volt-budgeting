@@ -40,7 +40,7 @@ export default function PageError({
         </Button>
         {/* A full page load, in case the app itself is stuck. */}
         <a href="/" className={buttonVariants({ variant: "outline" })}>
-          Naar de planner
+          Naar vandaag
         </a>
       </div>
       {error.digest ? (

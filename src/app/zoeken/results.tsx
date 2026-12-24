@@ -58,7 +58,7 @@ export function Results({
           <div className="mb-2 flex items-baseline justify-between gap-3">
             <h2 className="font-display text-lg font-bold">{formatMonth(month)}</h2>
             <Link
-              href={`/?month=${month}`}
+              href={`/planner?month=${month}`}
               prefetch={false}
               className="hit-lg text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
             >

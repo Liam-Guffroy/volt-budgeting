@@ -1,9 +1,12 @@
 /** The pages, shared by the header, the sidebar, the phone's drawer and Ctrl+K. */
 
 export const PAGES = [
-  { key: "planner", href: "/", label: "Planner" },
+  { key: "vandaag", href: "/", label: "Vandaag" },
   { key: "statistieken", href: "/statistieken", label: "Statistieken" },
   { key: "agenda", href: "/agenda", label: "Agenda" },
+  { key: "taken", href: "/taken", label: "Taken" },
+  { key: "verjaardagen", href: "/verjaardagen", label: "Verjaardagen" },
+  { key: "planner", href: "/planner", label: "Planner" },
   { key: "jaar", href: "/jaar", label: "Jaar" },
   { key: "zoeken", href: "/zoeken", label: "Zoeken" },
   { key: "samen", href: "/samen", label: "Samen" },
@@ -24,7 +27,8 @@ export const FOLD_COOKIE = "volt_menu_dicht";
 
 /** The sidebar's links, in groups that belong together. Account sits at its foot. */
 export const SIDE_GROUPS: PageKey[][] = [
-  ["planner", "statistieken", "agenda", "jaar", "zoeken", "samen"],
+  ["vandaag", "agenda", "taken", "verjaardagen"],
+  ["planner", "statistieken", "jaar", "zoeken", "samen"],
   ["beleggen", "vermogen"],
   ["categorieen", "inlezen", "gegevens"],
 ];

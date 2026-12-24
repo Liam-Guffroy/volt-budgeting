@@ -1,5 +1,6 @@
 import { formatDay, formatEUR } from "./format";
 import type { DayKey } from "./month";
+import { isDone, type DayPlan, type Task } from "./plans";
 import type { UpcomingItem } from "./upcoming";
 import { addDays } from "./wealth-rules";
 
@@ -14,6 +15,8 @@ export interface ReminderSettings {
   belowZero: boolean;
   /** Sunday evening's summary. */
   weekly: boolean;
+  /** Today's appointments, tasks and birthdays. */
+  plans: boolean;
 }
 
 export const DEFAULT_REMINDERS: ReminderSettings = {
@@ -22,6 +25,7 @@ export const DEFAULT_REMINDERS: ReminderSettings = {
   incomes: false,
   belowZero: true,
   weekly: true,
+  plans: true,
 };
 
 export const DAYS_BEFORE = {
@@ -86,6 +90,8 @@ export function buildReminder({
   const from = next > today ? next : today;
   const due = items.filter(
     (i) =>
+      // Tasks and presents are in the day's own message.
+      i.kind !== "plan" &&
       i.day >= from &&
       i.day <= to &&
       (i.amount < 0 ? -i.amount >= settings.minAmount : i.amount > 0 && settings.incomes),
@@ -134,6 +140,32 @@ export function buildReminder({
       remindedThrough: state.remindedThrough && state.remindedThrough > to ? state.remindedThrough : to,
       warnedFor: warn ? below.day : below === null && balance !== null && balance >= 0 ? null : state.warnedFor,
     },
+  };
+}
+
+/** How long before a birthday it's mentioned, to find a present. */
+export const BIRTHDAY_AHEAD = 7;
+
+/**
+ * What the day holds: `day` is today's plans, `late` the open tasks from
+ * before, `soon` the birthdays a week away. Null on an empty day.
+ */
+export function buildDay({ day, late, soon }: { day: DayPlan[]; late: Task[]; soon: DayPlan[] }): Reminder | null {
+  const lines = day.flatMap((p) => {
+    if (p.kind === "birthday") return [p.age ? `${p.birthday.name} wordt ${p.age}` : `${p.birthday.name} is jarig`];
+    if (p.kind === "task") return isDone(p.task) ? [] : [p.task.title];
+    const { title, time, place } = p.appointment;
+    return [`${time ? `${time} ` : ""}${title}${place ? `, ${place}` : ""}`];
+  });
+  if (late.length > 0) lines.push(late.length === 1 ? `Nog te doen: ${late[0].title}` : `Nog ${late.length} taken van eerder`);
+  for (const p of soon) if (p.kind === "birthday") lines.push(`Over een week is ${p.birthday.name} jarig`);
+  if (lines.length === 0) return null;
+  const shown = lines.length > LINES + 1 ? lines.slice(0, LINES) : lines;
+  const rest = lines.length - shown.length;
+  return {
+    title: lines.length === 1 ? `Vandaag: ${lines[0]}` : `Vandaag staan er ${lines.length} dingen op je planning`,
+    body: lines.length === 1 ? "Tik om je dag te bekijken." : [...shown, ...(rest > 0 ? [`en nog ${rest} andere`] : [])].join("\n"),
+    url: "/",
   };
 }
 

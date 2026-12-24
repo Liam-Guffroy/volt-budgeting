@@ -1,6 +1,7 @@
 import type { AgendaEvent } from "./agenda";
 import { formatEUR } from "./format";
 import type { DayKey } from "./month";
+import { isDone, planCost, planName, type DayPlan } from "./plans";
 import { addDays } from "./wealth-rules";
 
 /** The agenda as a calendar other apps can follow (RFC 5545): pure. */
@@ -11,6 +12,7 @@ const LABELS: Record<AgendaEvent["kind"], string> = {
   once: "Eenmalig",
   move: "Overschrijving",
   goal: "Spaardoel",
+  plan: "Gepland",
 };
 
 const escape = (s: string) => s.replace(/[\\;,]/g, "\\$&").replace(/\r?\n/g, "\\n").replace(/[\u0000-\u001f]/g, " ");
@@ -41,13 +43,50 @@ function hash(text: string): string {
   return h.toString(36);
 }
 
+/** A Belgian time on a day, in UTC as calendars want it. */
+export function utcStamp(day: DayKey, time: string): string {
+  const wall = Date.parse(`${day}T${time}:00Z`);
+  const inBrussels = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Brussels", dateStyle: "short", timeStyle: "medium" });
+  // What the clock shows at that moment in UTC gives the offset; once more for the days it changes.
+  let at = wall;
+  for (let i = 0; i < 2; i++) at -= Date.parse(inBrussels.format(at).replace(" ", "T") + "Z") - wall;
+  return new Date(at).toISOString().replace(/[-:]|\.\d+/g, "");
+}
+
+/** An hour later when no end was given, but never past midnight. */
+const endOf = (time: string) => (time >= "23:00" ? "23:59" : `${String(Number(time.slice(0, 2)) + 1).padStart(2, "0")}${time.slice(2)}`);
+
+const DETAILS = { task: "Taak", appointment: "Afspraak", birthday: "Verjaardag" } as const;
+
+/** A plan as an event. Only appointments with a time make you look busy. */
+function planLines(p: DayPlan, amounts: boolean, stamp: string, site: string): string[] {
+  const cost = amounts ? planCost(p) : null;
+  const a = p.kind === "appointment" ? p.appointment : null;
+  const title = p.kind === "birthday" ? `${p.birthday.name} jarig${p.age ? ` (${p.age})` : ""}` : planName(p);
+  const note = p.kind === "task" ? p.task.note : a?.note;
+  return [
+    "BEGIN:VEVENT",
+    `UID:${hash(p.key)}@volt`,
+    `DTSTAMP:${stamp}`,
+    ...(a?.time
+      ? [`DTSTART:${utcStamp(p.day, a.time)}`, `DTEND:${utcStamp(p.day, a.endTime ?? endOf(a.time))}`]
+      : [`DTSTART;VALUE=DATE:${compact(p.day)}`, `DTEND;VALUE=DATE:${compact(addDays(p.day, 1))}`]),
+    `SUMMARY:${escape(cost !== null ? `${title} ${formatEUR(-cost)}` : title)}`,
+    `DESCRIPTION:${escape([DETAILS[p.kind], note].filter(Boolean).join("\n"))}`,
+    ...(a?.place ? [`LOCATION:${escape(a.place)}`] : []),
+    `URL:${site}/agenda?dag=${p.day}`,
+    `TRANSP:${a?.time ? "OPAQUE" : "TRANSPARENT"}`,
+    "END:VEVENT",
+  ];
+}
+
 /**
- * Every event is a whole day that doesn't make you look busy. Ids stay the
+ * Money is a whole day that doesn't make you look busy. Ids stay the
  * same from one fetch to the next, so apps change an event instead of adding it again.
  */
 export function buildCalendar(
   events: AgendaEvent[],
-  { amounts, site, now }: { amounts: boolean; site: string; now: Date },
+  { amounts, site, now, plans = [] }: { amounts: boolean; site: string; now: Date; plans?: DayPlan[] },
 ): string {
   const stamp = now.toISOString().replace(/[-:]|\.\d+/g, "");
   const seen = new Map<string, number>();
@@ -61,6 +100,9 @@ export function buildCalendar(
     "REFRESH-INTERVAL;VALUE=DURATION:PT6H",
     "X-PUBLISHED-TTL:PT6H",
   ];
+  for (const p of plans) {
+    if (p.kind !== "task" || !isDone(p.task)) lines.push(...planLines(p, amounts, stamp, site));
+  }
   for (const e of [...events].sort((a, b) => a.day.localeCompare(b.day))) {
     // Two of the same on one day are told apart by their order.
     const same = e.once ? e.key : `${e.kind}|${e.name}|${e.day}`;

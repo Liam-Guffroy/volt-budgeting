@@ -6,8 +6,10 @@ import { db } from "@/db";
 import { savingsGoals } from "@/db/schema";
 import { buildAgenda, weekNumber, weekStart } from "@/lib/agenda";
 import { formatDay, formatEUR } from "@/lib/format";
+import { loadPlans } from "@/lib/load-plans";
 import { loadMoneyAhead } from "@/lib/money-ahead";
 import { isDayKey, monthBounds, monthText, todayKey, toMonth, type DayKey } from "@/lib/month";
+import { plansBetween } from "@/lib/plans";
 import { requireUser } from "@/lib/session";
 import { spendingLevels, weekdayAverages } from "@/lib/spending";
 import { loadSpent } from "@/lib/spent";
@@ -25,7 +27,7 @@ import { YearView } from "./year-view";
 export const metadata: Metadata = { title: "Agenda — Volt" };
 
 /**
- * A week, a month or a year on a calendar: fixed costs, incomes, automatic transfers, goals and
+ * A week, a month or a year on a calendar: appointments, tasks, birthdays, fixed costs, incomes, automatic transfers, goals and
  * everything entered or planned by hand, with the balance each day leaves.
  * Something planned is an ordinary one-time entry on a later day, so it counts
  * in its month on every other page too.
@@ -52,12 +54,13 @@ export default async function AgendaPage({
   const yearStart = `${first.slice(0, 4)}-01-01`;
   const yearEnd = `${last.slice(0, 4)}-12-31`;
   const spentThrough = yearEnd < today ? yearEnd : today;
-  const [{ input, account, balanceOn }, goals, totals] = await Promise.all([
+  const [{ input, account, balanceOn }, goals, totals, allPlans] = await Promise.all([
     loadMoneyAhead(userId, from, addDays(last, 35)),
     db.select().from(savingsGoals).where(eq(savingsGoals.userId, userId)),
     first > today
       ? {}
       : loadSpent(userId, yearStart, spentThrough),
+    loadPlans(userId),
   ]);
   const levels = spendingLevels(totals);
   const firstSpent = Object.keys(totals)[0];
@@ -70,6 +73,7 @@ export default async function AgendaPage({
     balanceOn,
   );
 
+  const plans = plansBetween(allPlans, first, last);
   const finished = last < today;
   const isCurrent = first <= today && today <= last;
   // Where another view opens: today when it's on screen.
@@ -144,7 +148,7 @@ export default async function AgendaPage({
         </div>
 
         {mode === "jaar" ? (
-          <YearView year={year} today={today} events={events} balances={balances} levels={levels} />
+          <YearView year={year} today={today} events={events} planned={plans.map((p) => p.day)} balances={balances} levels={levels} />
         ) : (
           <AgendaView
             key={first + mode}
@@ -152,6 +156,7 @@ export default async function AgendaPage({
             days={days}
             today={today}
             events={events}
+            plans={plans}
             balances={balances}
             levels={levels}
             account={account?.name ?? null}
@@ -166,7 +171,7 @@ export default async function AgendaPage({
         {mode === "maand" && events.length > 0 ? (
           <FoldCard
             id="agenda-lijst"
-            title={`Alles in ${label}`}
+            title={`Kosten en inkomsten in ${label}`}
             summary={`${events.length} ${events.length === 1 ? "post" : "posten"}`}
           >
             <ol className="divide-y divide-border">
@@ -210,7 +215,7 @@ export default async function AgendaPage({
           </Hint>
         ) : null}
         {undated > 0 ? (
-          <Hint href="/#terugkerende-kosten" action="Dag invullen">
+          <Hint href="/planner#terugkerende-kosten" action="Dag invullen">
             {undated} {undated === 1 ? "vaste post heeft" : "vaste posten hebben"} nog geen dag en{" "}
             {undated === 1 ? "staat" : "staan"} hier niet bij.
           </Hint>

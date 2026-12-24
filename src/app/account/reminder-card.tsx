@@ -21,7 +21,7 @@ export async function ReminderCard({ userId }: { userId: number }) {
     <FoldCard
       id="herinneringen"
       title="Herinneringen"
-      description="’s Ochtends tussen 7 en 9 een melding op je gsm of computer als er iets aankomt, en op zondagavond hoe je week was."
+      description="’s Ochtends tussen 7 en 9 een melding op je gsm of computer met wat er die dag is en wat er afgaat, en op zondagavond hoe je week was."
       summary={devices.length > 0 ? "Aan" : "Uit"}
     >
       <DeviceSwitch publicKey={pushKeys().publicKey} devices={devices} />
@@ -33,6 +33,7 @@ export async function ReminderCard({ userId }: { userId: number }) {
             incomes: settings.incomes,
             belowZero: settings.belowZero,
             weekly: settings.weekly,
+            plans: settings.plans,
           }}
         />
       ) : null}

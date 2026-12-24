@@ -195,7 +195,7 @@ export async function addIncome(_prev: FormState, formData: FormData): Promise<F
     await tx.insert(fixedIncomes).values({ userId, ...parsed.data, amount: parsed.data.amount.toFixed(2) });
     await syncIncome(tx, userId);
   });
-  revalidatePath("/");
+  revalidatePath("/", "layout");
   return { ok: true };
 }
 
@@ -220,7 +220,7 @@ export async function updateIncome(_prev: FormState, formData: FormData): Promis
     return row;
   });
   if (after && after.payDay !== before.payDay) await moveIncome(userId, after, before.amount);
-  revalidatePath("/");
+  revalidatePath("/", "layout");
   return { ok: true };
 }
 
@@ -238,7 +238,7 @@ export async function deleteIncome(formData: FormData): Promise<string | null> {
     if (gone) await syncIncome(tx, userId);
     return gone;
   });
-  revalidatePath("/");
+  revalidatePath("/", "layout");
   return row ? undoToken(userId, "fixedIncome", row) : null;
 }
 
@@ -275,7 +275,7 @@ export async function addExpense(
     position: next,
   });
 
-  revalidatePath("/");
+  revalidatePath("/", "layout");
   return { ok: true };
 }
 
@@ -324,7 +324,7 @@ export async function updateExpense(
     await moveCost(userId, after, before.amount);
   }
 
-  revalidatePath("/");
+  revalidatePath("/", "layout");
   return { ok: true };
 }
 
@@ -349,7 +349,7 @@ export async function setReserveBalance(
       set: { reserveBalance: value },
     });
 
-  revalidatePath("/");
+  revalidatePath("/", "layout");
   return { ok: true };
 }
 
@@ -396,7 +396,7 @@ export async function moveExpense(formData: FormData): Promise<void> {
     }
   });
 
-  revalidatePath("/");
+  revalidatePath("/", "layout");
 }
 
 /**
@@ -420,7 +420,7 @@ export async function deleteExpense(formData: FormData): Promise<string | null> 
     .delete(expenses)
     .where(and(eq(expenses.id, id.data.id), eq(expenses.userId, userId)))
     .returning();
-  revalidatePath("/");
+  revalidatePath("/", "layout");
   return row ? undoToken(userId, "expense", row, rule) : null;
 }
 
@@ -433,7 +433,7 @@ export async function restoreDeleted(token: string): Promise<boolean> {
   await ensureSnapshots(userId);
   const ok = await restoreFromToken(userId, token);
   if (ok) await db.transaction((tx) => syncIncome(tx, userId));
-  revalidatePath("/");
+  revalidatePath("/", "layout");
   return ok;
 }
 
@@ -448,7 +448,7 @@ export async function refreezeMonth(formData: FormData): Promise<void> {
   if (!isMonthKey(month)) return;
 
   await refreeze(userId, month);
-  revalidatePath("/");
+  revalidatePath("/", "layout");
 }
 
 /** Add a one-off cost to a specific month. */
@@ -474,7 +474,7 @@ export async function addOneTimeExpense(
     shared: formData.get("shared") === "on",
   });
 
-  revalidatePath("/");
+  revalidatePath("/", "layout");
   return { ok: true, notice: await budgetNotice(userId, parsed.data.month, parsed.data.name) };
 }
 
@@ -557,7 +557,7 @@ export async function updateOneTimeExpense(
       and(eq(oneTimeExpenses.id, id.data.id), eq(oneTimeExpenses.userId, userId)),
     );
 
-  revalidatePath("/");
+  revalidatePath("/", "layout");
   return { ok: true };
 }
 
@@ -573,7 +573,7 @@ export async function deleteOneTimeExpense(formData: FormData): Promise<string |
       and(eq(oneTimeExpenses.id, id.data.id), eq(oneTimeExpenses.userId, userId)),
     )
     .returning();
-  revalidatePath("/");
+  revalidatePath("/", "layout");
   return row ? undoToken(userId, "oneTimeExpense", row) : null;
 }
 
@@ -599,7 +599,7 @@ export async function addOneTimeIncome(
     amount: parsed.data.amount.toFixed(2),
   });
 
-  revalidatePath("/");
+  revalidatePath("/", "layout");
   return { ok: true };
 }
 
@@ -633,7 +633,7 @@ export async function updateOneTimeIncome(
       and(eq(oneTimeIncomes.id, id.data.id), eq(oneTimeIncomes.userId, userId)),
     );
 
-  revalidatePath("/");
+  revalidatePath("/", "layout");
   return { ok: true };
 }
 
@@ -649,7 +649,7 @@ export async function deleteOneTimeIncome(formData: FormData): Promise<string | 
       and(eq(oneTimeIncomes.id, id.data.id), eq(oneTimeIncomes.userId, userId)),
     )
     .returning();
-  revalidatePath("/");
+  revalidatePath("/", "layout");
   return row ? undoToken(userId, "oneTimeIncome", row) : null;
 }
 
@@ -684,7 +684,7 @@ export async function saveBudget(
       set: { amount: value, name: parsed.data.name },
     });
 
-  revalidatePath("/");
+  revalidatePath("/", "layout");
   return { ok: true };
 }
 
@@ -698,7 +698,7 @@ export async function deleteBudget(formData: FormData): Promise<string | null> {
     .delete(budgets)
     .where(and(eq(budgets.id, id.data.id), eq(budgets.userId, userId)))
     .returning();
-  revalidatePath("/");
+  revalidatePath("/", "layout");
   return row ? undoToken(userId, "budget", row) : null;
 }
 
@@ -758,7 +758,7 @@ export async function addQuickAdd(
     frequency: kind === "recurring" ? parsed.data.frequency : null,
   });
 
-  revalidatePath("/");
+  revalidatePath("/", "layout");
   return { ok: true };
 }
 
@@ -771,7 +771,7 @@ export async function deleteQuickAdd(formData: FormData): Promise<void> {
   await db
     .delete(quickAdds)
     .where(and(eq(quickAdds.id, id.data.id), eq(quickAdds.userId, userId)));
-  revalidatePath("/");
+  revalidatePath("/", "layout");
 }
 
 /** Hide a built-in quick-add for this account. Hiding twice is a no-op. */
@@ -788,7 +788,7 @@ export async function hideQuickAdd(formData: FormData): Promise<void> {
     .insert(hiddenQuickAdds)
     .values({ userId, kind: parsed.data.kind, name: parsed.data.name })
     .onConflictDoNothing();
-  revalidatePath("/");
+  revalidatePath("/", "layout");
 }
 
 /** Bring a hidden built-in quick-add back. */
@@ -810,7 +810,7 @@ export async function restoreQuickAdd(formData: FormData): Promise<void> {
         eq(hiddenQuickAdds.name, parsed.data.name),
       ),
     );
-  revalidatePath("/");
+  revalidatePath("/", "layout");
 }
 
 /**
@@ -834,7 +834,7 @@ export async function setListSort(formData: FormData): Promise<void> {
     maxAge: 60 * 60 * 24 * 365,
     sameSite: "lax",
   });
-  revalidatePath("/");
+  revalidatePath("/", "layout");
 }
 
 const layoutSchema = z.discriminatedUnion("op", [
@@ -874,7 +874,7 @@ export async function updatePlannerLayout(formData: FormData): Promise<void> {
     .values({ userId, plannerLayout: next })
     .onConflictDoUpdate({ target: settings.userId, set: { plannerLayout: next } });
 
-  revalidatePath("/");
+  revalidatePath("/", "layout");
 }
 
 export async function logout(): Promise<void> {
@@ -892,7 +892,7 @@ export async function dismissRecap(formData: FormData): Promise<void> {
     maxAge: 60 * 60 * 24 * 365,
     sameSite: "lax",
   });
-  revalidatePath("/");
+  revalidatePath("/", "layout");
 }
 
 // ── Categories ──────────────────────────────────────────────────────────

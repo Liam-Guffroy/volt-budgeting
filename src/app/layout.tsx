@@ -25,8 +25,8 @@ const bricolage = Bricolage_Grotesque({
 });
 
 export const metadata: Metadata = {
-  title: "Volt — budgetplanner",
-  description: "Wat houd ik over, en hoeveel moet ik reserveren?",
+  title: "Volt",
+  description: "Je dag, je taken en je geld op één plek.",
   applicationName: "Volt",
   // iOS: open full-screen from the home screen, under the name "Volt". The
   // manifest (manifest.ts) and the touch icon (apple-icon.png) are linked by

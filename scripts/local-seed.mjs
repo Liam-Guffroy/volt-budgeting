@@ -209,6 +209,23 @@ await insert("wealth_rules", [
   { user_id: me.id, name: "Pensioensparen", expense_id: cost.id, from_account_id: current.id, to_account_id: pension.id, amount: 89.5, frequency: "monthly", start_day: day(11, 1), booked_through: day(12, 28) },
   { user_id: me.id, name: "Sparen", expense_id: null, from_account_id: current.id, to_account_id: saving.id, amount: 185, frequency: "monthly", start_day: day(0, 2), booked_through: day(1, 28) },
 ]);
+const ahead = (n) => iso(new Date(Date.parse(today) + n * 86400000));
+const task = (title, due, more = {}) => ({ user_id: me.id, title, due_day: due, anchor_day: due, repeat: null, amount: null, note: null, ...more });
+await insert("tasks", [
+  task("Factuur poetshulp nakijken", ahead(-3)),
+  task("Ketting smeren", today, { repeat: "monthly" }),
+  task("Oma bellen", today),
+  task("Nieuwe banden moto", ahead(4), { amount: 180 }),
+  task("Kelder opruimen", null, { note: "Eerst de rekken" }),
+]);
+const visit = (title, d, time, more = {}) => ({ user_id: me.id, title, day: d, time, end_time: null, place: null, repeat: null, ...more });
+await insert("appointments", [
+  visit("Tandarts", today, "14:00", { end_time: "14:30", place: "Stationsstraat 12" }),
+  visit("Badminton", ahead(-7), "20:00", { repeat: "weekly", place: "Sporthal" }),
+  visit("Verlof", ahead(5), null),
+]);
+const born = (name, n, year, gift) => ({ user_id: me.id, name, month: Number(ahead(n).slice(5, 7)), day_of_month: Number(ahead(n).slice(8)), year, gift_amount: gift });
+await insert("birthdays", [born("Sofie", 0, 1996, null), born("Mama", 12, 1968, 50), born("Jonas", 90, null, null)]);
 await db.query("commit");
 db.release();
 await pool.end();

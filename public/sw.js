@@ -37,7 +37,7 @@ const OFFLINE_PAGE = `<!doctype html><html lang="nl-BE"><head><meta charset="utf
 h1{color:#1f5e45;font-size:1.5rem;margin:0 0 .5rem}p{color:#5b6560;max-width:22rem;line-height:1.5}a{color:#1f5e45}
 @media (prefers-color-scheme:dark){body{background:#111315;color:#eceef0}h1,a{color:#7fc4a0}p{color:#a2a8ae}}</style></head>
 <body><main><h1>Je bent offline</h1><p>Deze pagina was nog niet bewaard op dit toestel. Pagina’s die je al eens opende, werken wel zonder verbinding.</p>
-<p><a href="/">Naar de planner</a></p></main></body></html>`;
+<p><a href="/">Naar vandaag</a></p></main></body></html>`;
 
 self.addEventListener("fetch", (event) => {
   const request = event.request;

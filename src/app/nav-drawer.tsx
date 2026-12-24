@@ -5,13 +5,16 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   BarChart3,
+  Cake,
   CalendarDays,
   LayoutGrid,
   Download,
   FileUp,
+  House,
   UserRound,
   Landmark,
   LineChart,
+  ListTodo,
   LogOut,
   Search,
   ShieldCheck,
@@ -34,6 +37,9 @@ export interface NavPage {
 }
 
 export const ICONS: Record<PageKey, React.ComponentType<{ className?: string }>> = {
+  vandaag: House,
+  taken: ListTodo,
+  verjaardagen: Cake,
   planner: Wallet,
   statistieken: BarChart3,
   agenda: CalendarDays,

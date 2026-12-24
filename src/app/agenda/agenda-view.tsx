@@ -9,7 +9,10 @@ import { formatDay, formatEUR } from "@/lib/format";
 import type { DayKey } from "@/lib/month";
 import { heat, type Level } from "@/lib/spending";
 import { cn } from "@/lib/utils";
+import { isDone, planName, type DayPlan } from "@/lib/plans";
 import { addDays } from "@/lib/wealth-rules";
+import { movePlan } from "../plan-actions";
+import { PlanRow } from "../plans/rows";
 import { showToast } from "../toaster";
 import { moveEntry } from "./actions";
 import { DayEvent } from "./day-event";
@@ -28,16 +31,65 @@ const longDay = new Intl.DateTimeFormat("nl-BE", { weekday: "long", day: "numeri
 
 /** What is what: every kind has its colour, and its name in the day's list. All income is green. */
 export const KINDS = {
+  appointment: { label: "Afspraak", color: "var(--color-foreground)" },
+  task: { label: "Taak", color: "var(--color-muted-foreground)" },
+  birthday: { label: "Verjaardag", color: "var(--color-chart-6)" },
   income: { label: "Vast inkomen", color: "var(--color-chart-4)" },
   fixed: { label: "Vaste kost", color: "var(--color-chart-1)" },
   extra: { label: "Eenmalig", color: "var(--color-chart-4)" },
   once: { label: "Eenmalige kost", color: "var(--color-chart-2)" },
   move: { label: "Overschrijving", color: "var(--color-chart-3)" },
   goal: { label: "Spaardoel", color: "var(--color-chart-5)" },
+  plan: { label: "Taak of cadeau", color: "var(--color-muted-foreground)" },
 } as const;
 
 export const kindOf = (e: Pick<AgendaEvent, "kind" | "once">): keyof typeof KINDS =>
   e.once?.type === "income" ? "extra" : e.kind;
+
+/** One line on a day, whatever it is. What can be dragged has a `move`. */
+interface Entry {
+  key: string;
+  day: DayKey;
+  name: string;
+  /** Before the name: an appointment's time. */
+  time?: string | null;
+  amount: number | null;
+  look: keyof typeof KINDS;
+  done?: boolean;
+  move?: { type: "expense" | "income" | "task" | "appointment"; id: number };
+}
+
+const moneyEntry = (e: AgendaEvent): Entry => ({ key: e.key, day: e.day, name: e.name, amount: e.amount, look: kindOf(e), move: e.once });
+const planEntry = (p: DayPlan): Entry => ({
+  key: p.key,
+  day: p.day,
+  name: planName(p),
+  time: p.kind === "appointment" ? p.appointment.time : null,
+  amount: null,
+  look: p.kind,
+  done: p.kind === "task" && isDone(p.task),
+  // Moving one turn of something that repeats would move them all.
+  move:
+    p.kind === "appointment" && !p.appointment.repeat
+      ? { type: "appointment", id: p.appointment.id }
+      : p.kind === "task" && !p.task.repeat && !isDone(p.task)
+        ? { type: "task", id: p.task.id }
+        : undefined,
+});
+
+/** Money is tinted in its colour; an appointment stands out, a task has an outline. */
+const lookOf = (look: Entry["look"]): React.CSSProperties =>
+  look === "appointment"
+    ? { background: "var(--color-foreground)", color: "var(--color-background)" }
+    : look === "task"
+      ? { background: "var(--color-card)", boxShadow: "inset 0 0 0 1px color-mix(in oklab, var(--color-foreground) 35%, transparent)" }
+      : { background: `color-mix(in oklab, ${KINDS[look].color} 24%, var(--color-card))` };
+
+function perDay<T extends { day: DayKey }>(all: T[]): Map<DayKey, T[]> {
+  const days = new Map<DayKey, T[]>();
+  for (const e of all) days.set(e.day, [...(days.get(e.day) ?? []), e]);
+  return days;
+}
 
 /** How many entries fit in a day before "+2". */
 const CHIPS = 3;
@@ -53,6 +105,7 @@ export function AgendaView({
   days,
   today,
   events: saved,
+  plans: savedPlans,
   balances,
   levels,
   account,
@@ -63,6 +116,7 @@ export function AgendaView({
   days: DayKey[];
   today: DayKey;
   events: AgendaEvent[];
+  plans: DayPlan[];
   balances: Record<DayKey, number>;
   /** How dear each past day was. */
   levels: Record<DayKey, Level>;
@@ -72,25 +126,35 @@ export function AgendaView({
 }) {
   const [picked, setPicked] = useState(initialDay);
   const [, start] = useTransition();
-  const [events, moveNow] = useOptimistic(saved, (all, move: { key: string; day: DayKey }) =>
-    all.map((e) => (e.key === move.key ? { ...e, day: move.day } : e)),
-  );
+  // Where something dragged is until the server says so.
+  const [moved, moveNow] = useOptimistic({} as Record<string, DayKey>, (all, move: { key: string; day: DayKey }) => ({
+    ...all,
+    [move.key]: move.day,
+  }));
+  const put = <T extends { key: string; day: DayKey }>(all: T[]) => all.map((e) => (moved[e.key] ? { ...e, day: moved[e.key] } : e));
+  const events = put(saved);
+  const plans = put(savedPlans);
   const grid = useRef<HTMLOListElement>(null);
   const panel = useRef<HTMLDivElement>(null);
 
-  const byDay = new Map<DayKey, AgendaEvent[]>();
-  for (const e of events) byDay.set(e.day, [...(byDay.get(e.day) ?? []), e]);
+  // What a task or a present costs counts in the day's total; the thing itself is a plan.
+  const money = perDay(events);
+  const entries = [...plans.map(planEntry), ...events.filter((e) => e.kind !== "plan").map(moneyEntry)];
+  const byDay = perDay(entries);
   // Monday first: getUTCDay() counts from Sunday.
   const lead = (new Date(`${days[0]}T00:00:00Z`).getUTCDay() + 6) % 7;
-  const used = new Set(events.map(kindOf));
+  const used = new Set(entries.map((e) => e.look));
 
-  function move(event: AgendaEvent, to: DayKey, back = false) {
-    if (!event.once || event.day === to) return;
-    const once = event.once;
+  function move(event: Entry, to: DayKey, back = false) {
+    if (!event.move || event.day === to) return;
+    const { type, id } = event.move;
     const from = event.day;
     start(async () => {
       moveNow({ key: event.key, day: to });
-      const ok = await moveEntry({ ...once, day: to }).catch(() => false);
+      const ok = await (type === "task" || type === "appointment"
+        ? movePlan({ type, id, day: to })
+        : moveEntry({ type, id, day: to })
+      ).catch(() => false);
       if (!ok) return showToast({ tone: "danger", message: `“${event.name}” kon niet verplaatst worden.` });
       setPicked(to);
       if (back) return;
@@ -103,8 +167,8 @@ export function AgendaView({
   }
 
   /** Drag with a mouse: a copy follows the pointer, the day under it lights up. */
-  function grab(e: React.PointerEvent<HTMLElement>, event: AgendaEvent) {
-    if (!event.once || e.pointerType !== "mouse" || e.button !== 0) return;
+  function grab(e: React.PointerEvent<HTMLElement>, event: Entry) {
+    if (!event.move || e.pointerType !== "mouse" || e.button !== 0) return;
     const chip = e.currentTarget;
     const box = chip.getBoundingClientRect();
     const [x, y] = [e.clientX, e.clientY];
@@ -173,7 +237,7 @@ export function AgendaView({
     grid.current?.querySelector<HTMLElement>(`[data-day="${to}"]`)?.focus();
   }
 
-  const about = (day: DayKey, list: AgendaEvent[], total: number | null, left: number | undefined) => ({
+  const about = (day: DayKey, list: Entry[], total: number | null, left: number | undefined) => ({
     type: "button" as const,
     "data-day": day,
     tabIndex: day === picked ? 0 : -1,
@@ -181,7 +245,7 @@ export function AgendaView({
     "aria-current": day === today ? ("date" as const) : undefined,
     "aria-label": [
       formatDay(day, today),
-      list.length > 0 ? `${list.length} ${list.length === 1 ? "post" : "posten"}` : "niets gepland",
+      list.length > 0 ? list.map((e) => (e.time ? `${e.time} ${e.name}` : e.name)).join(", ") : "niets gepland",
       total !== null ? `totaal ${signed(total)}` : "",
       left !== undefined ? `saldo ${formatEUR(left)}` : "",
     ]
@@ -190,8 +254,9 @@ export function AgendaView({
     onClick: () => pick(day),
   });
 
-  const chosen = byDay.get(picked) ?? [];
-  const chosenTotal = dayTotal(chosen);
+  const chosen = (money.get(picked) ?? []).filter((e) => e.kind !== "plan");
+  const chosenPlans = plans.filter((p) => p.day === picked);
+  const chosenTotal = dayTotal(money.get(picked) ?? []);
   const title = longDay.format(new Date(`${picked}T00:00:00Z`));
   const balance = balances[picked];
 
@@ -203,7 +268,7 @@ export function AgendaView({
             {days.map((day) => {
               const list = byDay.get(day) ?? [];
               const left = balances[day];
-              const total = dayTotal(list);
+              const total = dayTotal(money.get(day) ?? []);
               return (
                 <li key={day}>
                   <button
@@ -235,12 +300,12 @@ export function AgendaView({
                           onPointerDown={(p) => grab(p, e)}
                           className={cn(
                             "flex items-baseline justify-between gap-3 rounded-lg px-2.5 py-1.5 text-sm text-foreground",
-                            e.once && "cursor-grab select-none",
+                            e.move && "cursor-grab select-none",
                           )}
-                          style={{ background: `color-mix(in oklab, ${KINDS[kindOf(e)].color} 24%, var(--color-card))` }}
+                          style={lookOf(e.look)}
                         >
-                          <span className="truncate">{e.name}</span>
-                          <span className="shrink-0 font-medium tabular-nums">{formatEUR(e.amount)}</span>
+                          <span className={cn("truncate", e.done && "line-through")}>{e.name}</span>
+                          <span className="shrink-0 font-medium tabular-nums">{e.amount !== null ? formatEUR(e.amount) : e.time}</span>
                         </span>
                       ))}
                       {list.length === 0 ? <span className="text-sm text-muted-foreground">Niets</span> : null}
@@ -283,7 +348,7 @@ export function AgendaView({
               {days.map((day, i) => {
                 const list = byDay.get(day) ?? [];
                 const left = balances[day];
-                const total = dayTotal(list);
+                const total = dayTotal(money.get(day) ?? []);
                 const short = left !== undefined && left < 0;
                 return (
                   <li key={day} className="min-w-0" style={i === 0 ? { gridColumnStart: lead + 1 } : undefined}>
@@ -323,14 +388,16 @@ export function AgendaView({
                         {list.slice(0, list.length > CHIPS ? CHIPS - 1 : CHIPS).map((e) => (
                           <span
                             key={e.key}
-                            title={`${e.name}, ${formatEUR(e.amount)}`}
+                            title={[e.time, e.name, e.amount !== null ? formatEUR(e.amount) : KINDS[e.look].label].filter(Boolean).join(", ")}
                             onPointerDown={(p) => grab(p, e)}
                             className={cn(
                               "block truncate rounded-md px-1.5 py-0.5 text-[11px] leading-4 text-foreground",
-                              e.once && "cursor-grab select-none",
+                              e.move && "cursor-grab select-none",
+                              e.done && "line-through",
                             )}
-                            style={{ background: `color-mix(in oklab, ${KINDS[kindOf(e)].color} 24%, var(--color-card))` }}
+                            style={lookOf(e.look)}
                           >
+                            {e.time ? `${e.time} ` : ""}
                             {e.name}
                           </span>
                         ))}
@@ -360,7 +427,7 @@ export function AgendaView({
                       ) : null}
                       <span aria-hidden className="mt-auto flex w-full flex-wrap gap-0.5 pb-0.5 sm:hidden">
                         {list.slice(0, 4).map((e) => (
-                          <span key={e.key} className="size-1.5 rounded-full" style={{ background: KINDS[kindOf(e)].color }} />
+                          <span key={e.key} className="size-1.5 rounded-full" style={{ background: KINDS[e.look].color }} />
                         ))}
                       </span>
                       {short ? (
@@ -385,8 +452,8 @@ export function AgendaView({
               </span>
             ))}
           {days.some((d) => levels[d]) ? <HeatLegend soft /> : null}
-          {used.has("once") || used.has("extra") ? (
-            <span className="hidden lg:pointer-fine:inline">Sleep een eenmalige post naar een andere dag om hem te verplaatsen.</span>
+          {entries.some((e) => e.move) ? (
+            <span className="hidden lg:pointer-fine:inline">Sleep een afspraak, taak of eenmalige post naar een andere dag.</span>
           ) : null}
         </div>
       </Card>
@@ -402,19 +469,26 @@ export function AgendaView({
           </p>
         ) : null}
 
+        {chosenPlans.length > 0 ? (
+          <ul className="mt-3">
+            {chosenPlans.map((p) => (
+              <PlanRow key={p.key} plan={p} today={today} />
+            ))}
+          </ul>
+        ) : null}
         {chosen.length > 0 ? (
           <ul className="mt-4 divide-y divide-border border-y border-border">
             {chosen.map((e) => (
               <DayEvent key={e.key} event={e} today={today} />
             ))}
-            {chosenTotal !== null && chosen.length > 1 ? (
+            {chosenTotal !== null && (money.get(picked) ?? []).length > 1 ? (
               <li className="flex items-baseline justify-between gap-3 py-2.5 text-sm font-semibold">
                 <span>Totaal</span>
                 <span className={cn("tabular-nums", totalColor(chosenTotal))}>{signed(chosenTotal)}</span>
               </li>
             ) : null}
           </ul>
-        ) : (
+        ) : chosenPlans.length > 0 ? null : (
           <p className="mt-3 text-sm text-muted-foreground">
             {picked < today ? "Er stond niets op deze dag." : "Nog niets op deze dag."}
           </p>
@@ -424,7 +498,7 @@ export function AgendaView({
         {picked > today ? (
           <p className="mt-4 text-xs text-muted-foreground">
             Komt het altijd terug? Maak er dan een{" "}
-            <Link href="/#terugkerende-kosten" className="text-primary underline underline-offset-4">
+            <Link href="/planner#terugkerende-kosten" className="text-primary underline underline-offset-4">
               vaste kost
             </Link>{" "}
             van.

@@ -1,0 +1,88 @@
+"use client";
+
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import type { FormState } from "../actions";
+import { SubmitLabel, useJustSaved, useShakeOnError } from "../form-feedback";
+import { UndoDeleteForm } from "../undo-delete-form";
+
+/**
+ * The frame around the fields of a task, an appointment or a birthday: adding
+ * one empties the fields again, changing one closes the form and can delete it.
+ */
+export function PlanFormFrame({
+  action,
+  item,
+  onClose,
+  submit,
+  children,
+}: {
+  action: (prev: FormState, data: FormData) => Promise<FormState>;
+  /** The one being changed; none when adding. */
+  item?: { id: number; label: string; remove: (data: FormData) => Promise<string | null> };
+  onClose?: () => void;
+  submit: string;
+  children: React.ReactNode;
+}) {
+  const [state, run, pending] = useActionState(action, {});
+  const saved = useJustSaved(state);
+  const [round, setRound] = useState(0);
+  const fields = useRef<HTMLDivElement>(null);
+  const first = useRef<HTMLElement | null>(null);
+  useShakeOnError(state, { name: first });
+
+  useEffect(() => {
+    first.current = fields.current?.querySelector<HTMLElement>("input:not([type=hidden])") ?? null;
+  }, [round, state]);
+
+  useEffect(() => {
+    if (!state.ok) return;
+    if (item) onClose?.();
+    else setRound((n) => n + 1);
+    // Only a new result counts.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state]);
+
+  return (
+    <div>
+      <form
+        // Not `action={run}`: that empties every field after a mistake too.
+        onSubmit={(e) => {
+          e.preventDefault();
+          const data = new FormData(e.currentTarget);
+          startTransition(() => run(data));
+        }}
+        className="space-y-3"
+      >
+        {item ? <input type="hidden" name="id" value={item.id} /> : null}
+        <div key={round} ref={fields} className="space-y-3">
+          {children}
+        </div>
+        {state.error ? (
+          <p role="alert" className="text-sm text-[var(--color-negative)]">
+            {state.error}
+          </p>
+        ) : null}
+        <div className="flex gap-2">
+          <Button type="submit" size={item ? "sm" : "default"} disabled={pending} className={item ? undefined : "w-full"}>
+            <SubmitLabel pending={pending} saved={saved} idle={submit} done={item ? "Bewaard" : "Toegevoegd"} />
+          </Button>
+          {item ? (
+            <Button type="button" size="sm" variant="ghost" onClick={onClose}>
+              Annuleer
+            </Button>
+          ) : null}
+        </div>
+      </form>
+      {item ? (
+        <div className="-mt-9 flex justify-end pointer-coarse:-mt-11">
+          <UndoDeleteForm action={item.remove} id={item.id} label={item.label}>
+            <Button type="submit" size="sm" variant="ghost" className="text-[var(--color-negative)]">
+              Verwijderen
+            </Button>
+          </UndoDeleteForm>
+        </div>
+      ) : null}
+    </div>
+  );
+}

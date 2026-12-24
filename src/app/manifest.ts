@@ -7,9 +7,9 @@ import { THEME_COLORS } from "@/lib/theme";
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Volt — budgetplanner",
+    name: "Volt",
     short_name: "Volt",
-    description: "Wat houd ik over, en hoeveel moet ik reserveren?",
+    description: "Je dag, je taken en je geld op één plek.",
     lang: "nl-BE",
     id: "/",
     start_url: "/",
@@ -28,11 +28,11 @@ export default function manifest(): MetadataRoute.Manifest {
     ],
     // Long-press the home-screen icon to jump straight to a page.
     shortcuts: [
-      { name: "Kost toevoegen", url: "/#one-time-name" },
+      { name: "Kost toevoegen", url: "/planner#one-time-name" },
+      { name: "Taken", url: "/taken" },
       { name: "Agenda", url: "/agenda" },
       { name: "Statistieken", url: "/statistieken" },
       { name: "Jaaroverzicht", url: "/jaar" },
-      { name: "Zoeken", url: "/zoeken" },
     ],
   };
 }

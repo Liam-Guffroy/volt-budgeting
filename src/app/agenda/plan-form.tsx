@@ -8,6 +8,8 @@ import { lowestWith, MOST_TIMES, plannedDays, REPEATS, type Repeat } from "@/lib
 import { formatDay, formatEUR } from "@/lib/format";
 import type { DayKey } from "@/lib/month";
 import { cn } from "@/lib/utils";
+import { AppointmentForm } from "../plans/appointment-form";
+import { TaskForm } from "../plans/task-form";
 import { SubmitLabel, useJustSaved, useShakeOnError } from "../form-feedback";
 import { showToast } from "../toaster";
 import { planEntry, type PlanState } from "./actions";
@@ -15,12 +17,15 @@ import { planEntry, type PlanState } from "./actions";
 const TYPES = [
   { value: "expense", label: "Kost" },
   { value: "income", label: "Inkomst" },
+  { value: "appointment", label: "Afspraak" },
+  { value: "task", label: "Taak" },
 ] as const;
 
 const initial: PlanState = {};
 
 /**
- * Plan a cost or income on a day, once or a number of times. While you type
+ * Put something on a day: a cost or income, once or a number of times, an
+ * appointment or a task. While you type
  * the amount it says what that does to the account's lowest balance.
  */
 export function PlanForm({
@@ -32,7 +37,7 @@ export function PlanForm({
   today: DayKey;
   balances: Record<DayKey, number>;
 }) {
-  const [type, setType] = useState<"expense" | "income">("expense");
+  const [type, setType] = useState<(typeof TYPES)[number]["value"]>("expense");
   const [name, setName] = useState("");
   const [amount, setAmount] = useState("");
   const [repeat, setRepeat] = useState<Repeat>("once");
@@ -58,10 +63,7 @@ export function PlanForm({
   const lowest =
     type === "expense" && value > 0 && Number.isFinite(value) ? lowestWith(balances, days, -value, today) : null;
 
-  return (
-    <form action={action} className="mt-5 space-y-3">
-      <input type="hidden" name="date" value={day} />
-      <input type="hidden" name="type" value={type} />
+  const kinds = (
       <div role="group" aria-label="Soort" className="flex gap-1 rounded-full bg-muted p-1">
         {TYPES.map((t) => (
           <button
@@ -78,6 +80,22 @@ export function PlanForm({
           </button>
         ))}
       </div>
+  );
+
+  if (type === "appointment" || type === "task") {
+    return (
+      <div className="mt-5 space-y-3">
+        {kinds}
+        {type === "task" ? <TaskForm day={day} /> : <AppointmentForm day={day} />}
+      </div>
+    );
+  }
+
+  return (
+    <form action={action} className="mt-5 space-y-3">
+      <input type="hidden" name="date" value={day} />
+      <input type="hidden" name="type" value={type} />
+      {kinds}
 
       <div className="grid grid-cols-[1fr_6.5rem] gap-2">
         <div className="space-y-1.5">

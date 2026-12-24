@@ -1,6 +1,6 @@
 import "server-only";
 import { db } from "@/db";
-import { budgets, expenses, fixedIncomes, oneTimeExpenses, oneTimeIncomes, wealthRules } from "@/db/schema";
+import { appointments, birthdays, budgets, expenses, fixedIncomes, oneTimeExpenses, oneTimeIncomes, tasks, wealthRules } from "@/db/schema";
 import { seal, unseal } from "./session";
 
 /**
@@ -17,6 +17,9 @@ const TABLES = {
   oneTimeIncome: oneTimeIncomes,
   budget: budgets,
   fixedIncome: fixedIncomes,
+  task: tasks,
+  appointment: appointments,
+  birthday: birthdays,
 } as const;
 
 export type UndoKind = keyof typeof TABLES;

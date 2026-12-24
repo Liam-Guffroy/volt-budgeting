@@ -69,7 +69,7 @@ export async function sendTest(endpoint: string): Promise<{ error?: string }> {
         items: [next],
         balance: null,
         account: null,
-        settings: { daysBefore: 31, minAmount: 0, incomes: false, belowZero: false, weekly: false },
+        settings: { daysBefore: 31, minAmount: 0, incomes: false, belowZero: false, weekly: false, plans: false },
         state: { remindedThrough: null, warnedFor: null },
         today,
       }).reminder
@@ -95,6 +95,7 @@ const settingsSchema = z.object({
     .pipe(z.number({ invalid_type_error: "Ongeldig bedrag." }).min(0, "Ongeldig bedrag.").max(9_999_999_999, "Ongeldig bedrag.")),
   incomes: z.boolean(),
   belowZero: z.boolean(),
+  plans: z.boolean(),
   weekly: z.boolean(),
 });
 
@@ -110,6 +111,7 @@ export async function saveReminders(_prev: ReminderFormState, formData: FormData
     minAmount: formData.get("minAmount") ?? "",
     incomes: formData.get("incomes") === "on",
     belowZero: formData.get("belowZero") === "on",
+    plans: formData.get("plans") === "on",
     weekly: formData.get("weekly") === "on",
   });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Er ging iets mis." };

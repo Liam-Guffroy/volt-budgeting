@@ -187,7 +187,7 @@ export async function saveRule(_prev: WealthState, formData: FormData): Promise<
     }
   });
   await bookMovements(userId);
-  revalidatePath("/");
+  revalidatePath("/", "layout");
   revalidatePath("/vermogen");
   revalidatePath("/beleggen");
   return { ok: true };

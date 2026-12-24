@@ -286,6 +286,8 @@ export const reminderSettings = pgTable("reminder_settings", {
   /** Sunday evening's summary of the week. */
   weekly: boolean("weekly").notNull().default(true),
   weeklySentOn: date("weekly_sent_on", { mode: "string" }),
+  /** In the morning: today's appointments, tasks and birthdays. */
+  plans: boolean("plans").notNull().default(true),
 });
 
 /** The secret link other calendar apps follow the agenda with. */
@@ -523,3 +525,78 @@ export const wealthBalances = pgTable(
   },
   (t) => [uniqueIndex("wealth_balances_account_day").on(t.accountId, t.day)],
 );
+
+/**
+ * Things to do. `dueDay` is the next day a repeating one is for, counted on
+ * from `anchorDay` so the 31st doesn't become the 28th for good. Ticking off
+ * one with a price books that as a one-time cost.
+ */
+export const tasks = pgTable(
+  "tasks",
+  {
+    id: serial("id").primaryKey(),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    note: text("note"),
+    dueDay: date("due_day", { mode: "string" }),
+    anchorDay: date("anchor_day", { mode: "string" }),
+    /** A key of REPEATS in lib/plans.ts; empty for once. */
+    repeat: text("repeat"),
+    amount: numeric("amount", { precision: 12, scale: 2 }),
+    /** When it was last ticked off; a repeating one stays open after that. */
+    doneOn: date("done_on", { mode: "string" }),
+    /** The day it was for then, to undo a repeating one. */
+    doneDue: date("done_due", { mode: "string" }),
+    /** The cost that ticking it off booked. */
+    expenseId: integer("expense_id").references(() => oneTimeExpenses.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("tasks_user_idx").on(t.userId)],
+);
+
+/** Appointments, with or without a time ("14:00", Belgian). */
+export const appointments = pgTable(
+  "appointments",
+  {
+    id: serial("id").primaryKey(),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    day: date("day", { mode: "string" }).notNull(),
+    time: text("time"),
+    endTime: text("end_time"),
+    place: text("place"),
+    note: text("note"),
+    repeat: text("repeat"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("appointments_user_day_idx").on(t.userId, t.day)],
+);
+
+/** Birthdays; without a year there's no age. */
+export const birthdays = pgTable(
+  "birthdays",
+  {
+    id: serial("id").primaryKey(),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    month: integer("month").notNull(),
+    dayOfMonth: integer("day_of_month").notNull(),
+    year: integer("year"),
+    /** What a present may cost; expected on the day until it's bought. */
+    giftAmount: numeric("gift_amount", { precision: 12, scale: 2 }),
+    /** The year of the birthday the last present was bought for. */
+    giftYear: integer("gift_year"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("birthdays_user_idx").on(t.userId)],
+);
+
+export type TaskRow = typeof tasks.$inferSelect;
+export type AppointmentRow = typeof appointments.$inferSelect;
+export type BirthdayRow = typeof birthdays.$inferSelect;

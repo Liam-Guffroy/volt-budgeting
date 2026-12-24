@@ -15,17 +15,20 @@ export function YearView({
   year,
   today,
   events,
+  planned,
   balances,
   levels,
 }: {
   year: number;
   today: DayKey;
   events: AgendaEvent[];
+  /** Days with an appointment, a task or a birthday. */
+  planned: DayKey[];
   balances: Record<DayKey, number>;
   /** How dear each past day was. */
   levels: Record<DayKey, Level>;
 }) {
-  const busy = new Set(events.filter((e) => e.day > today).map((e) => e.day));
+  const busy = new Set([...events.map((e) => e.day), ...planned].filter((day) => day > today));
   const months = Array.from({ length: 12 }, (_, i) => `${year}-${String(i + 1).padStart(2, "0")}`);
   const short = Object.entries(balances).some(([day, v]) => day > today && day.startsWith(String(year)) && v < 0);
 

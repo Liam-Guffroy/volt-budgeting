@@ -4,7 +4,9 @@ import { db } from "@/db";
 import { expenses, oneTimeExpenses, oneTimeIncomes, wealthRules } from "@/db/schema";
 import { loadAccounts } from "@/app/vermogen/accounts";
 import { listIncomes } from "./incomes";
-import type { DayKey } from "./month";
+import { loadPlans } from "./load-plans";
+import { todayKey, type DayKey } from "./month";
+import { plannedCosts } from "./plans";
 import type { UpcomingInput } from "./upcoming";
 import { firstBalanceDay, worthOn } from "./wealth";
 
@@ -19,13 +21,14 @@ export async function loadMoneyAhead(userId: number, from: DayKey, through: DayK
       .from(t)
       .where(and(eq(t.userId, userId), gte(t.entryDate, from), lte(t.entryDate, through)));
 
-  const [costs, incomes, rules, accounts, out, inn] = await Promise.all([
+  const [costs, incomes, rules, accounts, out, inn, plans] = await Promise.all([
     db.select().from(expenses).where(eq(expenses.userId, userId)),
     listIncomes(userId),
     db.select().from(wealthRules).where(eq(wealthRules.userId, userId)),
     loadAccounts(userId),
     entries(oneTimeExpenses),
     entries(oneTimeIncomes),
+    loadPlans(userId),
   ]);
   const account = accounts.find((a) => a.linkedFrom) ?? null;
   const known = account ? firstBalanceDay([account]) : null;
@@ -36,6 +39,8 @@ export async function loadMoneyAhead(userId: number, from: DayKey, through: DayK
     dated: [
       ...out.map((e) => ({ ...e, amount: -Number(e.amount), once: { type: "expense" as const, id: e.id } })),
       ...inn.map((e) => ({ ...e, amount: Number(e.amount), once: { type: "income" as const, id: e.id } })),
+      // Tasks with a price and presents: expected until they're done.
+      ...plannedCosts(plans, todayKey(), through).filter((p) => p.day >= from),
     ],
     rules: rules.map((r) => ({ ...r, amount: Number(r.amount) })),
     linked: account?.linkedFrom ? { ...account, linkedFrom: account.linkedFrom } : null,

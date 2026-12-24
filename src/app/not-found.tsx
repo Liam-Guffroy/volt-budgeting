@@ -11,7 +11,7 @@ export default function NotFound() {
         Misschien is de link oud of staat er een typfout in het adres.
       </p>
       <Link href="/" className={buttonVariants()}>
-        Naar de planner
+        Naar vandaag
       </Link>
     </main>
   );

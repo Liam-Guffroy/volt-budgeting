@@ -2,10 +2,12 @@ import "server-only";
 import { and, eq, isNull, ne, or } from "drizzle-orm";
 import { db } from "@/db";
 import { pushDevices, reminderSettings } from "@/db/schema";
+import { loadPlans } from "./load-plans";
 import { loadMoneyAhead } from "./money-ahead";
 import { todayKey } from "./month";
+import { overdue, plansBetween } from "./plans";
 import { push } from "./push";
-import { buildReminder, DEFAULT_REMINDERS, WATCH_DAYS, type Reminder } from "./reminders";
+import { BIRTHDAY_AHEAD, buildDay, buildReminder, DEFAULT_REMINDERS, WATCH_DAYS, type Reminder } from "./reminders";
 import { upcoming } from "./upcoming";
 import { bookMovements } from "./wealth-book";
 import { addDays } from "./wealth-rules";
@@ -52,6 +54,16 @@ async function remind(userId: number): Promise<number> {
     today,
   });
 
+  const plans = await loadPlans(userId);
+  const week = addDays(today, BIRTHDAY_AHEAD);
+  const day = before.settings.plans
+    ? buildDay({
+        day: plansBetween(plans, today, today),
+        late: overdue(plans.tasks, today),
+        soon: plansBetween({ ...plans, tasks: [], appointments: [] }, week, week),
+      })
+    : null;
+
   // Whoever writes today's date first sends it.
   const claimed = await db
     .update(reminderSettings)
@@ -63,14 +75,16 @@ async function remind(userId: number): Promise<number> {
       ),
     )
     .returning({ userId: reminderSettings.userId });
-  if (claimed.length === 0 || !reminder) return 0;
+  if (claimed.length === 0) return 0;
+  const planned = day ? (await pushToUser(userId, { ...day, tag: `volt-dag-${today}` })).sent : 0;
+  if (!reminder) return planned;
 
   const { sent, failed } = await pushToUser(userId, { ...reminder, tag: `volt-${today}` });
   // Nothing arrived: tomorrow's says it again.
   if (sent === 0 && failed > 0) {
     await db.update(reminderSettings).set(before.state).where(eq(reminderSettings.userId, userId));
   }
-  return sent;
+  return sent + planned;
 }
 
 /** Everyone with a device signed up. One account's trouble doesn't stop the rest. */

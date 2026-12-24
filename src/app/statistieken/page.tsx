@@ -346,7 +346,7 @@ export default async function StatisticsPage({
             }
           >
             {costs.length === 0 && prevRunning.length === 0 ? (
-              <Empty action={{ href: `/?month=${month}#eenmalige-kosten`, label: "Kosten toevoegen" }}>
+              <Empty action={{ href: `/planner?month=${month}#eenmalige-kosten`, label: "Kosten toevoegen" }}>
                 Nog geen eenmalige kosten in {monthLabel}.
               </Empty>
             ) : (
@@ -383,7 +383,7 @@ export default async function StatisticsPage({
             }
           >
             {categories.length === 0 ? (
-              <Empty action={{ href: `/?month=${month}#eenmalige-kosten`, label: "Kosten toevoegen" }}>
+              <Empty action={{ href: `/planner?month=${month}#eenmalige-kosten`, label: "Kosten toevoegen" }}>
                 Nog geen eenmalige kosten in {monthLabel}.
               </Empty>
             ) : (
@@ -438,7 +438,7 @@ export default async function StatisticsPage({
             description={`De duurste posten van ${monthName}.`}
           >
             {biggest.length === 0 ? (
-              <Empty action={{ href: `/?month=${month}#eenmalige-kosten`, label: "Kosten toevoegen" }}>
+              <Empty action={{ href: `/planner?month=${month}#eenmalige-kosten`, label: "Kosten toevoegen" }}>
                 Nog geen eenmalige kosten in {monthLabel}.
               </Empty>
             ) : (

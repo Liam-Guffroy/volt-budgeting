@@ -11,8 +11,8 @@ export interface UpcomingItem {
   amount: number;
   /** Whether it changes the balance of the account that follows the budget. */
   counts: boolean;
-  /** Where it comes from; "once" is an entry of its own, "move" a transfer. */
-  kind: "income" | "fixed" | "move" | "once";
+  /** Where it comes from; "once" is an entry of its own, "move" a transfer, "plan" a task or a present. */
+  kind: "income" | "fixed" | "move" | "once" | "plan";
   /** The entry itself, to change it. */
   once?: OnceRef;
 }
@@ -33,7 +33,7 @@ export interface UpcomingInput {
   }[];
   incomes: { name: string; amount: number; payDay: number | null }[];
   /** One-time entries, costs negative; only the ones still to come are used. */
-  dated: { day: DayKey; name: string; amount: number; once?: OnceRef }[];
+  dated: { day: DayKey; name: string; amount: number; once?: OnceRef; plan?: true }[];
   rules: {
     name: string;
     expenseId: number | null;
@@ -114,8 +114,8 @@ export function upcoming(
   }
 
   for (const entry of dated) {
-    const { day, name, amount, once } = entry;
-    if (day > today && day <= through) items.push({ day, name, amount, counts: true, kind: "once", once });
+    const { day, name, amount, once, plan } = entry;
+    if (day > today && day <= through) items.push({ day, name, amount, counts: true, kind: plan ? "plan" : "once", once });
   }
 
   items.sort((a, b) => a.day.localeCompare(b.day) || b.amount - a.amount);

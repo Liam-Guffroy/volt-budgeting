@@ -361,6 +361,28 @@ before that, the biggest spending category and how many budgets held (at
 today's budget amounts). Closing it is remembered per month in a cookie. Pure
 math in `src/lib/recap.ts`, the card in `src/app/month-recap.tsx`.
 
+## Vandaag, tasks, appointments and birthdays
+
+`/` is the day: a line to add something, today's birthdays, appointments and
+tasks (with the ones that are late), the coming week, the balance and what goes
+off. The budget planner is at `/planner`; old `/?month=` links go there.
+
+- The line (`src/lib/quick-plan.ts`) takes a day, a time and a price off the end
+  of what's typed: with a time it's an appointment, otherwise a task. Ctrl+K
+  does the same.
+- **Tasks** (`/taken`) may have a day, a rhythm and a price. A repeating one
+  moves to its next day when ticked off, counted from `anchor_day`, so the 31st
+  comes back after February. A price is expected in the balance until the task
+  is done, and is then booked as a one-time cost; undoing takes it back.
+- **Appointments** live in the agenda. **Birthdays** (`/verjaardagen`) can have a
+  present's budget, expected on the day until "Gekocht" books it.
+- The date logic is in `src/lib/plans.ts` (pure, tested), the queries in
+  `src/lib/load-plans.ts`, the actions in `src/app/plan-actions.ts` and the forms
+  and rows in `src/app/plans/`.
+- The morning notification has a message of its own for the day, and names a
+  birthday a week ahead. The calendar link has them too; only appointments with
+  a time show as busy there.
+
 ## Agenda
 
 `/agenda` shows a month as a calendar, a week with a row per day (`?week=` any
@@ -661,7 +683,7 @@ Small touches, following a set of design rules:
   (`src/lib/where.ts`). Below `lg` the header sticks to the top of the
   screen, so this stays in view while scrolling.
 - **Bottom menu** (phones and tablets, `bottom-nav.tsx`): a green pill
-  floating above the bottom edge. Planner, Statistieken and Agenda are icons,
+  floating above the bottom edge. Vandaag, Agenda, Taken and Planner are icons,
   with the current page in a light pill with its name; *Meer* opens the side
   drawer (`nav-drawer.tsx`), the same green menu as on a computer, with the balance
   and what comes next on top. Both sit in the root layout, so they stay while a page
@@ -747,7 +769,11 @@ src/
     layout.tsx              # root shell + globals.css + no-flash theme script + theme-color
     manifest.ts             # web app manifest: install to the home screen
     apple-icon.png          # iOS home-screen icon
-    page.tsx                # planner: requireUser(), reads this user's data, composes UI
+    page.tsx                # Vandaag: the day, the coming week and the balance
+    planner/page.tsx        # planner: requireUser(), reads this user's data, composes UI
+    taken/, verjaardagen/   # tasks and birthdays
+    plans/                  # client: forms and rows for tasks, appointments, birthdays
+    plan-actions.ts         # their server actions
     actions.ts             # setIncome / addExpense / updateExpense / deleteExpense / logout (Zod, userId-scoped)
     app-header.tsx          # the page's title, the phone's drawer and Ctrl+K
     skeletons.tsx           # loading placeholders used by every loading.tsx

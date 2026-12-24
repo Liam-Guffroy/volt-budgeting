@@ -1,29 +1,19 @@
-import { Bone, Card, NavBone, PageSkeleton, SectionBone } from "./skeletons";
+import { Bone, CardBone, PageSkeleton } from "./skeletons";
 
-/** Planner: month switcher, the sections, and the results panel. */
 export default function Loading() {
   return (
-    <PageSkeleton page="Planner">
-      <NavBone />
-      <div className="grid gap-8 lg:grid-cols-[1fr_22rem]">
-        <div className="min-w-0 space-y-8">
-          <SectionBone rows={4} />
-          <SectionBone rows={2} />
-          <SectionBone rows={3} />
+    <PageSkeleton page="Vandaag">
+      <Bone className="-mt-3 mb-6 h-5 w-64 max-w-full lg:-mt-6" />
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="space-y-6">
+          <Bone className="h-11 w-full rounded-2xl bg-card" />
+          <CardBone lines={5} />
+          <CardBone lines={4} />
         </div>
-        <Card className="min-w-0 p-6 lg:self-start">
-          <Bone className="h-4 w-32" />
-          <Bone className="mt-3 h-10 w-44" />
-          <div className="mt-6 grid grid-cols-2 gap-3">
-            <Bone className="h-16 rounded-lg" />
-            <Bone className="h-16 rounded-lg" />
-          </div>
-          <div className="mt-6 space-y-3">
-            <Bone className="h-4 w-full" />
-            <Bone className="h-4 w-5/6" />
-            <Bone className="h-4 w-2/3" />
-          </div>
-        </Card>
+        <div className="space-y-6">
+          <CardBone lines={3} />
+          <CardBone lines={2} />
+        </div>
       </div>
     </PageSkeleton>
   );

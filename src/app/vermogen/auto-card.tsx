@@ -127,7 +127,7 @@ export async function AutoCard({
         <p className="mb-3 mt-1 text-sm text-muted-foreground">
           Kosten en inkomsten die je in de planner toevoegt, tellen meteen mee op deze rekening. Vaste
           inkomsten en kosten tellen mee op hun eigen dag, die je bij elk ervan instelt in de{" "}
-          <Link href="/" className="text-primary hover:underline">
+          <Link href="/planner" className="text-primary hover:underline">
             planner
           </Link>
           .

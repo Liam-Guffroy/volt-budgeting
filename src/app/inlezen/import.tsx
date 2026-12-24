@@ -265,7 +265,7 @@ export function BankImport() {
             <Button variant="ghost" size="sm" disabled={pending} onClick={undo}>
               {pending ? "Bezig…" : "Ongedaan maken"}
             </Button>
-            <Link href="/" className={buttonVariants({ variant: "outline", size: "sm" })}>
+            <Link href="/planner" className={buttonVariants({ variant: "outline", size: "sm" })}>
               Naar de planner
             </Link>
           </div>

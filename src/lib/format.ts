@@ -32,6 +32,25 @@ export function formatDay(day: DayKey, today: DayKey = todayKey()): string {
     : shortDayWithYear.format(date);
 }
 
+const weekday = new Intl.DateTimeFormat("nl-BE", { weekday: "long", timeZone: "UTC" });
+const fullDay = new Intl.DateTimeFormat("nl-BE", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+const at = (day: DayKey) => new Date(`${day}T00:00:00Z`);
+
+/** "donderdag 24 december" */
+export const formatLongDay = (day: DayKey) => fullDay.format(at(day));
+
+/** How many days from `today` to `day`. */
+export const daysAway = (day: DayKey, today: DayKey) => Math.round((Date.parse(day) - Date.parse(today)) / 86400000);
+
+/** "vandaag", "morgen", "zaterdag" within the week, else "15 jan". */
+export function nearDay(day: DayKey, today: DayKey): string {
+  const away = daysAway(day, today);
+  if (away === 0) return "vandaag";
+  if (away === 1) return "morgen";
+  if (away === -1) return "gisteren";
+  return away > 1 && away < 7 ? weekday.format(at(day)) : formatDay(day, today);
+}
+
 const axisWhole = new Intl.NumberFormat("nl-BE", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
 const axisCents = new Intl.NumberFormat("nl-BE", { style: "currency", currency: "EUR" });
 

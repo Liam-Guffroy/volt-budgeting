@@ -16,7 +16,7 @@ export async function FeedCard({ userId }: { userId: number }) {
     <FoldCard
       id="agenda-koppeling"
       title="In je eigen agenda"
-      description="Je kosten en inkomsten van het komende jaar in Google Agenda, Apple Agenda of Outlook."
+      description="Je afspraken, taken, verjaardagen, kosten en inkomsten van het komende jaar in Google Agenda, Apple Agenda of Outlook."
       summary={feed ? "Aan" : "Uit"}
     >
       <FeedControls

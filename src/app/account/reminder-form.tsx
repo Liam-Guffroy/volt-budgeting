@@ -51,6 +51,9 @@ export function ReminderForm({ settings }: { settings: ReminderSettings }) {
           />
         </div>
       </div>
+      <Check name="plans" checked={settings.plans}>
+        Meld wat er vandaag op mijn planning staat, en verjaardagen een week vooraf
+      </Check>
       <Check name="belowZero" checked={settings.belowZero}>
         Waarschuw me als ik binnen {WATCH_DAYS} dagen onder nul dreig te zakken
       </Check>

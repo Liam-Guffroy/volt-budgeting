@@ -76,7 +76,7 @@ export function PlanFormFrame({
         ) : null}
       </form>
       {/* Deleting is a form of its own, so the save button sits outside its form to be next to it. */}
-      <div className="mt-3 flex gap-2">
+      <div className="mt-3 flex justify-end gap-2">
         <Button type="submit" form={id} size={item ? "sm" : "default"} disabled={pending} className={item ? undefined : "w-full"}>
           <SubmitLabel pending={pending} saved={saved} idle={submit} done={item ? "Bewaard" : "Toegevoegd"} />
         </Button>

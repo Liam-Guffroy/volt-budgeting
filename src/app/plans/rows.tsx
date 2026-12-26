@@ -1,7 +1,7 @@
 "use client";
 
 import { useOptimistic, useState, useTransition } from "react";
-import { Cake, CalendarClock, Repeat as RepeatIcon } from "lucide-react";
+import { Cake, CalendarClock, Pencil, Repeat as RepeatIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { daysAway, formatDay, formatEUR, nearDay } from "@/lib/format";
 import type { DayKey } from "@/lib/month";
@@ -14,11 +14,13 @@ import { AppointmentForm } from "./appointment-form";
 import { BirthdayForm } from "./birthday-form";
 import { TaskForm } from "./task-form";
 
-/** One line of a list; tapping its text opens the form to change it. */
+/** One line of a list; tapping its text or the pencil opens the form to change it. */
 
 const FAILED = { tone: "danger", message: "Dat is niet gelukt. Probeer het opnieuw." } as const;
 const TEXT =
-  "min-h-11 min-w-0 flex-1 rounded-lg py-1.5 text-left hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring -mx-1.5 px-1.5";
+  "flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-lg py-1.5 text-left hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring -mx-1.5 px-1.5";
+
+const PEN = <Pencil aria-hidden className="size-4 shrink-0 text-muted-foreground" />;
 
 export function PlanRow({ plan, today }: { plan: DayPlan; today: DayKey }) {
   if (plan.kind === "task") return <TaskItem task={plan.task} today={today} on={plan.day} />;
@@ -91,10 +93,13 @@ export function TaskItem({ task, today, on }: { task: Task; today: DayKey; on?: 
         </label>
       )}
       <button type="button" onClick={() => setEditing(true)} aria-label={`${task.title} bewerken`} className={TEXT}>
-        <span className={cn("block truncate text-sm font-medium", done && "text-muted-foreground line-through")}>{task.title}</span>
-        {about.length > 0 ? (
-          <span className={cn("block truncate text-xs text-muted-foreground", late && "text-[var(--color-negative)]")}>{capital(about.join(", "))}</span>
-        ) : null}
+        <span className="min-w-0 flex-1">
+          <span className={cn("block truncate text-sm font-medium", done && "text-muted-foreground line-through")}>{task.title}</span>
+          {about.length > 0 ? (
+            <span className={cn("block truncate text-xs text-muted-foreground", late && "text-[var(--color-negative)]")}>{capital(about.join(", "))}</span>
+          ) : null}
+        </span>
+        {PEN}
       </button>
       {task.amount ? <span className="shrink-0 text-sm font-medium tabular-nums">{formatEUR(task.amount)}</span> : null}
       {!done && !later && task.dueDay !== null && task.dueDay <= today ? (
@@ -116,8 +121,11 @@ export function AppointmentItem({ appointment: a }: { appointment: Appointment }
         <CalendarClock aria-hidden className="size-5" />
       </span>
       <button type="button" onClick={() => setEditing(true)} aria-label={`${a.title} bewerken, ${timeText(a)}`} className={TEXT}>
-        <span className="block truncate text-sm font-medium">{a.title}</span>
-        <span className="block truncate text-xs text-muted-foreground tabular-nums">{about.join(", ")}</span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-medium">{a.title}</span>
+          <span className="block truncate text-xs text-muted-foreground tabular-nums">{about.join(", ")}</span>
+        </span>
+        {PEN}
       </button>
     </li>
   );
@@ -158,8 +166,11 @@ export function BirthdayItem({ birthday: b, today, on }: { birthday: Birthday; t
         <Cake aria-hidden className="size-5" />
       </span>
       <button type="button" onClick={() => setEditing(true)} aria-label={`${b.name} bewerken`} className={TEXT}>
-        <span className="block truncate text-sm font-medium">{b.name}</span>
-        <span className="line-clamp-2 text-xs text-muted-foreground">{about.join(", ")}</span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-medium">{b.name}</span>
+          <span className="line-clamp-2 text-xs text-muted-foreground">{about.join(", ")}</span>
+        </span>
+        {PEN}
       </button>
       {b.giftAmount && !bought && day === next.day && away <= 45 ? (
         <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={buy} aria-label={`Cadeau voor ${b.name} gekocht`}>

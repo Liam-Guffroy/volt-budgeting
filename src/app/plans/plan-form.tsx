@@ -75,7 +75,7 @@ export function PlanFormFrame({
         </div>
       </form>
       {item ? (
-        <div className="-mt-9 flex justify-end pointer-coarse:-mt-11">
+        <div className="mt-3 flex justify-end">
           <UndoDeleteForm action={item.remove} id={item.id} label={item.label}>
             <Button type="submit" size="sm" variant="ghost" className="text-[var(--color-negative)]">
               Verwijderen

@@ -1,6 +1,7 @@
 "use client";
 
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
+import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { FormState } from "../actions";
 import { SubmitLabel, useJustSaved, useShakeOnError } from "../form-feedback";
@@ -45,6 +46,14 @@ export function PlanFormFrame({
 
   return (
     <div>
+      {item ? (
+        <div className="mb-1 flex items-center justify-between">
+          <h3 className="text-sm font-semibold">Aanpassen</h3>
+          <Button type="button" size="icon" variant="ghost" className="-mr-3 size-11 bg-transparent" onClick={onClose} aria-label="Sluiten zonder te bewaren">
+            <X />
+          </Button>
+        </div>
+      ) : null}
       <form
         // Not `action={run}`: that empties every field after a mistake too.
         onSubmit={(e) => {
@@ -63,19 +72,14 @@ export function PlanFormFrame({
             {state.error}
           </p>
         ) : null}
-        <div className="flex gap-2">
+        <div>
           <Button type="submit" size={item ? "sm" : "default"} disabled={pending} className={item ? undefined : "w-full"}>
             <SubmitLabel pending={pending} saved={saved} idle={submit} done={item ? "Bewaard" : "Toegevoegd"} />
           </Button>
-          {item ? (
-            <Button type="button" size="sm" variant="ghost" onClick={onClose}>
-              Annuleer
-            </Button>
-          ) : null}
         </div>
       </form>
       {item ? (
-        <div className="mt-3 flex justify-end">
+        <div className="-mt-9 flex justify-end pointer-coarse:-mt-11">
           <UndoDeleteForm action={item.remove} id={item.id} label={item.label}>
             <Button type="submit" size="sm" variant="ghost" className="text-[var(--color-negative)]">
               Verwijderen

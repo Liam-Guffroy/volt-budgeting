@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useActionState, useEffect, useRef, useState } from "react";
+import { startTransition, useActionState, useEffect, useId, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { FormState } from "../actions";
@@ -25,6 +25,7 @@ export function PlanFormFrame({
   submit: string;
   children: React.ReactNode;
 }) {
+  const id = useId();
   const [state, run, pending] = useActionState(action, {});
   const saved = useJustSaved(state);
   const [round, setRound] = useState(0);
@@ -55,6 +56,7 @@ export function PlanFormFrame({
         </div>
       ) : null}
       <form
+        id={id}
         // Not `action={run}`: that empties every field after a mistake too.
         onSubmit={(e) => {
           e.preventDefault();
@@ -72,21 +74,20 @@ export function PlanFormFrame({
             {state.error}
           </p>
         ) : null}
-        <div>
-          <Button type="submit" size={item ? "sm" : "default"} disabled={pending} className={item ? undefined : "w-full"}>
-            <SubmitLabel pending={pending} saved={saved} idle={submit} done={item ? "Bewaard" : "Toegevoegd"} />
-          </Button>
-        </div>
       </form>
-      {item ? (
-        <div className="-mt-9 flex justify-end pointer-coarse:-mt-11">
+      {/* Deleting is a form of its own, so the save button sits outside its form to be next to it. */}
+      <div className="mt-3 flex gap-2">
+        <Button type="submit" form={id} size={item ? "sm" : "default"} disabled={pending} className={item ? undefined : "w-full"}>
+          <SubmitLabel pending={pending} saved={saved} idle={submit} done={item ? "Bewaard" : "Toegevoegd"} />
+        </Button>
+        {item ? (
           <UndoDeleteForm action={item.remove} id={item.id} label={item.label}>
             <Button type="submit" size="sm" variant="ghost" className="text-[var(--color-negative)]">
               Verwijderen
             </Button>
           </UndoDeleteForm>
-        </div>
-      ) : null}
+        ) : null}
+      </div>
     </div>
   );
 }

@@ -301,6 +301,16 @@ export const calendarFeeds = pgTable("calendar_feeds", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
+/** The key Claude's connector signs in with. Only its hash is kept. */
+export const connectorKeys = pgTable("connector_keys", {
+  userId: integer("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  keyHash: text("key_hash").notNull().unique(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  lastUsedAt: timestamp("last_used_at"),
+});
+
 export type User = typeof users.$inferSelect;
 export type NewUser = typeof users.$inferInsert;
 export type Expense = typeof expenses.$inferSelect;

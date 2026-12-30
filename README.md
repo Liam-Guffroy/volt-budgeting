@@ -433,6 +433,21 @@ this month's and next year's fixed costs, incomes, transfers and goals, and
 planned entries; what was already spent isn't in it. Whoever has the link can
 read along, so it can be replaced or turned off, and the amounts can be left out.
 
+## Claude, also by voice
+
+`/api/mcp` is a connector for Claude (MCP, `src/lib/connector.ts`): it reads the
+agenda, tasks, balance and budgets, adds tasks, appointments, birthdays, one-time
+costs and income, and ticks tasks off. It can't change or delete anything, and
+leaves out investments, net worth and imports.
+
+Each account makes its own key under Account, "Praten met Volt". Only its hash is
+kept (`connector_keys`), so it's shown once; a new one replaces it. In
+[Claude's connectors](https://claude.ai/customize/connectors) add a custom one with
+the address, and the key as **API key**, sent as **Authorization: Bearer**.
+
+What Claude sends is checked by the same rules as the forms
+(`src/lib/plan-input.ts`).
+
 ## Bank import
 
 `/inlezen` reads the CSV a bank exports. The file stays in the browser
